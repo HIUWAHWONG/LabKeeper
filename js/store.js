@@ -1,0 +1,183 @@
+/* LabKeeper - lab data that lives on your own computer.
+ *
+ * Management tools (plates, freezer boxes, inventory...) keep their records here. Two layers:
+ *   1. This browser: every change is saved to localStorage, so a closed tab loses nothing.
+ *   2. Your own file: open a .labkeeper.json file, work on it, and save it back. Put that file on a
+ *      shared drive and the whole lab can use the same records, one person at a time.
+ * Nothing is ever sent to a server.
+ */
+(function (root) {
+  "use strict";
+  const LK = (root.LK = root.LK || {});
+  const { h } = LK.ui;
+  const hasFS = typeof window !== "undefined" && "showSaveFilePicker" in window;
+  const PICKER = { types: [{ description: "LabKeeper data", accept: { "application/json": [".json", ".labkeeper.json"] } }] };
+
+  function now() { return new Date().toISOString(); }
+  function fmtTime(iso) {
+    if (!iso) return "never";
+    const d = new Date(iso), diff = (Date.now() - d) / 1000;
+    if (diff < 60) return "just now";
+    if (diff < 3600) return Math.round(diff / 60) + " min ago";
+    if (d.toDateString() === new Date().toDateString()) return "today " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  /** A named store, e.g. LK.store("plates", {plates: []}). */
+  const handles = {};   // file handles survive while the tab is open
+  function store(name, initial) {
+    const key = "data." + name;
+    const api = {
+      name,
+      data: LK.prefs.get(key, null) || JSON.parse(JSON.stringify(initial)),
+      savedAt: LK.prefs.get(key + ".at", null),
+      fileName: LK.prefs.get(key + ".file", null),
+      listeners: [],
+      onChange(fn) { api.listeners.push(fn); return api; },
+      /** Call after changing api.data. */
+      touch() {
+        api.data.updated = now();
+        LK.prefs.set(key, api.data);
+        api.savedAt = now();
+        LK.prefs.set(key + ".at", api.savedAt);
+        api.listeners.forEach((fn) => { try { fn(api.data); } catch (e) { console.error(e); } });
+        return api;
+      },
+      replace(data) { api.data = data; return api.touch(); },
+      reset() { api.data = JSON.parse(JSON.stringify(initial)); handles[name] = null; api.fileName = null; LK.prefs.del(key + ".file"); return api.touch(); },
+
+      async openFile() {
+        let text, fname;
+        if (hasFS) {
+          const [handle] = await window.showOpenFilePicker(PICKER);
+          handles[name] = handle;
+          const file = await handle.getFile();
+          text = await file.text(); fname = file.name;
+        } else {
+          const file = await pickFileFallback();
+          if (!file) return false;
+          text = await file.text(); fname = file.name;
+        }
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== "object") throw new Error("That file is not LabKeeper data.");
+        if (parsed.kind && parsed.kind !== name) throw new Error(`That file holds ${parsed.kind} data, not ${name}.`);
+        api.fileName = fname; LK.prefs.set(key + ".file", fname);
+        api.replace(parsed);
+        return true;
+      },
+      async saveFile(saveAs) {
+        const payload = Object.assign({ kind: name, app: "LabKeeper", version: LK.version, updated: now() }, api.data);
+        const text = JSON.stringify(payload, null, 2);
+        const suggested = (api.fileName || name + ".labkeeper.json");
+        if (hasFS) {
+          let handle = handles[name];
+          if (!handle || saveAs) handle = await window.showSaveFilePicker(Object.assign({ suggestedName: suggested }, PICKER));
+          handles[name] = handle;
+          const w = await handle.createWritable();
+          await w.write(text); await w.close();
+          api.fileName = handle.name; LK.prefs.set(key + ".file", handle.name);
+        } else {
+          download(suggested, text, "application/json");
+          api.fileName = suggested; LK.prefs.set(key + ".file", suggested);
+        }
+        api.touch();
+        return api.fileName;
+      },
+    };
+    return api;
+  }
+
+  function pickFileFallback() {
+    return new Promise((resolve) => {
+      const input = h("input", { type: "file", accept: ".json,application/json", style: "display:none", "data-no-remember": true });
+      input.addEventListener("change", () => { resolve(input.files[0] || null); input.remove(); });
+      document.body.appendChild(input);
+      input.click();
+    });
+  }
+
+  function download(filename, content, type) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: type || "text/plain;charset=utf-8" });
+    const a = h("a", { href: URL.createObjectURL(blob), download: filename });
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  /** Bar with Open / Save / Save as and the file name, shown above a management tool. */
+  function dataBar(st, opts) {
+    opts = opts || {};
+    const status = h("span", { class: "data-status" });
+    const fileLabel = h("span", { class: "data-file" });
+    function refresh() {
+      fileLabel.textContent = st.fileName ? st.fileName : "Not saved to a file yet";
+      fileLabel.classList.toggle("is-none", !st.fileName);
+      status.textContent = "Saved in this browser " + fmtTime(st.savedAt);
+    }
+    st.onChange(refresh);
+    const run = (fn, ok) => async () => {
+      try { const r = await fn(); if (r !== false) LK.toast(ok); }
+      catch (e) { if (e && e.name !== "AbortError") LK.toast(e.message || "That did not work"); }
+      refresh();
+    };
+    const bar = h("div", { class: "data-bar" },
+      h("div", { class: "data-info" },
+        h("span", { class: "data-icon", "aria-hidden": "true", html: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h3l2 2.5h6A2.5 2.5 0 0 1 20 10v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>' }),
+        h("span", null, fileLabel, status)),
+      h("div", { class: "data-actions" },
+        opts.extra || null,
+        h("button", { type: "button", class: "btn", onclick: run(() => st.openFile(), "Opened") }, "Open file"),
+        h("button", { type: "button", class: "btn btn-primary", onclick: run(() => st.saveFile(false), "Saved") }, hasFS ? "Save" : "Download"),
+        hasFS ? h("button", { type: "button", class: "btn", onclick: run(() => st.saveFile(true), "Saved") }, "Save as") : null));
+    refresh();
+    return bar;
+  }
+
+  // ---------- CSV ----------
+  function csvCell(s) { s = s === null || s === undefined ? "" : String(s); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function toCSV(headers, rows) {
+    return [headers.map(csvCell).join(",")].concat(rows.map((r) => r.map(csvCell).join(","))).join("\r\n") + "\r\n";
+  }
+  /** Parse CSV or TSV, respecting quotes. Returns an array of arrays. */
+  function parseCSV(text) {
+    const s = String(text).replace(/^﻿/, "");
+    const delim = (s.split("\n")[0].match(/\t/g) || []).length > (s.split("\n")[0].match(/,/g) || []).length ? "\t" : ",";
+    const rows = []; let row = [], cell = "", q = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (q) {
+        if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === delim) { row.push(cell); cell = ""; }
+      else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (c !== "\r") cell += c;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((x) => String(x).trim() !== ""));
+  }
+
+  /** Save an element as a PNG (canvas or SVG). */
+  async function savePNG(el, filename, scale) {
+    scale = scale || 2;
+    if (el.tagName === "CANVAS") { el.toBlob((b) => download(filename, b)); return; }
+    const svg = el.cloneNode(true);
+    const box = el.getBoundingClientRect();
+    const w = parseFloat(svg.getAttribute("width")) || box.width, hgt = parseFloat(svg.getAttribute("height")) || box.height;
+    svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    // Inline the computed colours so the image does not depend on the page's CSS variables.
+    const style = h("style", null, "text{font-family:-apple-system,Segoe UI,Roboto,sans-serif}");
+    svg.insertBefore(style, svg.firstChild);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" }));
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const cv = h("canvas", { width: Math.round(w * scale), height: Math.round(hgt * scale) });
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    cv.toBlob((b) => download(filename, b));
+  }
+
+  LK.store = store;
+  LK.data = { download, dataBar, toCSV, parseCSV, savePNG, fmtTime, hasFileSystem: hasFS };
+})(typeof globalThis !== "undefined" ? globalThis : this);

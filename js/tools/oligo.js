@@ -5,7 +5,7 @@
   const U = LK.units, N = LK.nucleic;
 
   LK.registerTool({
-    id: "oligo", title: "Primer & oligo", symbol: "Ol", category: "Molecular biology",
+    id: "oligo", title: "Primer & oligo", symbol: "Ol", category: "Cloning & PCR",
     summary: "Tm, GC content, molecular weight and reverse complement of a DNA oligo.",
     keywords: "primer tm melting temperature gc content reverse complement oligo sequence nearest neighbor mw",
     render(root) {

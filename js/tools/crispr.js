@@ -28,7 +28,7 @@
     id: "crispr",
     title: "CRISPR sgRNA finder",
     symbol: "Cr",
-    category: "Nucleic acids",
+    category: "Sequences",
     summary: "Scan DNA sequences for SpCas9 (5'-NGG) sgRNA targets on both strands with GC% and efficiency heuristics.",
     keywords: "crispr cas9 sgrna grna pam ngg guide design knockout cloning",
     render(root) {

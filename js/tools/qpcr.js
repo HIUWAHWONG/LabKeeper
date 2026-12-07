@@ -18,7 +18,7 @@
     id: "qpcr",
     title: "qPCR ΔΔCt & efficiency",
     symbol: "qP",
-    category: "Nucleic acids",
+    category: "DNA, RNA & protein",
     summary: "Calculate relative gene expression fold change (2^-ΔΔCt) with SD and check qPCR primer efficiency from slope.",
     keywords: "qpcr rt-pcr ddct fold change ct threshold cycle primer efficiency slope",
     render(root) {

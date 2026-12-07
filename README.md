@@ -8,30 +8,45 @@ No sign-up, no installation, nothing to upload: every calculation happens on you
 
 ## Tools
 
-| | Tool | What it does |
-|---|---|---|
-| **Solutions** | Molarity | Mass to weigh out for a solution, or its volume or concentration |
-| | Dilution | C1·V1 = C2·V2 with unit conversion (molar, mass/volume, X, %, U/µL) |
-| | Serial dilution | Concentration, transfer and diluent volume for every tube in a series |
-| **Molecular biology** | Primer & oligo | Tm (nearest-neighbor), GC %, molecular weight, reverse complement |
-| | DNA & RNA quantity | Concentration from A260 with 260/280 and 260/230 checks; mass ↔ moles ↔ copies |
-| | PCR master mix | Scale a PCR / qPCR recipe to n reactions plus extra, with water filled in |
-| **Cell culture** | Cell count & seeding | Hemocytometer count and viability, then how much suspension and medium to seed |
-| **Equipment** | Centrifuge speed | rpm ↔ × g (RCF) for your rotor |
+**Open LabKeeper: https://hiuwahwong.github.io/LabKeeper/**
+
+| | |
+|---|---|
+| **Solutions & buffers** | Molarity · Dilution (C1V1) · Serial dilution · Buffer recipes · Antibody dilution |
+| **Cloning & PCR** | Primer & oligo · PCR master mix · DNA ligation · Gibson cloning primers · Restriction digest · Plasmid map maker |
+| **Sequences** | Reverse complement & ORF · Codon optimizer · CRISPR sgRNA finder · Sequence alignment plot |
+| **DNA, RNA & protein** | DNA & RNA quantity · DNA copy number · qPCR ΔΔCt & efficiency · Protein MW & pI · BCA/Bradford & Western loading |
+| **Cell culture** | Cell count & seeding |
+| **Data & plots** | DE analysis & volcano · Expression heatmap · PCA · Gene Venn diagram |
+| **Lab management** | Plate layout · Freezer box map · Tube labels & QR · Reagent inventory · Equipment schedule · Bench timers |
+| **Equipment & bench** | Centrifuge speed (rpm ↔ × g) |
 
 Every tool shows the formula it uses ("How it's calculated").
 
 Missing a tool you need every week? [Suggest one](https://github.com/HIUWAHWONG/LabKeeper/issues/new?template=tool_request.md).
 
+## Your data stays yours
+
+Calculators keep nothing. The **lab management** tools do keep records, and they keep them in two places you control:
+
+1. **This browser** — every change is saved locally, so a closed tab loses nothing.
+2. **Your own file** — open and save a `.labkeeper.json` file. Put that file on a lab shared drive and everyone works from the same records.
+
+Nothing is ever uploaded. Favorites and your last-used inputs are also stored only on your device.
+
 ## Accuracy
 
 - The calculations live in plain JavaScript files (`js/lib/`), separate from the pages, and are covered by automated tests (`tests/`) that run on every change.
+- QR codes are generated here with no external library, and the output is checked against a real barcode scanner.
+- The DE analysis tool is for quick exploration only — use DESeq2 or edgeR for results you publish.
 - Primer Tm uses the SantaLucia (1998) nearest-neighbor parameters with the SantaLucia salt correction. It is checked against [Biopython](https://biopython.org)'s `Tm_NN` on 94 sequence and salt combinations (agreement within 0.01 °C).
 - Always double-check values that matter for an experiment. Tm in a real PCR buffer also depends on Mg²⁺ and dNTPs.
 
-## Use it offline
+## Install it / use it offline
 
-Download the repository (**Code → Download ZIP**), unzip it and open `index.html` in any modern browser. No server or internet connection is needed.
+Chrome and Edge show an **Install** button in the sidebar; on iPhone and iPad use **Share → Add to Home Screen**. Installed, LabKeeper opens in its own window and works without a connection.
+
+You can also download the repository (**Code → Download ZIP**), unzip it and open `index.html` in any browser.
 
 ## Add a tool
 
@@ -39,11 +54,14 @@ Each tool is one file in `js/tools/`. See [CONTRIBUTING.md](CONTRIBUTING.md) for
 
 ## Development
 
-No build step and no dependencies. To run the tests (Node.js 18 or newer):
+No framework and no dependencies. With Node.js 18 or newer:
 
 ```bash
-npm test
+npm test          # run the test suite
+npm run build     # regenerate the per-tool pages, sitemap, manifest and offline cache
 ```
+
+`npm run build` reads `js/tools/*.js` and `seo/tools.json` and writes `index.html`, one `<tool>-calculator.html` per tool, `sitemap.xml`, `robots.txt`, `manifest.webmanifest` and `sw.js`. Run it after adding or renaming a tool; CI checks that the generated files are up to date.
 
 ## Citation
 

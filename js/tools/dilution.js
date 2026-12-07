@@ -5,7 +5,7 @@
   const U = LK.units, S = LK.solutions;
 
   LK.registerTool({
-    id: "dilution", title: "Dilution", symbol: "Di", category: "Solutions",
+    id: "dilution", title: "Dilution", symbol: "Di", category: "Solutions & buffers",
     summary: "C1·V1 = C2·V2: how much stock to add, and how much diluent.",
     keywords: "c1v1 c2v2 dilute stock working solution x primer buffer",
     render(root) {

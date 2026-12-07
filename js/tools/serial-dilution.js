@@ -5,7 +5,7 @@
   const U = LK.units, S = LK.solutions;
 
   LK.registerTool({
-    id: "serial-dilution", title: "Serial dilution", symbol: "Sd", category: "Solutions",
+    id: "serial-dilution", title: "Serial dilution", symbol: "Sd", category: "Solutions & buffers",
     summary: "A dilution series: concentration, transfer and diluent volume for every tube.",
     keywords: "series standard curve log titration fold 1:10 1:2",
     render(root) {

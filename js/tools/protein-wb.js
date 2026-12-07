@@ -7,7 +7,7 @@
     id: "protein-wb",
     title: "BCA / Bradford & WB loading",
     symbol: "Wb",
-    category: "Solutions",
+    category: "DNA, RNA & protein",
     summary: "Fit BSA standard curves (R²) and calculate sample, lysis buffer, and loading dye volumes for Western blot.",
     keywords: "bca bradford protein assay standard curve western blot loading volume ug ul",
     render(root) {

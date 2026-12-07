@@ -84,7 +84,7 @@
     id: "de-analysis",
     title: "DE analysis & volcano",
     symbol: "DE",
-    category: "Nucleic acids",
+    category: "Data & plots",
     summary: "Run differential expression (log2FC, Welch's t-test, BH FDR) and generate interactive Volcano plots locally.",
     keywords: "differential expression rna-seq volcano plot log2fc fdr p-value t-test deseq2 bioinformatics",
     render(root) {
@@ -212,7 +212,23 @@
           h("div", { class: "de-r" }, [h("div", { class: "de-f" }, [h("label", {}, "|Log2FC| Cutoff"), fcIn]), h("div", { class: "de-f" }, [h("label", {}, "FDR Cutoff"), fdrIn]), h("button", { class: "de-b de-bp", type: "button", onclick: () => { parse(false); run(); } }, "Run DE Analysis")]),
           err
         ]),
-        resCard
+        resCard,
+        h("details", { class: "card method" }, [
+          h("summary", {}, "How it's calculated, and when to use something else"),
+          h("div", { class: "method-body", html:
+            "<p><b>This is a quick look at your data, not a replacement for DESeq2 or edgeR.</b> " +
+            "Use it to explore a matrix in seconds and to sanity-check a result. For the analysis that goes into a paper, " +
+            "use <a href='https://bioconductor.org/packages/DESeq2/' target='_blank' rel='noopener'>DESeq2</a> or " +
+            "<a href='https://bioconductor.org/packages/edgeR/' target='_blank' rel='noopener'>edgeR</a>: they model counts with a " +
+            "negative binomial distribution, share information across genes to estimate dispersion, and are far more reliable with the " +
+            "three replicates a typical RNA-seq experiment has.</p>" +
+            "<p><b>What this tool does:</b> values are log2(x + 1) transformed (unless you say they are already log2). " +
+            "For every gene it computes log2 fold change as mean(treated) \u2212 mean(control) on that log scale, a " +
+            "Welch's t-test (unequal variances, Welch\u2013Satterthwaite degrees of freedom) for the p-value, and " +
+            "Benjamini\u2013Hochberg FDR across all genes. The volcano plot shows log2FC against \u2212log10(FDR).</p>" +
+            "<p><b>What it does not do:</b> no library-size or composition normalisation (normalise your matrix first, " +
+            "e.g. TPM, FPKM or DESeq2 counts), no dispersion shrinkage, no batch or covariate modelling, and no fold-change shrinkage.</p>" })
+        ])
       ]));
     }
   });

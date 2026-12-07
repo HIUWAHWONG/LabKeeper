@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      # Fails if index.html, the per-tool pages, sitemap or sw.js were not rebuilt after a change.
+      - run: npm run check
 
   publish:
     # Publishes the site to GitHub Pages (Settings > Pages > Source: GitHub Actions).
@@ -35,7 +37,9 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp -r index.html favicon.svg css js _site/
+          cp -r index.html favicon.svg css js icons _site/
+          cp *-calculator.html about.html privacy.html sitemap.xml robots.txt manifest.webmanifest sw.js ads.txt _site/ 2>/dev/null || true
+          cp google*.html _site/ 2>/dev/null || true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

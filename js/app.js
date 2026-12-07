@@ -1,54 +1,134 @@
-/* LabKeeper - app shell: navigation, search and routing. Tools register themselves in js/tools/. */
+/* LabKeeper - app shell: navigation, search, favorites, recent tools, remembered inputs, share links, routing.
+ * Tools register themselves in js/tools/ (LK.registerTool). */
 (function (LK) {
   "use strict";
   const { h } = LK.ui;
-
-  const CATEGORY_ORDER = ["Solutions", "Molecular biology", "Cell culture", "Equipment"];
-  const CATEGORY_CLASS = { "Solutions": "cat-sol", "Molecular biology": "cat-mol", "Cell culture": "cat-cell", "Equipment": "cat-eq" };
   const REPO = "https://github.com/HIUWAHWONG/LabKeeper";
 
-  const tools = LK.tools.slice();
-  const categories = () => {
-    const extra = Array.from(new Set(tools.map((t) => t.category))).filter((c) => !CATEGORY_ORDER.includes(c));
-    return CATEGORY_ORDER.concat(extra).filter((c) => tools.some((t) => t.category === c));
+  // ---------- categories ----------
+  const CATEGORIES = [
+    { name: "Solutions & buffers", cls: "cat-sol", blurb: "Molarity, dilutions and recipes" },
+    { name: "Cloning & PCR", cls: "cat-clone", blurb: "Primers, digests, assembly, PCR" },
+    { name: "Sequences", cls: "cat-seq", blurb: "Sequence tools, CRISPR, alignment" },
+    { name: "DNA, RNA & protein", cls: "cat-mol", blurb: "Quantify, convert and normalise" },
+    { name: "Cell culture", cls: "cat-cell", blurb: "Counting, seeding and passaging" },
+    { name: "Data & plots", cls: "cat-data", blurb: "Analyse results and make figures" },
+    { name: "Lab management", cls: "cat-lab", blurb: "Plates, boxes, labels, inventory" },
+    { name: "Equipment & bench", cls: "cat-eq", blurb: "Centrifuges, timers and more" },
+  ];
+  const catInfo = (name) => CATEGORIES.find((c) => c.name === name) || { name, cls: "cat-other", blurb: "" };
+
+  // ---------- preferences (safe localStorage) ----------
+  const prefs = {
+    get(k, d) { try { const v = localStorage.getItem("lk." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("lk." + k, JSON.stringify(v)); } catch (e) { /* private mode or full */ } },
+    del(k) { try { localStorage.removeItem("lk." + k); } catch (e) { /* ignore */ } },
   };
-  const catClass = (c) => CATEGORY_CLASS[c] || "cat-other";
+  LK.prefs = prefs;
+
+  const tools = LK.tools.slice().sort((a, b) => a.title.localeCompare(b.title));
+  const byId = (id) => tools.find((t) => t.id === id);
+  const categories = () => {
+    const extra = Array.from(new Set(tools.map((t) => t.category))).filter((c) => !CATEGORIES.some((x) => x.name === c));
+    return CATEGORIES.map((c) => c.name).concat(extra).filter((c) => tools.some((t) => t.category === c));
+  };
+  let favorites = prefs.get("favorites", []).filter(byId);
+  let recent = prefs.get("recent", []).filter(byId);
+  let collapsed = prefs.get("collapsed", []);
+  let filter = "all"; // home-page category chip
+
+  function toggleFavorite(id) {
+    favorites = favorites.includes(id) ? favorites.filter((x) => x !== id) : favorites.concat(id);
+    prefs.set("favorites", favorites);
+    renderNav();
+    document.querySelectorAll('[data-fav="' + id + '"]').forEach(syncFavButton);
+  }
+  function syncFavButton(b) {
+    const on = favorites.includes(b.dataset.fav);
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.title = on ? "Remove from favorites" : "Add to favorites";
+    const label = b.querySelector(".label");
+    if (label) label.textContent = on ? "Favorited" : "Favorite";
+  }
+  function favButton(id, withLabel) {
+    const b = h("button", { type: "button", class: "fav-btn" + (withLabel ? " action" : ""), "data-fav": id },
+      h("span", { class: "icon", "aria-hidden": "true", html: ICON.star }), withLabel ? h("span", { class: "label" }) : null);
+    b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); toggleFavorite(id); });
+    syncFavButton(b);
+    return b;
+  }
 
   function matches(tool, q) {
     if (!q) return true;
     const hay = (tool.title + " " + tool.summary + " " + tool.category + " " + (tool.keywords || "")).toLowerCase();
     return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.indexOf(w) >= 0);
   }
+  const tile = (t, cls) => h("span", { class: "tile " + catInfo(t.category).cls + (cls ? " " + cls : ""), "aria-hidden": "true" }, t.symbol || t.title.slice(0, 2));
 
-  const tile = (t) => h("span", { class: "tile " + catClass(t.category), "aria-hidden": "true" }, t.symbol || t.title.slice(0, 2));
+  const ICON = {
+    star: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    link: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    reset: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    print: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 9V3.5h10V9M7 17.5H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 9.5h14a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-2M7 14h10v6.5H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+    flask: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 3h6M10 3v6.2L4.6 18.4A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.2 15h9.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+
+  // ---------- toast ----------
+  const toastEl = h("div", { class: "toast", role: "status", "aria-live": "polite" });
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add("is-visible");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), 1800);
+  }
+  LK.toast = toast;
 
   // ---------- sidebar ----------
-  const search = h("input", { type: "search", id: "search", placeholder: "Search tools  ( / )", autocomplete: "off", "aria-label": "Search tools" });
+  const search = h("input", { type: "search", id: "search", placeholder: "Search " + tools.length + " tools", autocomplete: "off", "aria-label": "Search tools" });
+  const kbd = h("kbd", { class: "search-kbd", "aria-hidden": "true" }, /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K");
   const clear = h("button", { type: "button", class: "search-clear", "aria-label": "Clear search", title: "Clear" }, "×");
   const nav = h("nav", { class: "nav", "aria-label": "Tools" });
+  const installBtn = h("button", { type: "button", class: "install-btn is-hidden" }, "Install app");
   const sidebar = h("aside", { class: "sidebar", id: "sidebar" },
     h("a", { class: "brand", href: "#/" },
-      h("span", { class: "brand-mark", "aria-hidden": "true", html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 3h6M10 3v6.2L4.6 18.4A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.2 15h9.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' }),
-      h("span", null, h("span", { class: "brand-name" }, "LabKeeper"), h("span", { class: "brand-sub" }, "Lab tools"))),
-    h("div", { class: "search-box" }, search, clear),
+      h("span", { class: "brand-mark", "aria-hidden": "true", html: ICON.flask }),
+      h("span", null, h("span", { class: "brand-name" }, "LabKeeper"), h("span", { class: "brand-sub" }, "Free lab tools"))),
+    h("div", { class: "search-box" }, search, kbd, clear),
     nav,
     h("div", { class: "sidebar-foot" },
+      installBtn,
       h("a", { href: REPO + "/issues/new?template=tool_request.md", target: "_blank", rel: "noopener" }, "Suggest a tool"),
       h("a", { href: REPO, target: "_blank", rel: "noopener" }, "GitHub"),
       h("span", { class: "version" }, "v" + LK.version)));
 
+  function navItem(t) {
+    return h("a", { href: "#/" + t.id, class: "nav-item" + (current === t.id ? " is-active" : ""), "aria-current": current === t.id ? "page" : null },
+      tile(t), h("span", { class: "nav-text" }, t.title));
+  }
   function renderNav() {
     const q = search.value.trim();
     clear.classList.toggle("is-visible", q.length > 0);
+    kbd.classList.toggle("is-hidden", q.length > 0);
     nav.innerHTML = "";
     let any = false;
+    const favs = favorites.map(byId).filter((t) => t && matches(t, q));
+    if (favs.length) {
+      any = true;
+      nav.appendChild(h("div", { class: "nav-group" }, h("div", { class: "nav-title" }, "Favorites"), favs.map(navItem)));
+    }
     for (const c of categories()) {
       const items = tools.filter((t) => t.category === c && matches(t, q));
       if (!items.length) continue;
       any = true;
-      nav.appendChild(h("div", { class: "nav-group" }, h("div", { class: "nav-title" }, c),
-        items.map((t) => h("a", { href: "#/" + t.id, class: "nav-item" + (current === t.id ? " is-active" : ""), "aria-current": current === t.id ? "page" : null },
-          tile(t), h("span", null, t.title)))));
+      const closed = !q && collapsed.includes(c) && !items.some((t) => t.id === current);
+      const head = h("button", { type: "button", class: "nav-title nav-toggle" + (closed ? " is-closed" : ""), "aria-expanded": closed ? "false" : "true" },
+        h("span", null, c), h("span", { class: "nav-count" }, String(items.length)), h("span", { class: "chev", html: ICON.chevron }));
+      head.addEventListener("click", () => {
+        collapsed = collapsed.includes(c) ? collapsed.filter((x) => x !== c) : collapsed.concat(c);
+        prefs.set("collapsed", collapsed); renderNav();
+      });
+      nav.appendChild(h("div", { class: "nav-group" }, head, closed ? null : items.map(navItem)));
     }
     if (!any) nav.appendChild(h("p", { class: "muted nav-empty" }, "No tool matches “" + q + "”."));
   }
@@ -57,61 +137,196 @@
   const main = h("main", { class: "main", id: "main", tabindex: "-1" });
   let current = null;
 
+  function card(t) {
+    return h("a", { class: "tool-card", href: "#/" + t.id },
+      tile(t), h("span", { class: "tool-card-text" }, h("span", { class: "tool-card-title" }, t.title), h("span", { class: "tool-card-sum" }, t.summary)),
+      favButton(t.id));
+  }
+
   function homePage() {
     const q = search.value.trim();
-    const groups = categories().map((c) => {
-      const items = tools.filter((t) => t.category === c && matches(t, q));
-      if (!items.length) return null;
-      return h("section", { class: "home-group" }, h("h2", { class: "group-title" }, c),
-        h("div", { class: "cards" }, items.map((t) => h("a", { class: "tool-card", href: "#/" + t.id },
-          tile(t), h("span", { class: "tool-card-text" }, h("span", { class: "tool-card-title" }, t.title), h("span", { class: "tool-card-sum" }, t.summary))))));
-    }).filter(Boolean);
+    const chips = h("div", { class: "chips", role: "tablist", "aria-label": "Filter by category" },
+      [["all", "All tools"]].concat(favorites.length ? [["fav", "Favorites"]] : []).concat(categories().map((c) => [c, c])).map(([k, label]) => {
+        const b = h("button", { type: "button", class: "chip" + (filter === k ? " is-active" : ""), role: "tab", "aria-selected": filter === k ? "true" : "false" }, label);
+        b.addEventListener("click", () => { filter = k; route(); });
+        return b;
+      }));
+    const sections = [];
+    const section = (title, list, note) => list.length && sections.push(h("section", { class: "home-group" },
+      h("div", { class: "group-head" }, h("h2", { class: "group-title" }, title), note ? h("span", { class: "group-note" }, note) : null),
+      h("div", { class: "cards" }, list.map(card))));
+    if (q) {
+      section("Results", tools.filter((t) => matches(t, q)));
+    } else if (filter === "all") {
+      section("Favorites", favorites.map(byId).filter(Boolean));
+      section("Recently used", recent.filter((id) => !favorites.includes(id)).slice(0, 4).map(byId).filter(Boolean));
+      for (const c of categories()) section(c, tools.filter((t) => t.category === c), catInfo(c).blurb);
+    } else if (filter === "fav") {
+      section("Favorites", favorites.map(byId).filter(Boolean));
+    } else {
+      section(filter, tools.filter((t) => t.category === filter), catInfo(filter).blurb);
+    }
     return h("div", { class: "page home" },
       h("header", { class: "hero" },
-        h("h1", null, "Everyday calculations for the lab bench."),
-        h("p", { class: "lead" }, "Free, open-source tools that run entirely in your browser. Nothing you type leaves your computer.")),
-      groups.length ? groups : h("p", { class: "muted" }, "No tool matches “" + q + "”."));
+        h("h1", null, "Lab calculations, done right."),
+        h("p", { class: "lead" }, tools.length + " free tools for the bench, the analysis and the lab. They run entirely in your browser: nothing you type leaves your computer."),
+        !favorites.length ? h("p", { class: "hint-line" }, "Tip: tap ", h("span", { class: "inline-star", html: ICON.star }), " on the tools you use most to pin them here.") : null),
+      chips,
+      sections.length ? sections : h("p", { class: "muted" }, "No tool matches “" + q + "”."),
+      pageInfo(null));
   }
 
-  function toolPage(t) {
+  function toolPage(t, shared) {
     const body = h("div", { class: "tool-body" });
+    const actions = h("div", { class: "tool-actions" },
+      favButton(t.id, true),
+      actionBtn(ICON.link, "Copy link", "Copy a link to this tool with your current inputs", () => copyLink(t, body)),
+      t.remember === false ? null : actionBtn(ICON.reset, "Reset", "Restore the default inputs", () => { prefs.del("inputs." + t.id); renderTool(t, body, null); toast("Inputs reset"); }),
+      actionBtn(ICON.print, "Print", "Print or save as PDF", () => window.print()));
+    const related = tools.filter((x) => x.category === t.category && x.id !== t.id).slice(0, 4);
     const page = h("div", { class: "page tool" },
       h("a", { class: "back", href: "#/" }, "← All tools"),
-      h("header", { class: "tool-head" }, tile(t), h("div", null, h("h1", null, t.title), h("p", { class: "lead" }, t.summary))),
-      body);
-    try { t.render(body); } catch (e) { body.appendChild(h("p", { class: "error" }, "This tool failed to load: " + e.message)); }
+      h("header", { class: "tool-head" }, tile(t), h("div", { class: "tool-head-text" }, h("div", { class: "crumb" }, t.category), h("h1", null, t.title), h("p", { class: "lead" }, t.summary)), actions),
+      body,
+      related.length ? h("section", { class: "related" }, h("h2", { class: "group-title" }, "More " + t.category.toLowerCase() + " tools"), h("div", { class: "cards" }, related.map(card))) : null,
+      pageInfo(t.id),
+      h("p", { class: "report" }, "Something wrong or missing? ",
+        h("a", { href: REPO + "/issues/new?template=wrong_result.md&title=" + encodeURIComponent("[" + t.title + "] "), target: "_blank", rel: "noopener" }, "Tell us on GitHub"), "."));
+    renderTool(t, body, shared);
     return page;
   }
+  function actionBtn(icon, label, title, fn) {
+    const b = h("button", { type: "button", class: "action", title }, h("span", { class: "icon", "aria-hidden": "true", html: icon }), h("span", { class: "label" }, label));
+    b.addEventListener("click", fn);
+    return b;
+  }
 
+  // ---------- remembered inputs and share links ----------
+  const FIELD_SEL = "input:not([type=file]):not([type=button]):not([type=submit]):not([type=search]):not([data-no-remember]), select, textarea";
+  const fieldsOf = (el) => Array.from(el.querySelectorAll(FIELD_SEL));
+  const signature = (fields) => fields.map((f) => f.tagName[0] + (f.type || "")[0]).join("");
+  function readState(fields) {
+    return { s: signature(fields), v: fields.map((f) => (f.type === "checkbox" || f.type === "radio" ? (f.checked ? 1 : 0) : f.value)) };
+  }
+  function applyState(fields, st) {
+    if (!st || st.s !== signature(fields) || !Array.isArray(st.v)) return false;
+    fields.forEach((f, i) => {
+      const v = st.v[i];
+      if (f.type === "checkbox" || f.type === "radio") { if (!!v !== f.checked) { f.checked = !!v; if (f.checked) f.dispatchEvent(new Event("change", { bubbles: true })); } }
+      else if (f.value !== String(v)) { f.value = v; f.dispatchEvent(new Event("input", { bubbles: true })); f.dispatchEvent(new Event("change", { bubbles: true })); }
+    });
+    return true;
+  }
+  function renderTool(t, body, shared) {
+    body.innerHTML = "";
+    try { t.render(body); } catch (e) { body.appendChild(h("p", { class: "error" }, "This tool failed to load: " + e.message)); return; }
+    if (t.remember === false) return;
+    const fields = fieldsOf(body);
+    const restored = (shared && applyState(fields, shared)) || applyState(fields, prefs.get("inputs." + t.id, null));
+    if (shared && restored) toast("Opened with shared inputs");
+    let timer = null;
+    const save = () => { clearTimeout(timer); timer = setTimeout(() => prefs.set("inputs." + t.id, readState(fieldsOf(body))), 250); };
+    body.addEventListener("input", save);
+    body.addEventListener("change", save);
+  }
+  function encodeState(st) {
+    const json = JSON.stringify(st);
+    return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decodeState(s) {
+    try { return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))))); } catch (e) { return null; }
+  }
+  async function copyLink(t, body) {
+    const base = location.href.split("#")[0];
+    let url = base + "#/" + t.id;
+    if (t.remember !== false) {
+      const enc = encodeState(readState(fieldsOf(body)));
+      if (enc.length < 6000) url += "?s=" + enc;
+    }
+    try { await navigator.clipboard.writeText(url); toast("Link copied"); }
+    catch (e) { window.prompt("Copy this link:", url); }
+  }
+
+  // ---------- static page content (SEO article from the HTML) ----------
+  const infoEl = document.getElementById("page-info"); // kept so it can move between pages
+  function pageInfo(toolId) {
+    const src = infoEl;
+    if (!src) return null;
+    const forTool = src.getAttribute("data-tool") || "";
+    if (forTool !== (toolId || "")) return null;
+    src.hidden = false;
+    return src;
+  }
+
+  function footer() {
+    return h("footer", { class: "site-footer page" },
+      h("span", null, "LabKeeper · free and open source (MIT) · © 2026 Xiaohua Huang"),
+      h("nav", { "aria-label": "Site" },
+        h("a", { href: "about.html" }, "About & contact"),
+        h("a", { href: "privacy.html" }, "Privacy"),
+        h("a", { href: REPO, target: "_blank", rel: "noopener" }, "GitHub"),
+        h("a", { href: "https://github.com/HIUWAHWONG/HPDFTool", target: "_blank", rel: "noopener" }, "HPDFTool")));
+  }
+
+  // ---------- routing ----------
+  function parseHash() {
+    const raw = (location.hash || "").replace(/^#\/?/, "");
+    const [path, query] = raw.split("?");
+    const params = new URLSearchParams(query || "");
+    return { id: decodeURIComponent(path), shared: params.get("s") ? decodeState(params.get("s")) : null };
+  }
   function route() {
-    const id = decodeURIComponent((location.hash || "").replace(/^#\/?/, ""));
-    const t = tools.find((x) => x.id === id);
+    const { id, shared } = parseHash();
+    const t = byId(id);
     current = t ? t.id : null;
     main.innerHTML = "";
-    main.appendChild(t ? toolPage(t) : homePage());
-    document.title = t ? t.title + " · LabKeeper" : "LabKeeper · Lab tools";
+    main.appendChild(t ? toolPage(t, shared) : homePage());
+    main.appendChild(footer());
+    document.title = t ? t.title + " · LabKeeper" : "LabKeeper · Free lab calculators and tools";
     document.body.classList.remove("nav-open");
     renderNav();
-    if (t) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+    if (t) {
+      recent = [t.id].concat(recent.filter((x) => x !== t.id)).slice(0, 8);
+      prefs.set("recent", recent);
+      window.scrollTo(0, 0);
+      main.focus({ preventScroll: true });
+      if (shared) history.replaceState(null, "", "#/" + t.id);
+    }
   }
 
   // ---------- events ----------
   search.addEventListener("input", () => { renderNav(); if (!current) route(); });
   search.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { const first = tools.find((t) => matches(t, search.value.trim())); if (first) location.hash = "#/" + first.id; }
-    if (e.key === "Escape") { search.value = ""; renderNav(); if (!current) route(); }
+    if (e.key === "Enter") { const first = tools.find((t) => matches(t, search.value.trim())); if (first) { location.hash = "#/" + first.id; search.blur(); } }
+    if (e.key === "Escape") { search.value = ""; renderNav(); if (!current) route(); search.blur(); }
   });
   clear.addEventListener("click", () => { search.value = ""; search.focus(); renderNav(); if (!current) route(); });
   document.addEventListener("keydown", (e) => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
-    if (e.key === "/" && !typing) { e.preventDefault(); search.focus(); }
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") || (document.activeElement || {}).isContentEditable;
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); document.body.classList.add("nav-open"); search.focus(); search.select(); }
+    else if (e.key === "/" && !typing) { e.preventDefault(); document.body.classList.add("nav-open"); search.focus(); }
   });
   window.addEventListener("hashchange", route);
 
+  // Install as an app (Chrome, Edge, Android). Safari users use "Add to Home Screen".
+  let installEvent = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; installBtn.classList.remove("is-hidden"); });
+  installBtn.addEventListener("click", async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    try { await installEvent.userChoice; } catch (e) { /* ignore */ }
+    installEvent = null; installBtn.classList.add("is-hidden");
+  });
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && location.hostname !== "localhost") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+
   const menuBtn = h("button", { type: "button", class: "menu-btn", "aria-label": "Show tools", "aria-controls": "sidebar" }, h("span"), h("span"), h("span"));
   menuBtn.addEventListener("click", () => document.body.classList.toggle("nav-open"));
+  const scrim = h("div", { class: "scrim", "aria-hidden": "true" });
+  scrim.addEventListener("click", () => document.body.classList.remove("nav-open"));
   const topbar = h("header", { class: "topbar" }, menuBtn, h("a", { class: "brand-name", href: "#/" }, "LabKeeper"));
 
-  document.getElementById("app").append(topbar, sidebar, main);
+  document.getElementById("app").append(topbar, sidebar, scrim, main, toastEl);
   route();
 })(window.LK);

@@ -42,8 +42,21 @@ A tool is one JavaScript file. No build step, no frameworks.
 })(window.LK);
 ```
 
-4. **Add one `<script>` line** for it in `index.html` (in the Tools block).
-5. Run `npm test`, open `index.html` in a browser and try the tool, then open a pull request.
+4. **Run `npm run build`.** It picks up the new file automatically and regenerates `index.html`, the per-tool pages, the sitemap and the offline cache. Commit those generated files too; CI checks they are up to date.
+5. Optionally add an explanation and FAQ for the tool's page in `seo/tools.json`.
+6. Run `npm test`, open `index.html` in a browser and try the tool, then open a pull request.
+
+### Tools that store records
+
+If your tool keeps data (a list, a map, a schedule), use the shared store so it behaves like the others:
+
+```js
+const store = LK.store("my-tool", { items: [] });   // saved in this browser
+root.appendChild(LK.data.dataBar(store, {}));        // Open file / Save / Save as
+store.data.items.push(...); store.touch();           // after every change
+```
+
+`LK.data` also has `download`, `toCSV`, `parseCSV` and `savePNG`. Set `remember: false` on a tool that manages its own data, so the shell does not also save its fields.
 
 ## Style
 

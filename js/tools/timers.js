@@ -1,0 +1,127 @@
+/* Several bench timers at once: incubations, spins, washes and stains. */
+(function (LK) {
+  "use strict";
+  const { h } = LK.ui;
+
+  const PRESETS = [["Spin", 5 * 60], ["Incubate", 30 * 60], ["Wash", 5 * 60], ["Block", 60 * 60], ["Ligation", 15 * 60], ["Heat kill", 10 * 60]];
+  const fmt = (s) => {
+    s = Math.max(0, Math.round(s));
+    const h2 = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return (h2 ? h2 + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(sec).padStart(2, "0");
+  };
+
+  LK.registerTool({
+    id: "timers", title: "Bench timers", symbol: "Ti", category: "Lab management",
+    remember: false,
+    summary: "Run several named countdowns at once for incubations, spins and washes.",
+    keywords: "timer countdown stopwatch incubation alarm multiple parallel bench reminder minutes",
+    render(root) {
+      // Timers survive a reload: each stores the time it should end.
+      const store = LK.store("timers", { list: [] });
+      const st = store.data;
+      if (!Array.isArray(st.list)) st.list = [];
+      let audioCtx = null;
+
+      const list = h("div", { class: "timer-list" });
+      const nameIn = h("input", { type: "text", placeholder: "What are you timing?", "aria-label": "Timer name" });
+      const minIn = h("input", { type: "text", inputmode: "decimal", value: "5", "aria-label": "Minutes", class: "num-sm" });
+
+      function beep() {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          for (let i = 0; i < 3; i++) {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.frequency.value = 880; o.type = "sine";
+            const t0 = audioCtx.currentTime + i * 0.45;
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+            o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.4);
+          }
+        } catch (e) { /* no audio available */ }
+      }
+      function notify(t) {
+        LK.toast(t.name + " is done");
+        if ("Notification" in window && Notification.permission === "granted") {
+          try { new Notification("LabKeeper timer", { body: t.name + " is done", tag: "lk-" + t.id }); } catch (e) { /* ignore */ }
+        }
+      }
+
+      function addTimer(name, seconds) {
+        if (!(seconds > 0)) { LK.toast("Enter how many minutes"); return; }
+        st.list.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), name: name || "Timer",
+          total: seconds, endsAt: Date.now() + seconds * 1000, paused: false, left: seconds, done: false });
+        store.touch(); render();
+        if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+      }
+      const remaining = (t) => (t.paused ? t.left : (t.endsAt - Date.now()) / 1000);
+
+      function render() {
+        list.innerHTML = "";
+        if (!st.list.length) { list.appendChild(h("p", { class: "muted" }, "No timers running. Start one above, or pick a common step.")); return; }
+        for (const t of st.list) {
+          const left = remaining(t);
+          const pct = Math.max(0, Math.min(100, (left / t.total) * 100));
+          const card = h("div", { class: "timer" + (left <= 0 ? " is-done" : "") + (t.paused ? " is-paused" : "") },
+            h("div", { class: "timer-bar", style: `width:${pct}%` }),
+            h("div", { class: "timer-body" },
+              h("div", { class: "timer-text" }, h("strong", { class: "timer-left" }, left <= 0 ? "Done" : fmt(left)), h("span", { class: "timer-name" }, t.name)),
+              h("div", { class: "row-inline tight" },
+                left > 0 ? h("button", { type: "button", class: "btn", onclick: () => {
+                  if (t.paused) { t.endsAt = Date.now() + t.left * 1000; t.paused = false; }
+                  else { t.left = remaining(t); t.paused = true; }
+                  store.touch(); render();
+                } }, t.paused ? "Resume" : "Pause") : h("button", { type: "button", class: "btn", onclick: () => {
+                  t.endsAt = Date.now() + t.total * 1000; t.paused = false; t.done = false; store.touch(); render();
+                } }, "Again"),
+                h("button", { type: "button", class: "btn btn-danger", onclick: () => { st.list.splice(st.list.indexOf(t), 1); store.touch(); render(); } }, "Remove"))));
+          list.appendChild(card);
+        }
+      }
+
+      function tick() {
+        let changed = false;
+        for (const t of st.list) {
+          if (t.paused || t.done) continue;
+          const left = remaining(t);
+          const el = list.querySelector(".timer-left");
+          if (left <= 0) { t.done = true; changed = true; beep(); notify(t); }
+        }
+        if (changed) store.touch();
+        // Update the numbers without rebuilding the DOM.
+        const cards = list.querySelectorAll(".timer");
+        st.list.forEach((t, i) => {
+          const card = cards[i]; if (!card) return;
+          const left = remaining(t);
+          card.classList.toggle("is-done", left <= 0);
+          card.querySelector(".timer-left").textContent = left <= 0 ? "Done" : fmt(left);
+          card.querySelector(".timer-bar").style.width = Math.max(0, Math.min(100, (left / t.total) * 100)) + "%";
+        });
+        if (changed) render();
+      }
+      const interval = setInterval(tick, 250);
+      // Stop the clock when the tool page is replaced.
+      new MutationObserver((muts, obs) => {
+        if (!document.body.contains(list)) { clearInterval(interval); obs.disconnect(); }
+      }).observe(document.body, { childList: true, subtree: true });
+
+      const presets = h("div", { class: "chips small" }, PRESETS.map(([name, secs]) => {
+        const b = h("button", { type: "button", class: "chip" }, name + " " + fmt(secs));
+        b.addEventListener("click", () => addTimer(name, secs));
+        return b;
+      }));
+
+      root.appendChild(h("div", { class: "card" },
+        h("div", { class: "timer-new" }, nameIn,
+          h("div", { class: "input-group has-unit" }, minIn, h("span", { class: "unit-tag" }, "min")),
+          h("button", { type: "button", class: "btn btn-primary", onclick: () => { addTimer(nameIn.value.trim(), (parseFloat(minIn.value) || 0) * 60); nameIn.value = ""; } }, "Start")),
+        presets, list));
+      root.appendChild(h("details", { class: "card method" }, h("summary", null, "About these timers"),
+        h("div", { class: "method-body", html:
+          "<p>Timers keep running if you reload the page or open another tool, because each one stores the time it should finish. " +
+          "They sound a beep and, if you allow notifications, show one when they are done.</p>" +
+          "<p>Your browser may slow background tabs, so a timer in a hidden tab can ring a little late. For a step where seconds matter, keep the tab visible or use a hardware timer.</p>" })));
+      render();
+    },
+  });
+})(window.LK);

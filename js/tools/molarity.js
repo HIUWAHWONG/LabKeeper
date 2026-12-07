@@ -5,7 +5,7 @@
   const U = LK.units, S = LK.solutions;
 
   LK.registerTool({
-    id: "molarity", title: "Molarity", symbol: "Mo", category: "Solutions",
+    id: "molarity", title: "Molarity", symbol: "Mo", category: "Solutions & buffers",
     summary: "Mass needed for a solution, or its volume or concentration.",
     keywords: "molar mass weigh grams solution make stock mw formula weight",
     render(root) {

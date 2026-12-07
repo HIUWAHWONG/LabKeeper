@@ -20,7 +20,7 @@
     id: "heatmap",
     title: "Expression heatmap",
     symbol: "Hm",
-    category: "Nucleic acids",
+    category: "Data & plots",
     summary: "Generate row-scaled Z-score expression heatmaps from CSV/TSV matrices locally in your browser.",
     keywords: "heatmap z-score gene expression rna-seq clustering visualization png",
     render(root) {

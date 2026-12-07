@@ -29,7 +29,7 @@
     id: "protein-mw",
     title: "Protein MW & pI",
     symbol: "Pr",
-    category: "Solutions",
+    category: "DNA, RNA & protein",
     summary: "Calculate protein molecular weight (kDa), theoretical isoelectric point (pI), and A280 extinction coefficient.",
     keywords: "protein molecular weight kda isoelectric point pi extinction coefficient a280 amino acid",
     render(root) {

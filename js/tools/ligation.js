@@ -8,7 +8,7 @@
     id: "ligation",
     title: "DNA ligation",
     symbol: "Li",
-    category: "Nucleic acids",
+    category: "Cloning & PCR",
     summary: "Calculate insert DNA mass (ng) and volume (µL) required for vector-to-insert molar ratios.",
     keywords: "ligation cloning vector insert molar ratio bp ng t4 dna ligase gibson assembly",
     render(root) {

@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/HIUWAHWONG/LabKeeper"
 url: "https://hiuwahwong.github.io/LabKeeper/"
 license: MIT
-version: 1.0.0
+version: 1.1.0
 date-released: "2026-12-07"
 keywords:
   - laboratory

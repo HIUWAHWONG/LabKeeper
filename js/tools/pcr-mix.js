@@ -7,7 +7,7 @@
   const DEFAULTS = [["2X PCR master mix", 12.5], ["Forward primer (10 µM)", 1], ["Reverse primer (10 µM)", 1]];
 
   LK.registerTool({
-    id: "pcr-mix", title: "PCR master mix", symbol: "Mm", category: "Molecular biology",
+    id: "pcr-mix", title: "PCR master mix", symbol: "Mm", category: "Cloning & PCR",
     summary: "Scale a PCR or qPCR recipe to any number of reactions, with water filled in.",
     keywords: "pcr qpcr master mix reaction recipe pipetting reagent setup",
     render(root) {

@@ -7,7 +7,7 @@
     id: "plasmid-map",
     title: "Plasmid map maker",
     symbol: "Pm",
-    category: "Nucleic acids",
+    category: "Cloning & PCR",
     summary: "Draw publication-ready circular plasmid maps with directional gene features, promoters, and scale ticks.",
     keywords: "plasmid map vector diagram circular cloning promoter resistance png maker",
     render(root) {

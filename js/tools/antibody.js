@@ -14,7 +14,7 @@
     id: "antibody",
     title: "Antibody dilution",
     symbol: "Ab",
-    category: "Solutions",
+    category: "Solutions & buffers",
     summary: "Calculate antibody stock and blocking buffer volumes by dilution ratio (1:X) or working concentration.",
     keywords: "antibody western blot wb flow cytometry facs if ihc dilution ratio blocking buffer",
     render(root) {

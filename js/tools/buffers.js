@@ -68,7 +68,7 @@
     id: "buffers",
     title: "Buffer recipes",
     symbol: "Bf",
-    category: "Solutions",
+    category: "Solutions & buffers",
     summary: "Scale standard lab buffer recipes (1X/10X PBS, 1X/50X TAE, Tris-HCl, RIPA) to any target volume.",
     keywords: "buffer recipe pbs tae tris ripa lysis electrophoresis stock weight grams",
     render(root) {

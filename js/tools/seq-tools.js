@@ -37,7 +37,7 @@
     id: "seq-tools",
     title: "DNA reverse complement & ORF",
     symbol: "Rc",
-    category: "Nucleic acids",
+    category: "Sequences",
     summary: "Compute reverse complement, GC%, and 6-frame amino acid translations locally in your browser.",
     keywords: "reverse complement dna sequence translate protein orf codon gc content fasta",
     render(root) {

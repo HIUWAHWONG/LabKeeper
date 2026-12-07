@@ -14,7 +14,7 @@
     id: "restriction",
     title: "Restriction digest",
     symbol: "Re",
-    category: "Nucleic acids",
+    category: "Cloning & PCR",
     summary: "Find common restriction enzyme cut sites and predict linear or circular plasmid fragment sizes (bp).",
     keywords: "restriction enzyme digest cloning ecori bamhi hindiii xhoi bsai plasmid map fragments",
     render(root) {

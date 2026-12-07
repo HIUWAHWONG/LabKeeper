@@ -12,6 +12,9 @@
       if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
       else if (k === "class") el.className = v;
       else if (k === "html") el.innerHTML = v;
+      // value / checked must be set as properties: an attribute does nothing on a textarea
+      else if (k === "value" && (tag === "textarea" || tag === "input" || tag === "select")) el.value = v;
+      else if (k === "checked" || k === "selected" || k === "disabled") { el[k] = v !== false && v !== null; if (v) el.setAttribute(k, ""); }
       else el.setAttribute(k, v === true ? "" : v);
     }
     const add = (c) => {
