@@ -16,12 +16,13 @@ const SITE = site.url.replace(/\/$/, "");
 const check = process.argv.includes("--check");
 
 // ---------- load tool definitions without a browser ----------
-const coreScripts = ["js/version.js", ...fs.readdirSync(rel("js/lib")).filter((f) => f.endsWith(".js")).sort().map((f) => "js/lib/" + f), "js/ui.js", "js/store.js"]
+const coreScripts = ["js/version.js", ...fs.readdirSync(rel("js/lib")).filter((f) => f.endsWith(".js")).sort().map((f) => "js/lib/" + f), "js/ui.js", "js/icons.js", "js/ads.js", "js/store.js"]
   .filter((f) => fs.existsSync(rel(f)));
 const toolFiles = fs.readdirSync(rel("js/tools")).filter((f) => f.endsWith(".js") && !f.startsWith("_")).sort().map((f) => "js/tools/" + f);
 
 const sandbox = { console, Node: function () {}, navigator: { platform: "" }, setTimeout, clearTimeout };
 sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.self = sandbox;
+sandbox.requestAnimationFrame = () => {};
 sandbox.document = { createElement: () => ({ style: {}, setAttribute() {}, appendChild() {}, addEventListener() {} }), addEventListener() {} };
 vm.createContext(sandbox);
 for (const f of [...coreScripts, ...toolFiles]) {
@@ -60,6 +61,7 @@ function render({ tool, title, description, info, jsonld }) {
     .replace(/{{CANONICAL}}/g, pageUrl(tool))
     .replace(/{{SITE}}/g, SITE)
     .replace(/{{ADSENSE}}/g, site.adsenseClient)
+    .replace("{{AD_SLOTS}}", JSON.stringify(site.adSlots || {}))
     .replace("{{JSONLD}}", JSON.stringify(jsonld).replace(/</g, "\\u003c"))
     .replace("{{HEAD_EXTRA}}", tool ? `  <script>if(!location.hash)history.replaceState(null,"","#/${tool.id}");</script>` : "")
     .replace("{{TOOL_ID}}", tool ? tool.id : "")

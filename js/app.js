@@ -64,7 +64,15 @@
     const hay = (tool.title + " " + tool.summary + " " + tool.category + " " + (tool.keywords || "")).toLowerCase();
     return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.indexOf(w) >= 0);
   }
-  const tile = (t, cls) => h("span", { class: "tile " + catInfo(t.category).cls + (cls ? " " + cls : ""), "aria-hidden": "true" }, t.symbol || t.title.slice(0, 2));
+  // Each tool has a line icon (js/icons.js); the two-letter symbol is the fallback.
+  const ICON_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+  function tile(t, cls) {
+    const art = (LK.icons || {})[t.id];
+    const el = h("span", { class: "tile " + catInfo(t.category).cls + (cls ? " " + cls : ""), "aria-hidden": "true" });
+    if (art) el.innerHTML = "<svg " + ICON_ATTRS + ">" + art + "</svg>";
+    else el.textContent = t.symbol || t.title.slice(0, 2);
+    return el;
+  }
 
   const ICON = {
     star: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
@@ -173,6 +181,7 @@
         !favorites.length ? h("p", { class: "hint-line" }, "Tip: tap ", h("span", { class: "inline-star", html: ICON.star }), " on the tools you use most to pin them here.") : null),
       chips,
       sections.length ? sections : h("p", { class: "muted" }, "No tool matches “" + q + "”."),
+      LK.ads && LK.ads.slot("home"),
       pageInfo(null));
   }
 
@@ -188,6 +197,7 @@
       h("a", { class: "back", href: "#/" }, "← All tools"),
       h("header", { class: "tool-head" }, tile(t), h("div", { class: "tool-head-text" }, h("div", { class: "crumb" }, t.category), h("h1", null, t.title), h("p", { class: "lead" }, t.summary)), actions),
       body,
+      LK.ads && LK.ads.slot("tool"),
       related.length ? h("section", { class: "related" }, h("h2", { class: "group-title" }, "More " + t.category.toLowerCase() + " tools"), h("div", { class: "cards" }, related.map(card))) : null,
       pageInfo(t.id),
       h("p", { class: "report" }, "Something wrong or missing? ",

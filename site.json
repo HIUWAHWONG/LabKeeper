@@ -1,5 +1,10 @@
 {
   "url": "https://labkeeper-730.pages.dev",
   "name": "LabKeeper",
-  "adsenseClient": "ca-pub-4397402201565491"
+  "adsenseClient": "ca-pub-4397402201565491",
+  "adSlots": {
+    "home": "",
+    "tool": ""
+  },
+  "_adSlotsHelp": "Create two display ad units in AdSense and paste their slot IDs (the data-ad-slot numbers) here. Empty means no ad is shown."
 }

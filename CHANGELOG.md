@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-07)
+
+* **A drawn icon for every tool.** The two-letter tiles are replaced by a set of 32 line icons drawn on one 24 × 24 grid with the same stroke weight and rounded ends, so the whole app reads as one family: a balance for molarity, a thermometer for primer Tm, scissors for a restriction digest, a rotor for the centrifuge, a freezer box with a lid, a stopwatch for the timers.
+* **Fixed advertising slots** below the tool cards on the home page and below the results on a tool page — never inside a tool, so nothing moves while you work. Slot IDs live in `site.json`; with none set, nothing is rendered.
+* The site is published from Cloudflare Pages only.
+
 ## 1.1.0 (2026-12-07)
 
 **Six lab management tools** — these keep records, so they store data on your own computer: every change is saved in your browser, and you can open and save a `.labkeeper.json` file (put it on a shared drive to work from one copy as a lab).

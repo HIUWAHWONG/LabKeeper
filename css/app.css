@@ -85,8 +85,9 @@ code, .seq, kbd { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospa
 .install-btn { width: 100%; font: inherit; font-weight: 600; font-size: 13px; color: #fff; background: var(--accent); border: 0; border-radius: 9px; padding: 8px; cursor: pointer; margin-bottom: 4px; }
 
 /* Element-style tiles (category colors) */
-.tile { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; color: #fff;
+.tile { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: #fff;
   font-weight: 650; font-size: 16px; letter-spacing: -.02em; }
+.tile svg { width: 60%; height: 60%; display: block; }
 .cat-sol { background: var(--sol); } .cat-clone { background: var(--clone); } .cat-seq { background: var(--seq); }
 .cat-mol { background: var(--mol); } .cat-cell { background: var(--cell); } .cat-data { background: var(--data); }
 .cat-lab { background: var(--lab); } .cat-eq { background: var(--eq); } .cat-other { background: var(--other); }
@@ -414,3 +415,9 @@ tbody tr:last-child td { border-bottom: 0; }
 @media print {
   .data-bar, .inv-controls, .plate-toolbar, .plate-assign, .plate-foot, .box-tabs, .box-meta, .box-side, .timer-body .btn { display: none !important; }
 }
+
+/* Advertising slots: below the content, never inside a tool. */
+.ad-slot { display: block; margin: 28px 0 0; padding-top: 14px; border-top: 1px solid var(--line); min-height: 120px; }
+.ad-slot .adsbygoogle { display: block; min-height: 90px; }
+.ad-label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+@media print { .ad-slot { display: none !important; } }

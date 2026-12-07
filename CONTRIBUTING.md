@@ -42,9 +42,10 @@ A tool is one JavaScript file. No build step, no frameworks.
 })(window.LK);
 ```
 
-4. **Run `npm run build`.** It picks up the new file automatically and regenerates `index.html`, the per-tool pages, the sitemap and the offline cache. Commit those generated files too; CI checks they are up to date.
-5. Optionally add an explanation and FAQ for the tool's page in `seo/tools.json`.
-6. Run `npm test`, open `index.html` in a browser and try the tool, then open a pull request.
+4. **Draw an icon** for it in `js/icons.js`: one entry keyed by the tool id, on a 24 × 24 grid, `currentColor` strokes only (the file sets the stroke width, caps and joins for the whole set). Without one the two-letter `symbol` is used instead.
+5. **Run `npm run build`.** It picks up the new file automatically and regenerates `index.html`, the per-tool pages, the sitemap and the offline cache. Commit those generated files too; CI checks they are up to date.
+6. Optionally add an explanation and FAQ for the tool's page in `seo/tools.json`.
+7. Run `npm test`, open `index.html` in a browser and try the tool, then open a pull request.
 
 ### Tools that store records
 

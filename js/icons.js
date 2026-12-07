@@ -1,0 +1,58 @@
+/* LabKeeper - one line icon per tool.
+ * All drawn on the same 24 x 24 grid with a 1.7 stroke, round caps and joins, so the set reads as one family.
+ * Paths use currentColor; the tile supplies the colour. */
+(function (root) {
+  "use strict";
+  const I = {
+    // ---------- Solutions & buffers ----------
+    molarity: '<path d="M12 7v12M8.5 19h7M4.5 8.5h15"/><circle cx="12" cy="6" r="1.5"/><path d="M4.5 8.5 2 13.5h5zM19.5 8.5 17 13.5h5"/><path d="M1.6 13.5a2.9 2.9 0 0 0 5.8 0M16.6 13.5a2.9 2.9 0 0 0 5.8 0"/>',
+    dilution: '<path d="M12 2.2c1.5 1.9 2.4 3 2.4 4a2.4 2.4 0 0 1-4.8 0c0-1 .9-2.1 2.4-4Z"/><path d="M6.4 10h11.2l-1.2 9.6a2 2 0 0 1-2 1.7H9.6a2 2 0 0 1-2-1.7Z"/><path d="M7.2 15.6h9.6"/>',
+    "serial-dilution": '<path d="M3.2 3.2h4.2v12.4a2.1 2.1 0 1 1-4.2 0Z"/><path d="M9.9 3.2h4.2v12.4a2.1 2.1 0 1 1-4.2 0Z"/><path d="M16.6 3.2h4.2v12.4a2.1 2.1 0 1 1-4.2 0Z"/><path d="M3.2 8h4.2M9.9 11.5h4.2M16.6 14.6h4.2"/>',
+    buffers: '<path d="M10 2.5h4v3.2l2.7 3.4a3 3 0 0 1 .6 1.8v8.6a2 2 0 0 1-2 2H8.7a2 2 0 0 1-2-2v-8.6a3 3 0 0 1 .6-1.8L10 5.7Z"/><path d="M7.3 12.8h9.4v4.6H7.3z"/>',
+    antibody: '<path d="M12 21v-7.3M12 13.7 7 7.2M12 13.7l5-6.5"/><path d="M5.2 4.8 8.8 9.6M18.8 4.8 15.2 9.6"/><circle cx="12" cy="18" r="1.4" fill="currentColor" stroke="none"/>',
+
+    // ---------- Cloning & PCR ----------
+    oligo: '<path d="M14.6 13.5V4.9a2.6 2.6 0 1 0-5.2 0v8.6a4.4 4.4 0 1 0 5.2 0Z"/><path d="M12 15.4V8.2"/><path d="M16.8 6.4h3.6M16.8 9.6h2.4M16.8 12.8h3.6"/>',
+    "pcr-mix": '<path d="M9 2.6h6v4.6l2.1 8.2a5.2 5.2 0 0 1-10.2 0L9 7.2Z"/><path d="M8.2 13.4h7.6"/><path d="M18.5 3.2v3.6M16.7 5h3.6"/>',
+    ligation: '<path d="M2.6 8v8M2.6 12h6.2M21.4 8v8M21.4 12h-6.2"/><path d="M12 9.4v5.2M9.4 12h5.2"/>',
+    gibson: '<path d="M8.4 4.8a8 8 0 0 1 8.3.5"/><path d="M19.3 8.4a8 8 0 0 1-3.2 10.9"/><path d="M14.3 19.8A8 8 0 0 1 4.7 9.1"/><circle cx="18.6" cy="6.9" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.4" cy="19.9" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.4" cy="7.2" r="1.1" fill="currentColor" stroke="none"/>',
+    restriction: '<path d="M6.6 7.4 17 16.8M6.6 16.6 17 7.2"/><circle cx="5" cy="6.2" r="1.9"/><circle cx="5" cy="17.8" r="1.9"/><path d="M19.5 12h2M2.5 12h1"/>',
+    "plasmid-map": '<circle cx="12" cy="12" r="7.6"/><path d="M15.9 5.5a7.6 7.6 0 0 1 3.4 4.4" stroke-width="3"/><path d="M6.5 17.9a7.6 7.6 0 0 0 5.5 2.3" stroke-width="3"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
+
+    // ---------- Sequences ----------
+    "seq-tools": '<path d="M3.5 8.5h14l-2.8-2.8M17.5 8.5l-2.8 2.8"/><path d="M20.5 15.5h-14l2.8-2.8M6.5 15.5l2.8 2.8"/>',
+    "codon-opt": '<path d="M3 4.5h4.2v4.2H3zM9.9 4.5h4.2v4.2H9.9zM16.8 4.5H21v4.2h-4.2z"/><path d="M12 10.8v2.8l-1.6-1.6M12 13.6l1.6-1.6"/><path d="M4.5 15.8h15v4.2h-15z"/>',
+    crispr: '<circle cx="12" cy="10" r="4.6"/><path d="M12 3.2v2.2M12 14.6v2.2M4.8 10H7M17 10h2.2"/><path d="M3 20.4c2.2-2.2 4.4 2.2 6.6 0s4.4 2.2 6.6 0 4.4 2.2 5.8.6"/>',
+    "msa-viewer": '<path d="M3 6h18M3 10.4h18M3 14.8h18M3 19.2h18" stroke-dasharray="3 2.2"/><path d="M14 3.6v17.4" stroke-width="2.8"/>',
+
+    // ---------- DNA, RNA & protein ----------
+    "nucleic-acid": '<path d="M9 2.8v16.4a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V2.8"/><path d="M9 11.2h6"/><path d="M2.4 12h4M17.6 12h4.2M20.2 10.3 21.8 12l-1.6 1.7"/>',
+    "copy-number": '<path d="M3.4 8.6h11v11h-11z"/><path d="M6.8 8.6V5.2h11v11h-3.4"/><path d="M10.2 5.2V2.4h11v11h-3.4"/>',
+    qpcr: '<path d="M3.5 3.5v17h17"/><path d="M6 17.5c3.2 0 3.6-.6 4.6-3.6s1.8-6.4 4.6-6.4h5.4"/>',
+    "protein-mw": '<circle cx="4.6" cy="15.4" r="2.1"/><circle cx="10" cy="9.6" r="2.1"/><circle cx="15" cy="15" r="2.1"/><circle cx="19.8" cy="8.6" r="2.1"/><path d="M6.1 13.9 8.6 11.2M11.5 11.1 13.6 13.4M16.4 13.5l2-3.1"/>',
+    "protein-wb": '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="2"/><path d="M6.6 9h3.8M13.6 9h3.8M6.6 15h3.8M13.6 15h3.8" stroke-width="3.2"/>',
+
+    // ---------- Cell culture ----------
+    cells: '<circle cx="12" cy="12" r="8.8"/><circle cx="9.4" cy="9.8" r="2"/><circle cx="15" cy="12.4" r="1.7"/><circle cx="10.6" cy="15.6" r="1.5"/>',
+
+    // ---------- Data & plots ----------
+    "de-analysis": '<path d="M3.4 20.4h17M4.4 20.4V3.6"/><path d="M8.6 5v13.4M16.4 5v13.4" stroke-dasharray="2.4 2.2" stroke-width="1.2"/><circle cx="6.6" cy="6.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="7.8" cy="11.4" r="1.25" fill="currentColor" stroke="none"/><circle cx="10.4" cy="16.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="14.4" cy="16.8" r="1.25" fill="currentColor" stroke="none"/><circle cx="17.2" cy="11.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="18.8" cy="6.8" r="1.25" fill="currentColor" stroke="none"/>',
+    heatmap: '<path d="M3 4.5h4.6v4.5H3zM9.5 4.5h4.6v4.5H9.5zM3 10.2h4.6v4.5H3zM9.5 10.2h4.6v4.5H9.5zM3 15.9h4.6v4.5H3zM9.5 15.9h4.6v4.5H9.5z"/><path d="M3 4.5h4.6v4.5H3zM9.5 10.2h4.6v4.5H9.5zM3 15.9h4.6v4.5H3z" fill="currentColor" fill-opacity=".55" stroke="none"/><path d="M18 4.5h2.8v15.9H18z"/><path d="M18 4.5h2.8v5.6H18z" fill="currentColor" fill-opacity=".55" stroke="none"/>',
+    pca: '<path d="M3.4 20.4h17M4.4 20.4V3.6"/><ellipse cx="9.4" cy="8.6" rx="4.1" ry="3.3"/><ellipse cx="16.4" cy="16" rx="3.7" ry="3"/><circle cx="8.2" cy="7.8" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.8" cy="9.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="17.4" cy="16.8" r="1.1" fill="currentColor" stroke="none"/>',
+    venn: '<circle cx="9" cy="12" r="6.2"/><circle cx="15" cy="12" r="6.2"/>',
+
+    // ---------- Lab management ----------
+    plate: '<rect x="2.4" y="5" width="19.2" height="14" rx="2"/><circle cx="7" cy="9.4" r="1.5"/><circle cx="12" cy="9.4" r="1.5"/><circle cx="17" cy="9.4" r="1.5"/><circle cx="7" cy="14.6" r="1.5"/><circle cx="12" cy="14.6" r="1.5"/><circle cx="17" cy="14.6" r="1.5"/>',
+    boxes: '<path d="M3.2 6.8h17.6v13.2a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6Z"/><path d="M2.2 3.2h19.6v3.6H2.2z"/><path d="M7.4 11.2h2.6v2.6H7.4zM14 11.2h2.6v2.6H14zM7.4 16.2h2.6v2.6H7.4zM14 16.2h2.6v2.6H14z"/>',
+    labels: '<path d="M2.6 7.4a2 2 0 0 1 2-2h9.8a2 2 0 0 1 1.5.7l4.4 5a1.4 1.4 0 0 1 0 1.8l-4.4 5a2 2 0 0 1-1.5.7H4.6a2 2 0 0 1-2-2Z"/><path d="M5.6 9.4h4.2v4.2H5.6z"/><path d="M5.6 16.4h8.2"/>',
+    inventory: '<path d="M3 5.5h18M3 12h18M3 18.5h18"/><path d="M5.6 2.2h3.6v3.3H5.6zM12.4 1.4h4.4v4.1h-4.4zM5.6 8.6h5v3.4h-5zM14 7.9h4v4.1h-4z"/>',
+    maintenance: '<rect x="3.4" y="4.8" width="17.2" height="16" rx="2"/><path d="M3.4 9.6h17.2M8.2 2.6v4M15.8 2.6v4"/><path d="M8.8 14.9l2.4 2.4 4-4.4"/>',
+    timers: '<circle cx="12" cy="13.8" r="7.4"/><path d="M12 13.8V9.6M9.4 2.4h5.2M12 2.4v3.9M18.6 7.4l1.7-1.7"/>',
+
+    // ---------- Equipment & bench ----------
+    centrifuge: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><path d="M12 10V6.8M12 14v3.2M10 12H6.8M14 12h3.2" stroke-width="2.8"/><path d="M20.6 8.6a9.6 9.6 0 0 1 .5 3.4M3.4 15.4a9.6 9.6 0 0 1-.5-3.4"/>',
+  };
+  root.LK = root.LK || {};
+  root.LK.icons = I;
+  if (typeof module !== "undefined" && module.exports) module.exports = I;
+})(typeof globalThis !== "undefined" ? globalThis : this);
