@@ -4,71 +4,45 @@
   const { h } = LK.ui;
 
   function logGamma(z) {
-    const c = [
-      76.18009172947146, -86.50532032941677, 24.01409824083091,
-      -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5
-    ];
-    let x = z;
-    let y = z;
-    let tmp = x + 5.5;
+    const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.001208650973866179, -5.395239384953e-6];
+    let x = z, y = z, tmp = x + 5.5;
     tmp -= (x + 0.5) * Math.log(tmp);
     let ser = 1.000000000190015;
-    for (let j = 0; j < 6; j++) {
-      y += 1;
-      ser += c[j] / y;
-    }
+    for (let j = 0; j < 6; j++) ser += c[j] / (++y);
     return -tmp + Math.log((2.5066282746310005 * ser) / x);
   }
 
   function betacf(a, b, x) {
-    const maxIt = 100;
-    const eps = 3.0e-7;
-    const fpMin = 1.0e-30;
-    const qab = a + b;
-    const qap = a + 1.0;
-    const qam = a - 1.0;
-    let c = 1.0;
-    let d = 1.0 - (qab * x) / qap;
-    if (Math.abs(d) < fpMin) d = fpMin;
-    d = 1.0 / d;
+    const qab = a + b, qap = a + 1, qam = a - 1;
+    let c = 1, d = 1 - (qab * x) / qap;
+    if (Math.abs(d) < 1e-30) d = 1e-30;
+    d = 1 / d;
     let hVal = d;
-    for (let m = 1; m <= maxIt; m++) {
+    for (let m = 1; m <= 100; m++) {
       const m2 = 2 * m;
       let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
-      d = 1.0 + aa * d;
-      if (Math.abs(d) < fpMin) d = fpMin;
-      c = 1.0 + aa / c;
-      if (Math.abs(c) < fpMin) c = fpMin;
-      d = 1.0 / d;
-      hVal *= d * c;
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d; hVal *= d * c;
       aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
-      d = 1.0 + aa * d;
-      if (Math.abs(d) < fpMin) d = fpMin;
-      c = 1.0 + aa / c;
-      if (Math.abs(c) < fpMin) c = fpMin;
-      d = 1.0 / d;
-      const del = d * c;
-      hVal *= del;
-      if (Math.abs(del - 1.0) < eps) break;
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30;
+      d = 1 / d;
+      const del = d * c; hVal *= del;
+      if (Math.abs(del - 1) < 3e-7) break;
     }
     return hVal;
   }
 
   function betai(a, b, x) {
-    if (x <= 0.0) return 0.0;
-    if (x >= 1.0) return 1.0;
-    const bt = Math.exp(
-      logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1.0 - x)
-    );
-    if (x < (a + 1.0) / (a + b + 2.0)) {
-      return (bt * betacf(a, b, x)) / a;
-    }
-    return 1.0 - (bt * betacf(b, a, 1.0 - x)) / b;
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? (bt * betacf(a, b, x)) / a : 1 - (bt * betacf(b, a, 1 - x)) / b;
   }
 
   function welchTTest(g1, g2) {
-    const n1 = g1.length;
-    const n2 = g2.length;
+    const n1 = g1.length, n2 = g2.length;
     if (n1 < 2 || n2 < 2) return { log2FC: 0, pValue: 1, mean1: 0, mean2: 0 };
     const m1 = g1.reduce((s, v) => s + v, 0) / n1;
     const m2 = g2.reduce((s, v) => s + v, 0) / n2;
@@ -76,72 +50,36 @@
     const v2 = g2.reduce((s, v) => s + (v - m2) ** 2, 0) / (n2 - 1);
     const se2 = v1 / n1 + v2 / n2;
     const log2FC = m2 - m1;
-    if (se2 <= 1e-15) {
-      return { log2FC, pValue: Math.abs(log2FC) > 1e-9 ? 1e-12 : 1.0, mean1: m1, mean2: m2 };
-    }
+    if (se2 <= 1e-15) return { log2FC, pValue: Math.abs(log2FC) > 1e-9 ? 1e-12 : 1, mean1: m1, mean2: m2 };
     const t = Math.abs(log2FC) / Math.sqrt(se2);
     const df = (se2 ** 2) / (((v1 / n1) ** 2) / (n1 - 1) + ((v2 / n2) ** 2) / (n2 - 1));
-    const pValue = Math.min(1, Math.max(1e-300, betai(df / 2, 0.5, df / (df + t * t))));
-    return { log2FC, pValue, mean1: m1, mean2: m2 };
+    return { log2FC, pValue: Math.min(1, Math.max(1e-300, betai(df / 2, 0.5, df / (df + t * t)))), mean1: m1, mean2: m2 };
   }
 
   function adjustBH(pValues) {
     const n = pValues.length;
-    const indexed = pValues.map((p, i) => ({ p, i })).sort((a, b) => a.p - b.p);
+    const idx = pValues.map((p, i) => ({ p, i })).sort((a, b) => a.p - b.p);
     const fdr = new Array(n);
-    let prev = 1.0;
-    for (let rank = n; rank >= 1; rank--) {
-      const idx = indexed[rank - 1].i;
-      const val = Math.min(prev, (indexed[rank - 1].p * n) / rank);
-      prev = val;
-      fdr[idx] = Math.min(1.0, val);
+    let prev = 1;
+    for (let r = n; r >= 1; r--) {
+      prev = Math.min(prev, (idx[r - 1].p * n) / r);
+      fdr[idx[r - 1].i] = Math.min(1, prev);
     }
     return fdr;
   }
 
-  function generateDemoCSV() {
-    const lines = ["Gene,Ctrl_1,Ctrl_2,Ctrl_3,Treat_1,Treat_2,Treat_3"];
-    const upGenes = ["VEGFA", "MMP9", "IL6", "CXCL8", "MYC", "CCND1", "HIF1A", "BCL2", "STAT3", "TGFB1", "EGF", "FGF2", "SOX2", "NANOG", "SPP1"];
-    const downGenes = ["TP53", "PTEN", "CDKN1A", "BAX", "CASP3", "RB1", "BRCA1", "ATM", "FOXO3", "APC", "SMAD4", "DUSP1", "GADD45A", "TIMP3", "CDH1"];
-    let seed = 42;
-    const rand = () => {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      return seed / 4294967296;
-    };
-    const norm = (mean, sd) => {
-      const u = Math.max(1e-6, rand());
-      const v = rand();
-      return Math.max(0.1, mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v));
-    };
-
-    upGenes.forEach((g, idx) => {
-      const base = 40 + (idx % 5) * 25;
-      const fold = 3.2 + (idx % 4) * 1.1;
-      const vals = [
-        norm(base, base * 0.12), norm(base, base * 0.12), norm(base, base * 0.12),
-        norm(base * fold, base * fold * 0.12), norm(base * fold, base * fold * 0.12), norm(base * fold, base * fold * 0.12)
-      ].map((x) => x.toFixed(2));
-      lines.push(`${g},${vals.join(",")}`);
-    });
-
-    downGenes.forEach((g, idx) => {
-      const base = 120 + (idx % 5) * 30;
-      const fold = 3.0 + (idx % 4) * 1.2;
-      const vals = [
-        norm(base, base * 0.12), norm(base, base * 0.12), norm(base, base * 0.12),
-        norm(base / fold, (base / fold) * 0.14), norm(base / fold, (base / fold) * 0.14), norm(base / fold, (base / fold) * 0.14)
-      ].map((x) => x.toFixed(2));
-      lines.push(`${g},${vals.join(",")}`);
-    });
-
-    for (let i = 1; i <= 90; i++) {
-      const base = 30 + (i % 12) * 18;
-      const vals = Array.from({ length: 6 }, () => norm(base, base * 0.18).toFixed(2));
-      lines.push(`GENE_${String(i).padStart(3, "0")},${vals.join(",")}`);
-    }
-    return lines.join("\n");
+  function demoCSV() {
+    const rows = ["Gene,Ctrl_1,Ctrl_2,Ctrl_3,Treat_1,Treat_2,Treat_3"];
+    const up = ["VEGFA", "MMP9", "IL6", "CXCL8", "MYC", "CCND1", "HIF1A", "BCL2", "STAT3", "TGFB1"];
+    const dn = ["TP53", "PTEN", "CDKN1A", "BAX", "CASP3", "RB1", "BRCA1", "ATM", "FOXO3", "APC"];
+    let s = 42;
+    const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    const val = (m, sd) => Math.max(0.1, m + sd * Math.sqrt(-2 * Math.log(Math.max(1e-6, rnd()))) * Math.cos(2 * Math.PI * rnd())).toFixed(2);
+    up.forEach((g, i) => { const b = 45 + i * 15, f = 3.5 + (i % 3); rows.push(`${g},${val(b,b*.12)},${val(b,b*.12)},${val(b,b*.12)},${val(b*f,b*f*.12)},${val(b*f,b*f*.12)},${val(b*f,b*f*.12)}`); });
+    dn.forEach((g, i) => { const b = 140 + i * 15, f = 3.5 + (i % 3); rows.push(`${g},${val(b,b*.12)},${val(b,b*.12)},${val(b,b*.12)},${val(b/f,b/f*.14)},${val(b/f,b/f*.14)},${val(b/f,b/f*.14)}`); });
+    for (let i = 1; i <= 80; i++) { const b = 40 + (i % 10) * 15; rows.push(`GENE_${i},${Array.from({length:6},()=>val(b,b*.18)).join(",")}`); }
+    return rows.join("\n");
   }
-
   LK.registerTool({
     id: "de-analysis",
     title: "DE analysis & volcano",
@@ -150,430 +88,132 @@
     summary: "Run differential expression (log2FC, Welch's t-test, BH FDR) and generate interactive Volcano plots locally.",
     keywords: "differential expression rna-seq volcano plot log2fc fdr p-value t-test deseq2 bioinformatics",
     render(root) {
-      let parsedHeaders = [];
-      let parsedRows = [];
-      let deResults = [];
-      let hoverPoint = null;
-
-      const styleTag = h("style", {}, `
-        .de-wrap { display: flex; flex-direction: column; gap: 1rem; font-family: system-ui, -apple-system, sans-serif; }
-        .de-card { border: 1px solid rgba(128,128,128,0.25); border-radius: 10px; padding: 1rem 1.2rem; background: rgba(128,128,128,0.03); }
-        .de-row { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-end; margin-bottom: 0.75rem; }
-        .de-field { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 160px; }
-        .de-field label { font-size: 0.82rem; font-weight: 600; opacity: 0.85; }
-        .de-input, .de-select, .de-textarea {
-          padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid rgba(128,128,128,0.35);
-          background: transparent; color: inherit; font-size: 0.9rem; font-family: inherit;
-        }
-        .de-textarea { width: 100%; min-height: 95px; font-family: ui-monospace, monospace; font-size: 0.8rem; resize: vertical; box-sizing: border-box; }
-        .de-btn {
-          padding: 0.5rem 0.9rem; border-radius: 6px; border: 1px solid rgba(128,128,128,0.4);
-          background: rgba(128,128,128,0.12); color: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
-        }
-        .de-btn:hover { background: rgba(128,128,128,0.22); }
-        .de-btn-primary { background: #0f62fe; color: #fff; border-color: #0f62fe; }
-        .de-btn-primary:hover { background: #0353e9; }
-        .de-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.6rem; margin-bottom: 0.75rem; }
-        .de-stat-box { padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid rgba(128,128,128,0.2); text-align: center; }
-        .de-stat-num { font-size: 1.25rem; font-weight: 700; }
-        .de-stat-lbl { font-size: 0.78rem; opacity: 0.75; }
-        .de-canvas-box { position: relative; width: 100%; overflow-x: auto; text-align: center; }
-        .de-canvas { max-width: 100%; border-radius: 8px; border: 1px solid rgba(128,128,128,0.2); background: #ffffff; }
-        .de-tooltip {
-          position: absolute; pointer-events: none; background: rgba(17,18,20,0.92); color: #fff;
-          padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; line-height: 1.4; display: none; z-index: 10;
-        }
-        .de-table-wrap { overflow-x: auto; max-height: 320px; border: 1px solid rgba(128,128,128,0.2); border-radius: 8px; }
-        .de-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; text-align: left; }
-        .de-table th, .de-table td { padding: 0.5rem 0.65rem; border-bottom: 1px solid rgba(128,128,128,0.15); }
-        .de-table th { position: sticky; top: 0; background: rgba(128,128,128,0.12); backdrop-filter: blur(4px); }
-        .badge-up { color: #d93025; font-weight: 700; }
-        .badge-down { color: #1a73e8; font-weight: 700; }
+      let headers = [], rows = [], results = [], pts = [];
+      const css = h("style", {}, `
+        .de-w{display:flex;flex-direction:column;gap:1rem;font-family:system-ui,-apple-system,sans-serif}
+        .de-c{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:1rem;background:rgba(128,128,128,.03)}
+        .de-r{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-bottom:.75rem}
+        .de-f{display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:150px}
+        .de-f label{font-size:.8rem;font-weight:600;opacity:.85}
+        .de-in,.de-ta{padding:.45rem .6rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:.88rem}
+        .de-ta{width:100%;min-height:90px;font-family:monospace;font-size:.78rem;box-sizing:border-box}
+        .de-b{padding:.48rem .85rem;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:rgba(128,128,128,.12);color:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
+        .de-bp{background:#0f62fe;color:#fff;border-color:#0f62fe}
+        .de-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.5rem;margin-bottom:.75rem}
+        .de-sb{padding:.5rem;border-radius:8px;border:1px solid rgba(128,128,128,.2);text-align:center}
+        .de-cv{max-width:100%;border-radius:8px;border:1px solid rgba(128,128,128,.2);background:#fff}
+        .de-tt{position:absolute;pointer-events:none;background:rgba(17,18,20,.92);color:#fff;padding:5px 9px;border-radius:6px;font-size:.76rem;display:none;z-index:10}
+        .de-tw{overflow-x:auto;max-height:300px;border:1px solid rgba(128,128,128,.2);border-radius:8px}
+        .de-tb{width:100%;border-collapse:collapse;font-size:.82rem;text-align:left}
+        .de-tb th,.de-tb td{padding:.45rem .6rem;border-bottom:1px solid rgba(128,128,128,.15)}
       `);
 
-      const fileInput = h("input", {
-        type: "file",
-        accept: ".csv,.tsv,.txt",
-        style: "display:none",
-        onchange: (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            matrixBox.value = ev.target.result;
-            parseMatrixAndAutoGroup();
-            runDE();
-          };
-          reader.readAsText(file);
+      const fileIn = h("input", { type: "file", accept: ".csv,.tsv,.txt", style: "display:none", onchange: (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const rd = new FileReader(); rd.onload = (ev) => { box.value = ev.target.result; parse(true); run(); }; rd.readAsText(f);
+      }});
+      const box = h("textarea", { class: "de-ta", placeholder: "Paste CSV/TSV matrix (Col 1 = Gene, Col 2+ = Samples)...", oninput: () => parse(true) });
+      const g1In = h("input", { class: "de-in", value: "2,3,4" });
+      const g2In = h("input", { class: "de-in", value: "5,6,7" });
+      const scSel = h("select", { class: "de-in" }, [h("option", { value: "linear" }, "Linear (TPM/FPKM/Counts -> log2(x+1))"), h("option", { value: "log2" }, "Already Log2")]);
+      const fcIn = h("input", { class: "de-in", type: "number", step: "0.1", value: "1.0", oninput: () => renderOut() });
+      const fdrIn = h("input", { class: "de-in", type: "number", step: "0.01", value: "0.05", oninput: () => renderOut() });
+      const hint = h("div", { style: "font-size:.76rem;opacity:.75;margin-bottom:.5rem" }, "Columns: none");
+      const err = h("div", { style: "font-size:.84rem;color:#d93025;margin-top:.4rem" }, "");
+      const stats = h("div", { class: "de-st" }), tip = h("div", { class: "de-tt" }), tbl = h("div", { class: "de-tw" });
+      const cv = h("canvas", { class: "de-cv", width: 660, height: 400 });
+      const resCard = h("div", { class: "de-c", style: "display:none" }, [
+        h("div", { class: "de-r", style: "justify-content:space-between" }, [
+          h("strong", {}, "DE Results"),
+          h("div", { style: "display:flex;gap:.5rem" }, [
+            h("button", { class: "de-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Volcano.png"; a.click(); } }, "Export PNG"),
+            h("button", { class: "de-b", type: "button", onclick: () => exportCsv() }, "Export CSV")
+          ])
+        ]),
+        stats, h("div", { style: "position:relative;text-align:center" }, [cv, tip]), tbl
+      ]);
+      function parse(guess) {
+        const raw = box.value.trim(); if (!raw) { headers = []; rows = []; return; }
+        const ls = raw.split(/\r?\n/).filter(Boolean); if (ls.length < 2) return;
+        const sep = ls[0].includes("\t") ? "\t" : ",";
+        headers = ls[0].split(sep).map(s => s.trim());
+        rows = ls.slice(1).map(l => l.split(sep).map(s => s.trim()));
+        hint.textContent = "Columns: " + headers.map((n, i) => `[${i + 1}] ${n}`).join(" | ");
+        if (guess && headers.length >= 5) {
+          const half = Math.floor((headers.length - 1) / 2);
+          g1In.value = Array.from({ length: half }, (_, i) => i + 2).join(",");
+          g2In.value = Array.from({ length: headers.length - 1 - half }, (_, i) => i + 2 + half).join(",");
         }
-      });
-
-      const uploadBtn = h("button", { class: "de-btn", type: "button", onclick: () => fileInput.click() }, "Upload CSV / TSV");
-      const demoBtn = h("button", {
-        class: "de-btn",
-        type: "button",
-        onclick: () => {
-          matrixBox.value = generateDemoCSV();
-          scaleSel.value = "linear";
-          parseMatrixAndAutoGroup();
-          runDE();
+      }
+      function getIdx(s) { return s.split(",").map(x => parseInt(x.trim(), 10) - 1).filter(i => !isNaN(i) && i >= 1 && i < headers.length); }
+      function run() {
+        err.textContent = "";
+        if (!rows.length) { err.textContent = "Upload a file or click Load Demo Data first."; return; }
+        const i1 = getIdx(g1In.value), i2 = getIdx(g2In.value);
+        if (i1.length < 2 || i2.length < 2) { err.textContent = "Need at least 2 sample columns per group."; return; }
+        const lin = scSel.value === "linear", tmp = [];
+        for (const r of rows) {
+          if (r.length < headers.length) continue;
+          const a = i1.map(i => parseFloat(r[i])).filter(v => !isNaN(v)), b = i2.map(i => parseFloat(r[i])).filter(v => !isNaN(v));
+          if (a.length < 2 || b.length < 2) continue;
+          const st = welchTTest(lin ? a.map(v => Math.log2(Math.max(0, v) + 1)) : a, lin ? b.map(v => Math.log2(Math.max(0, v) + 1)) : b);
+          tmp.push({ gene: r[0] || "NA", log2FC: st.log2FC, pValue: st.pValue, fdr: 1 });
         }
-      }, "Load Demo RNA-seq Data");
-
-      const matrixBox = h("textarea", {
-        class: "de-textarea",
-        placeholder: "Paste CSV or tab-separated expression matrix (first column = Gene ID, remaining columns = samples)...",
-        oninput: () => parseMatrixAndAutoGroup()
-      });
-
-      const ctrlColsInput = h("input", { class: "de-input", type: "text", value: "2,3,4", placeholder: "e.g., 2,3,4" });
-      const treatColsInput = h("input", { class: "de-input", type: "text", value: "5,6,7", placeholder: "e.g., 5,6,7" });
-      const scaleSel = h("select", { class: "de-select" }, [
-h("option", { value: "linear" }, "Linear (TPM / FPKM / Norm. Counts -> auto log2(x+1))"),
-h("option", { value: "log2" }, "Already Log2-transformed")
-]);
-const fcInput = h("input", { class: "de-input", type: "number", step: "0.1", min: "0", value: "1.0", oninput: () => updateVisuals() });
-const fdrInput = h("input", { class: "de-input", type: "number", step: "0.01", min: "0.0001", max: "1", value: "0.05", oninput: () => updateVisuals() });
-const runBtn = h("button", {
-class: "de-btn de-btn-primary",
-type: "button",
-onclick: () => {
-parseMatrixAndAutoGroup(false);
-runDE();
-}
-}, "Run DE Analysis");
-const colHint = h("div", { style: "font-size:0.78rem; opacity:0.75; margin-bottom:0.6rem;" }, "Columns detected: none yet.");
-const statusMsg = h("div", { style: "font-size:0.85rem; color:#d93025; margin-top:0.4rem;" }, "");
-const statsArea = h("div", { class: "de-stats" });
-const tooltip = h("div", { class: "de-tooltip" });
-const canvas = h("canvas", { class: "de-canvas", width: 680, height: 420 });
-const tableWrap = h("div", { class: "de-table-wrap" });
-const downloadCsvBtn = h("button", { class: "de-btn", type: "button", onclick: () => exportCSV() }, "Download Results (CSV)");
-const downloadPngBtn = h("button", { class: "de-btn", type: "button", onclick: () => exportPNG() }, "Download Volcano Plot (PNG)");
-const resultsCard = h("div", { class: "de-card", style: "display:none;" }, [
-h("div", { class: "de-row", style: "justify-content:space-between; align-items:center;" }, [
-h("strong", { style: "font-size:1.05rem;" }, "Differential Expression Results"),
-h("div", { style: "display:flex; gap:0.5rem;" }, [downloadPngBtn, downloadCsvBtn])
-]),
-statsArea,
-h("div", { class: "de-canvas-box" }, [canvas, tooltip]),
-h("h4", { style: "margin:1rem 0 0.5rem; font-size:0.95rem;" }, "Top Differentially Expressed Genes (Sorted by FDR)"),
-tableWrap
-]);
-const methodCard = h("div", { class: "de-card" }, [
-h("strong", {}, "Statistical Method & Privacy"),
-h("p", { style: "font-size:0.85rem; opacity:0.85; margin:0.4rem 0 0;" },
-"All computations run 100% locally in your browser—no expression matrices are uploaded. " +
-"For linear inputs (TPM, FPKM, or normalized counts), values are transformed via log2(x + 1). " +
-"Two-sided p-values are computed using Welch's unequal-variance t-test and adjusted for multiple testing via the Benjamini-Hochberg (FDR) procedure."
-)
-]);
-function parseMatrixAndAutoGroup(autoGuess = true) {
-const raw = matrixBox.value.trim();
-if (!raw) {
-parsedHeaders = [];
-parsedRows = [];
-colHint.textContent = "Columns detected: none yet.";
-return;
-}
-const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
-if (lines.length < 2) return;
-const sep = lines[0].includes("\t") ? "\t" : ",";
-parsedHeaders = lines[0].split(sep).map((s) => s.trim());
-parsedRows = lines.slice(1).map((line) => line.split(sep).map((s) => s.trim()));
-colHint.textContent = "Columns (1-based index): " + parsedHeaders.map((name, i) => [${i + 1}] ${name}).join(" | ");
-if (autoGuess && parsedHeaders.length >= 5) {
-const sampleCount = parsedHeaders.length - 1;
-const half = Math.floor(sampleCount / 2);
-const g1 = [];
-const g2 = [];
-for (let i = 2; i <= 1 + half; i++) g1.push(i);
-for (let i = 2 + half; i <= parsedHeaders.length; i++) g2.push(i);
-ctrlColsInput.value = g1.join(",");
-treatColsInput.value = g2.join(",");
-}
-}
-function parseColIndices(str) {
-return str
-.split(",")
-.map((s) => parseInt(s.trim(), 10) - 1)
-.filter((idx) => !isNaN(idx) && idx >= 1 && idx < parsedHeaders.length);
-}
-function runDE() {
-statusMsg.textContent = "";
-if (parsedRows.length === 0) {
-statusMsg.textContent = "Please upload a CSV/TSV file or click 'Load Demo RNA-seq Data' first.";
-return;
-}
-const g1Idx = parseColIndices(ctrlColsInput.value);
-const g2Idx = parseColIndices(treatColsInput.value);
-if (g1Idx.length < 2 || g2Idx.length < 2) {
-statusMsg.textContent = "Each group requires at least 2 valid sample column numbers (e.g., 2,3,4 and 5,6,7).";
-return;
-}
-const isLinear = scaleSel.value === "linear";
-const temp = [];
-for (const row of parsedRows) {
-if (row.length < parsedHeaders.length) continue;
-const gene = row[0] || "Unknown";
-const g1 = g1Idx.map((i) => parseFloat(row[i])).filter((v) => !isNaN(v));
-const g2 = g2Idx.map((i) => parseFloat(row[i])).filter((v) => !isNaN(v));
-if (g1.length < 2 || g2.length < 2) continue;
-const t1 = isLinear ? g1.map((v) => Math.log2(Math.max(0, v) + 1)) : g1;
-const t2 = isLinear ? g2.map((v) => Math.log2(Math.max(0, v) + 1)) : g2;
-const stat = welchTTest(t1, t2);
-temp.push({
-gene,
-meanCtrl: stat.mean1,
-meanTreat: stat.mean2,
-log2FC: stat.log2FC,
-pValue: stat.pValue,
-fdr: 1
-});
-}
-if (temp.length === 0) {
-statusMsg.textContent = "No valid numeric rows found. Verify your column indices and numeric values.";
-return;
-}
-const fdrs = adjustBH(temp.map((d) => d.pValue));
-temp.forEach((d, i) => {
-d.fdr = fdrs[i];
-});
-deResults = temp.sort((a, b) => a.fdr - b.fdr || a.pValue - b.pValue);
-resultsCard.style.display = "";
-updateVisuals();
-}
-function updateVisuals() {
-if (deResults.length === 0) return;
-const fcCut = Math.max(0, parseFloat(fcInput.value) || 0);
-const fdrCut = Math.min(1, Math.max(1e-10, parseFloat(fdrInput.value) || 0.05));
-let upCount = 0;
-let downCount = 0;
-deResults.forEach((d) => {
-if (d.fdr <= fdrCut && d.log2FC >= fcCut) {
-d.status = "Up";
-upCount++;
-} else if (d.fdr <= fdrCut && d.log2FC <= -fcCut) {
-d.status = "Down";
-downCount++;
-} else {
-d.status = "NS";
-}
-});
-statsArea.innerHTML = "";
-const boxes = [
-["Genes Tested", deResults.length, "inherit"],
-["Up-regulated", upCount, "#d93025"],
-["Down-regulated", downCount, "#1a73e8"],
-["Non-significant", deResults.length - upCount - downCount, "inherit"]
-];
-boxes.forEach(([lbl, num, col]) => {
-statsArea.appendChild(
-h("div", { class: "de-stat-box" }, [
-h("div", { class: "de-stat-num", style: color:${col} }, String(num)),
-h("div", { class: "de-stat-lbl" }, lbl)
-])
-);
-});
-drawVolcano(fcCut, fdrCut);
-renderTable();
-}
-let plottedPoints = [];
-function drawVolcano(fcCut, fdrCut) {
-const ctx = canvas.getContext("2d");
-const W = canvas.width;
-const H = canvas.height;
-const pad = { top: 32, right: 28, bottom: 48, left: 58 };
-const plotW = W - pad.left - pad.right;
-const plotH = H - pad.top - pad.bottom;
-ctx.clearRect(0, 0, W, H);
-ctx.fillStyle = "#ffffff";
-ctx.fillRect(0, 0, W, H);
-let maxAbsX = Math.max(2, fcCut + 0.5);
-let maxY = Math.max(2, -Math.log10(fdrCut) + 0.5);
-const pts = deResults.map((d) => {
-const x = d.log2FC;
-const y = -Math.log10(Math.max(1e-50, d.fdr));
-if (Math.abs(x) > maxAbsX) maxAbsX = Math.abs(x);
-if (y > maxY) maxY = y;
-return { ...d, x, y };
-});
-maxAbsX = Math.ceil(maxAbsX * 1.1 * 10) / 10;
-maxY = Math.ceil(maxY * 1.1 * 10) / 10;
-const toPxX = (x) => pad.left + ((x + maxAbsX) / (2 * maxAbsX)) * plotW;
-const toPxY = (y) => pad.top + plotH - (y / maxY) * plotH;
-ctx.strokeStyle = "#e5e7eb";
-ctx.lineWidth = 1;
-for (let i = 0; i <= 4; i++) {
-const gy = pad.top + (plotH * i) / 4;
-ctx.beginPath();
-ctx.moveTo(pad.left, gy);
-ctx.lineTo(W - pad.right, gy);
-ctx.stroke();
-}
-ctx.strokeStyle = "#9ca3af";
-ctx.setLineDash([5, 5]);
-const yThresh = toPxY(-Math.log10(fdrCut));
-if (yThresh >= pad.top && yThresh <= pad.top + plotH) {
-ctx.beginPath();
-ctx.moveTo(pad.left, yThresh);
-ctx.lineTo(W - pad.right, yThresh);
-ctx.stroke();
-}
-[fcCut, -fcCut].forEach((xc) => {
-const xThresh = toPxX(xc);
-if (xThresh >= pad.left && xThresh <= pad.left + plotW) {
-ctx.beginPath();
-ctx.moveTo(xThresh, pad.top);
-ctx.lineTo(xThresh, pad.top + plotH);
-ctx.stroke();
-}
-});
-ctx.setLineDash([]);
-ctx.strokeStyle = "#374151";
-ctx.lineWidth = 1.2;
-ctx.beginPath();
-ctx.moveTo(pad.left, pad.top);
-ctx.lineTo(pad.left, pad.top + plotH);
-ctx.lineTo(W - pad.right, pad.top + plotH);
-ctx.stroke();
-ctx.fillStyle = "#374151";
-ctx.font = "12px system-ui, sans-serif";
-ctx.textAlign = "center";
-ctx.fillText("Log2 Fold Change (Treatment vs Control)", pad.left + plotW / 2, H - 12);
-[-maxAbsX, -maxAbsX / 2, 0, maxAbsX / 2, maxAbsX].forEach((tick) => {
-const tx = toPxX(tick);
-ctx.fillText(tick.toFixed(1), tx, pad.top + plotH + 18);
-});
-ctx.save();
-ctx.translate(16, pad.top + plotH / 2);
-ctx.rotate(-Math.PI / 2);
-ctx.fillText("-Log10 Adjusted P-value (FDR)", 0, 0);
-ctx.restore();
-ctx.textAlign = "right";
-for (let i = 0; i <= 4; i++) {
-const val = (maxY * (4 - i)) / 4;
-const ty = pad.top + (plotH * i) / 4;
-ctx.fillText(val.toFixed(1), pad.left - 8, ty + 4);
-}
-plottedPoints = [];
-pts.forEach((p) => {
-const px = toPxX(p.x);
-const py = toPxY(p.y);
-plottedPoints.push({ ...p, px, py });
-ctx.beginPath();
-ctx.arc(px, py, p.status === "NS" ? 3.5 : 4.8, 0, Math.PI * 2);
-ctx.fillStyle = p.status === "Up" ? "rgba(217, 48, 37, 0.85)" : p.status === "Down" ? "rgba(26, 115, 232, 0.85)" : "rgba(156, 163, 175, 0.65)";
-ctx.fill();
-});
-const topLabeled = plottedPoints.filter((p) => p.status !== "NS").slice(0, 12);
-ctx.fillStyle = "#111827";
-ctx.font = "bold 11px system-ui, sans-serif";
-ctx.textAlign = "left";
-topLabeled.forEach((p) => {
-ctx.fillText(p.gene, p.px + 6, p.py - 4);
-});
-ctx.font = "bold 13px system-ui, sans-serif";
-ctx.textAlign = "left";
-ctx.fillStyle = "#111827";
-ctx.fillText("Volcano Plot", pad.left, 20);
-}
-canvas.addEventListener("mousemove", (e) => {
-if (plottedPoints.length === 0) return;
-const rect = canvas.getBoundingClientRect();
-const scaleX = canvas.width / rect.width;
-const scaleY = canvas.height / rect.height;
-const mx = (e.clientX - rect.left) * scaleX;
-const my = (e.clientY - rect.top) * scaleY;
-let nearest = null;
-let minDist = 14;
-for (const p of plottedPoints) {
-const dist = Math.hypot(p.px - mx, p.py - my);
-if (dist < minDist) {
-minDist = dist;
-nearest = p;
-}
-}
-if (nearest) {
-tooltip.style.display = "block";
-tooltip.style.left = Math.min(rect.width - 170, Math.max(8, e.clientX - rect.left + 12)) + "px";
-tooltip.style.top = Math.max(8, e.clientY - rect.top - 48) + "px";
-tooltip.innerHTML = <strong>${nearest.gene}</strong> (${nearest.status})<br>log2FC: ${nearest.log2FC.toFixed(3)}<br>FDR: ${nearest.fdr.toExponential(2)};
-} else {
-tooltip.style.display = "none";
-}
-});
-canvas.addEventListener("mouseleave", () => {
-tooltip.style.display = "none";
-});
-function renderTable() {
-tableWrap.innerHTML = "";
-const topRows = deResults.slice(0, 25);
-const table = h("table", { class: "de-table" }, [
-h("thead", {}, [
-h("tr", {}, [
-h("th", {}, "Gene"),
-h("th", {}, "Status"),
-h("th", {}, "Log2 FC"),
-h("th", {}, "P-value"),
-h("th", {}, "Adj. P (FDR)")
-])
-]),
-h(
-"tbody",
-{},
-topRows.map((d) =>
-h("tr", {}, [
-h("td", {}, h("strong", {}, d.gene)),
-h("td", { class: d.status === "Up" ? "badge-up" : d.status === "Down" ? "badge-down" : "" }, d.status),
-h("td", {}, d.log2FC.toFixed(3)),
-h("td", {}, d.pValue.toExponential(2)),
-h("td", {}, d.fdr.toExponential(2))
-])
-)
-)
-]);
-tableWrap.appendChild(table);
-}
-function exportCSV() {
-if (deResults.length === 0) return;
-const header = "Gene,Status,Mean_Control_Log2,Mean_Treatment_Log2,Log2FoldChange,P_Value,FDR_BH\n";
-const body = deResults
-.map((d) => ${d.gene},${d.status},${d.meanCtrl.toFixed(4)},${d.meanTreat.toFixed(4)},${d.log2FC.toFixed(4)},${d.pValue.toExponential(4)},${d.fdr.toExponential(4)})
-.join("\n");
-const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
-const link = document.createElement("a");
-link.href = URL.createObjectURL(blob);
-link.download = "LabKeeper_DE_Results.csv";
-link.click();
-}
-function exportPNG() {
-const link = document.createElement("a");
-link.href = canvas.toDataURL("image/png");
-link.download = "LabKeeper_Volcano_Plot.png";
-link.click();
-}
-const inputCard = h("div", { class: "de-card" }, [
-h("p", { style: "margin:0 0 0.75rem; font-size:0.9rem; opacity:0.85;" },
-"Upload or paste a gene expression matrix (rows = genes, columns = samples) to run two-group differential expression analysis."
-),
-h("div", { class: "de-row" }, [fileInput, uploadBtn, demoBtn]),
-matrixBox,
-colHint,
-h("div", { class: "de-row", style: "margin-top:0.75rem;" }, [
-h("div", { class: "de-field" }, [h("label", {}, "Control Columns (1-based)"), ctrlColsInput]),
-h("div", { class: "de-field" }, [h("label", {}, "Treatment Columns (1-based)"), treatColsInput]),
-h("div", { class: "de-field" }, [h("label", {}, "Expression Scale"), scaleSel])
-]),
-h("div", { class: "de-row" }, [
-h("div", { class: "de-field" }, [h("label", {}, "|Log2 Fold Change| Cutoff"), fcInput]),
-h("div", { class: "de-field" }, [h("label", {}, "Adjusted P-value (FDR) Cutoff"), fdrInput]),
-runBtn
-]),
-statusMsg
-]);
-root.appendChild(styleTag);
-root.appendChild(h("div", { class: "de-wrap" }, [inputCard, resultsCard, methodCard]));
-}
-});
+        if (!tmp.length) { err.textContent = "No valid numeric rows found."; return; }
+        const fdrs = adjustBH(tmp.map(d => d.pValue));
+        tmp.forEach((d, i) => d.fdr = fdrs[i]);
+        results = tmp.sort((a, b) => a.fdr - b.fdr);
+        resCard.style.display = ""; renderOut();
+      }
+      function renderOut() {
+        if (!results.length) return;
+        const fc = Math.max(0, parseFloat(fcIn.value) || 0), fdr = Math.min(1, Math.max(1e-10, parseFloat(fdrIn.value) || 0.05));
+        let up = 0, dn = 0;
+        results.forEach(d => { d.st = d.fdr <= fdr && d.log2FC >= fc ? (up++, "Up") : d.fdr <= fdr && d.log2FC <= -fc ? (dn++, "Down") : "NS"; });
+        stats.innerHTML = [["Tested", results.length, "inherit"], ["Up", up, "#d93025"], ["Down", dn, "#1a73e8"], ["NS", results.length - up - dn, "inherit"]]
+          .map(([l, n, c]) => `<div class="de-sb"><div style="font-size:1.2rem;font-weight:700;color:${c}">${n}</div><div style="font-size:.75rem;opacity:.75">${l}</div></div>`).join("");
+        const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, p = { t: 28, r: 24, b: 42, l: 52 }, pw = W - p.l - p.r, ph = H - p.t - p.b;
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+        let mx = Math.max(2, fc + 0.5), my = Math.max(2, -Math.log10(fdr) + 0.5);
+        results.forEach(d => { const y = -Math.log10(Math.max(1e-50, d.fdr)); if (Math.abs(d.log2FC) > mx) mx = Math.abs(d.log2FC); if (y > my) my = y; });
+        mx = Math.ceil(mx * 11) / 10; my = Math.ceil(my * 11) / 10;
+        const tx = x => p.l + ((x + mx) / (2 * mx)) * pw, ty = y => p.t + ph - (y / my) * ph;
+        ctx.strokeStyle = "#9ca3af"; ctx.setLineDash([4, 4]);
+        [tx(fc), tx(-fc)].forEach(x => { ctx.beginPath(); ctx.moveTo(x, p.t); ctx.lineTo(x, p.t + ph); ctx.stroke(); });
+        const yt = ty(-Math.log10(fdr)); if (yt >= p.t && yt <= p.t + ph) { ctx.beginPath(); ctx.moveTo(p.l, yt); ctx.lineTo(W - p.r, yt); ctx.stroke(); }
+        ctx.setLineDash([]); ctx.strokeStyle = "#374151"; ctx.beginPath(); ctx.moveTo(p.l, p.t); ctx.lineTo(p.l, p.t + ph); ctx.lineTo(W - p.r, p.t + ph); ctx.stroke();
+        ctx.fillStyle = "#374151"; ctx.font = "11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("Log2 Fold Change", p.l + pw / 2, H - 10);
+        pts = results.map(d => {
+          const px = tx(d.log2FC), py = ty(-Math.log10(Math.max(1e-50, d.fdr)));
+          ctx.beginPath(); ctx.arc(px, py, d.st === "NS" ? 3 : 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = d.st === "Up" ? "#d93025" : d.st === "Down" ? "#1a73e8" : "#9ca3af"; ctx.fill();
+          return { ...d, px, py };
+        });
+        ctx.fillStyle = "#111"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
+        pts.filter(d => d.st !== "NS").slice(0, 10).forEach(d => ctx.fillText(d.gene, d.px + 5, d.py - 3));
+        tbl.innerHTML = `<table class="de-tb"><thead><tr><th>Gene</th><th>Status</th><th>Log2FC</th><th>P-val</th><th>FDR</th></tr></thead><tbody>` +
+          results.slice(0, 20).map(d => `<tr><td><b>${d.gene}</b></td><td>${d.st}</td><td>${d.log2FC.toFixed(3)}</td><td>${d.pValue.toExponential(2)}</td><td>${d.fdr.toExponential(2)}</td></tr>`).join("") + `</tbody></table>`;
+      }
+      cv.onmousemove = e => {
+        const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) * (cv.width / r.width), my = (e.clientY - r.top) * (cv.height / r.height);
+        const hit = pts.find(p => Math.hypot(p.px - mx, p.py - my) < 12);
+        if (hit) { tip.style.display = "block"; tip.style.left = (e.clientX - r.left + 10) + "px"; tip.style.top = (e.clientY - r.top - 35) + "px"; tip.innerHTML = `<b>${hit.gene}</b> (${hit.st})<br>log2FC: ${hit.log2FC.toFixed(2)} | FDR: ${hit.fdr.toExponential(2)}`; }
+        else tip.style.display = "none";
+      };
+      function exportCsv() {
+        const csv = "Gene,Status,Log2FC,PValue,FDR\n" + results.map(d => `${d.gene},${d.st},${d.log2FC.toFixed(4)},${d.pValue.toExponential(4)},${d.fdr.toExponential(4)}`).join("\n");
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "DE_Results.csv"; a.click();
+      }
+      root.append(css, h("div", { class: "de-w" }, [
+        h("div", { class: "de-c" }, [
+          h("div", { class: "de-r" }, [fileIn, h("button", { class: "de-b", type: "button", onclick: () => fileIn.click() }, "Upload CSV/TSV"), h("button", { class: "de-b", type: "button", onclick: () => { box.value = demoCSV(); scSel.value = "linear"; parse(true); run(); } }, "Load Demo Data")]),
+          box, hint,
+          h("div", { class: "de-r" }, [h("div", { class: "de-f" }, [h("label", {}, "Control Cols"), g1In]), h("div", { class: "de-f" }, [h("label", {}, "Treat Cols"), g2In]), h("div", { class: "de-f" }, [h("label", {}, "Scale"), scSel])]),
+          h("div", { class: "de-r" }, [h("div", { class: "de-f" }, [h("label", {}, "|Log2FC| Cutoff"), fcIn]), h("div", { class: "de-f" }, [h("label", {}, "FDR Cutoff"), fdrIn]), h("button", { class: "de-b de-bp", type: "button", onclick: () => { parse(false); run(); } }, "Run DE Analysis")]),
+          err
+        ]),
+        resCard
+      ]));
+    }
+  });
 })(window.LK);
