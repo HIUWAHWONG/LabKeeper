@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If LabKeeper helps your work, please cite it as below."
+title: "LabKeeper: free, open-source calculators for the lab bench"
+type: software
+authors:
+  - family-names: Huang
+    given-names: Xiaohua
+    orcid: "https://orcid.org/0009-0001-7972-2393"
+repository-code: "https://github.com/HIUWAHWONG/LabKeeper"
+url: "https://hiuwahwong.github.io/LabKeeper/"
+license: MIT
+version: 1.0.0
+date-released: "2026-12-07"
+keywords:
+  - laboratory
+  - calculator
+  - molecular biology
+  - cell culture
+  - primer design

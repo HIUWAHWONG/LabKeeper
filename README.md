@@ -45,6 +45,10 @@ No build step and no dependencies. To run the tests (Node.js 18 or newer):
 npm test
 ```
 
+## Citation
+
+If LabKeeper helps your work, please cite it: see [CITATION.cff](CITATION.cff) or use **Cite this repository** on GitHub.
+
 ## License
 
 [MIT](LICENSE) © 2026 Xiaohua Huang
