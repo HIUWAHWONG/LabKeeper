@@ -1,0 +1,96 @@
+/* Antibody dilution calculator for Western Blot, IF, IHC, and Flow Cytometry. */
+(function (LK) {
+  "use strict";
+  const { h, numberField, layout, compute } = LK.ui;
+  const U = LK.units;
+
+  const MASS_CONC = [
+    { unit: "mg/mL", factor: 1e-3 },
+    { unit: "µg/mL", factor: 1e-6 },
+    { unit: "ng/mL", factor: 1e-9 },
+  ];
+
+  LK.registerTool({
+    id: "antibody",
+    title: "Antibody dilution",
+    symbol: "Ab",
+    category: "Solutions",
+    summary: "Calculate antibody stock and blocking buffer volumes by dilution ratio (1:X) or working concentration.",
+    keywords: "antibody western blot wb flow cytometry facs if ihc dilution ratio blocking buffer",
+    render(root) {
+      const upd = () => run();
+
+      const modeSel = h("select", { class: "lk-select", onchange: () => toggleMode() }, [
+        h("option", { value: "ratio" }, "Dilution ratio (e.g., 1 : 1000)"),
+        h("option", { value: "conc" }, "Target concentration (e.g., 1 µg/mL)"),
+      ]);
+      const modeField = h("div", { class: "lk-field" }, [
+        h("label", { class: "lk-label" }, "Calculation mode"),
+        modeSel,
+      ]);
+
+      const ratioInput = numberField({ label: "Dilution factor (1 : X)", value: "1000", onChange: upd });
+      const stockConc = numberField({ label: "Antibody stock concentration", value: "0.5", units: MASS_CONC, unit: "mg/mL", onChange: upd });
+      const workConc = numberField({ label: "Target working concentration", value: "0.5", units: MASS_CONC, unit: "µg/mL", onChange: upd });
+      const finalVol = numberField({ label: "Total working volume needed", value: "5", units: U.VOLUME, unit: "mL", onChange: upd });
+
+      const result = layout(root, {
+        inputs: [
+          h("p", { class: "lead" }, "Prepare primary or secondary antibody working solutions for Western blot, IF, or flow cytometry."),
+          modeField,
+          ratioInput.el,
+          stockConc.el,
+          workConc.el,
+          finalVol.el,
+        ],
+        method:
+          "<p><b>Ratio mode:</b> V<sub>antibody</sub> = V<sub>total</sub> &divide; Dilution Factor. " +
+          "<b>Concentration mode:</b> V<sub>antibody</sub> = (C<sub>working</sub> &times; V<sub>total</sub>) &divide; C<sub>stock</sub>.</p>" +
+          "<p>Always briefly spin down antibody vials before pipetting and mix gently in blocking buffer (e.g., 5% BSA or non-fat milk in TBST/PBST).</p>",
+      });
+
+      function toggleMode() {
+        const isRatio = modeSel.value === "ratio";
+        ratioInput.el.style.display = isRatio ? "" : "none";
+        stockConc.el.style.display = isRatio ? "none" : "";
+        workConc.el.style.display = isRatio ? "none" : "";
+        run();
+      }
+
+      function run() {
+        compute(result, () => {
+          const vTotal = finalVol.base();
+          if (isNaN(vTotal) || vTotal <= 0) return { empty: "Enter a valid positive total working volume." };
+
+          let factor = 0;
+          if (modeSel.value === "ratio") {
+            factor = ratioInput.value();
+            if (isNaN(factor) || factor <= 1) return { empty: "Enter a dilution factor greater than 1 (e.g., 1000 for 1:1000)." };
+          } else {
+            const c1 = stockConc.base();
+            const c2 = workConc.base();
+            if (isNaN(c1) || c1 <= 0 || isNaN(c2) || c2 <= 0) return { empty: "Enter positive stock and target concentrations." };
+            if (c2 >= c1) return { error: "Target concentration must be lower than stock concentration." };
+            factor = c1 / c2;
+          }
+
+          const vAb = vTotal / factor;
+          const vBuf = vTotal - vAb;
+
+          return {
+            primary: { label: "Add antibody stock", value: U.best(vAb, U.VOLUME).text },
+            rows: [
+              ["Antibody stock", U.best(vAb, U.VOLUME).text],
+              ["Diluent / Blocking buffer", U.best(vBuf, U.VOLUME).text],
+              ["Total working volume", U.best(vTotal, U.VOLUME).text],
+              ["Effective dilution", "1 : " + U.fmt(factor)],
+            ],
+            note: vAb < 1e-6 ? "Volume is below 1 µL: consider preparing a 1:10 intermediate pre-dilution first for pipetting accuracy." : undefined,
+          };
+        });
+      }
+
+      toggleMode();
+    },
+  });
+})(window.LK);
