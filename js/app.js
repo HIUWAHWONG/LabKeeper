@@ -248,14 +248,13 @@
   }
 
   // ---------- static page content (SEO article from the HTML) ----------
-  const infoEl = document.getElementById("page-info"); // kept so it can move between pages
+  // The article is in the HTML so search engines see it without running scripts.
+  // It belongs to one page; on any other page it is taken out of the document.
+  const infoEl = document.getElementById("page-info");
+  const infoFor = infoEl ? infoEl.getAttribute("data-tool") || "" : null;
+  if (infoEl) infoEl.remove();
   function pageInfo(toolId) {
-    const src = infoEl;
-    if (!src) return null;
-    const forTool = src.getAttribute("data-tool") || "";
-    if (forTool !== (toolId || "")) return null;
-    src.hidden = false;
-    return src;
+    return infoEl && infoFor === (toolId || "") ? infoEl : null;
   }
 
   function footer() {
