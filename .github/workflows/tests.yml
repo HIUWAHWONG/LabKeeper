@@ -1,0 +1,26 @@
+name: Tests
+
+# The site is published by Cloudflare Pages (labkeeper-730.pages.dev), which builds
+# from this repository on every push. GitHub Pages is intentionally not used:
+# the AdSense code must run on one domain only.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      # Fails if index.html, the per-tool pages, sitemap or sw.js were not rebuilt after a change.
+      - run: npm run check
