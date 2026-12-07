@@ -421,3 +421,21 @@ tbody tr:last-child td { border-bottom: 0; }
 .ad-slot .adsbygoogle { display: block; min-height: 90px; }
 .ad-label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
 @media print { .ad-slot { display: none !important; } }
+
+/* ---------- About / Privacy ---------- */
+body.static { background: var(--bg); }
+.static-page { max-width: 760px; margin: 0 auto; padding: 28px 20px 56px; }
+.static-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+.static-head .back { margin: 0; }
+.static-body h1 { font-size: 32px; letter-spacing: -.025em; margin: 0 0 10px; }
+.static-body h2 { font-size: 18px; letter-spacing: -.01em; margin: 30px 0 8px; }
+.static-body p, .static-body li { color: var(--muted); font-size: 15px; line-height: 1.62; }
+.static-body .lead { font-size: 17px; margin-bottom: 6px; }
+.static-body strong { color: var(--text); }
+.static-body a { text-decoration: underline; }
+.static-body ul { padding-left: 20px; margin: 10px 0; }
+.static-body li { margin-bottom: 6px; }
+.static-body code { background: var(--hover); padding: 1px 5px; border-radius: 5px; color: var(--text); }
+.static-date { font-size: 13px !important; margin-top: 0; }
+.static-page .site-footer { margin-top: 40px; }

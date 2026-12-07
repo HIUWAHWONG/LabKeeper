@@ -26,8 +26,46 @@
   };
   LK.prefs = prefs;
 
-  const tools = LK.tools.slice().sort((a, b) => a.title.localeCompare(b.title));
+  // The manifest lists every tool without its code, so the shell can show them all
+  // while only the tool being opened is downloaded (see loadTool).
+  const tools = (LK.toolManifest || []).map((m) => Object.assign({}, m));
+  for (const real of LK.tools) {        // a tool page loads its own tool up front
+    const i = tools.findIndex((t) => t.id === real.id);
+    if (i >= 0) tools[i] = Object.assign(tools[i], real); else tools.push(real);
+  }
+  tools.sort((a, b) => a.title.localeCompare(b.title));
   const byId = (id) => tools.find((t) => t.id === id);
+
+  const pending = {};
+  // A tool file registers itself whenever it finishes loading.
+  LK.registerTool = (def) => {
+    let i = tools.findIndex((t) => t.id === def.id);
+    if (i >= 0) Object.assign(tools[i], def);
+    else { tools.push(def); tools.sort((a, b) => a.title.localeCompare(b.title)); i = tools.findIndex((t) => t.id === def.id); }
+    const waiting = pending[def.id];
+    if (waiting) { delete pending[def.id]; waiting.forEach((fn) => fn(tools[i])); }
+  };
+  /** Resolve with the full tool definition, downloading its file the first time. */
+  function loadTool(t) {
+    if (typeof t.render === "function") return Promise.resolve(t);
+    return new Promise((resolve, reject) => {
+      (pending[t.id] = pending[t.id] || []).push(resolve);
+      if (pending[t.id].length > 1) return;          // already on its way
+      const el = document.createElement("script");
+      el.src = t.src || "js/tools/" + t.id + ".js";
+      el.async = false;
+      el.onerror = () => { delete pending[t.id]; reject(new Error("could not be downloaded")); };
+      document.head.appendChild(el);
+    });
+  }
+  // Start the download as soon as someone points at a tool, so the click feels instant.
+  const prefetched = {};
+  function prefetch(id) {
+    const t = byId(id);
+    if (!t || prefetched[id] || typeof t.render === "function") return;
+    prefetched[id] = true;
+    loadTool(t).catch(() => {});
+  }
   const categories = () => {
     const extra = Array.from(new Set(tools.map((t) => t.category))).filter((c) => !CATEGORIES.some((x) => x.name === c));
     return CATEGORIES.map((c) => c.name).concat(extra).filter((c) => tools.some((t) => t.category === c));
@@ -202,7 +240,13 @@
       pageInfo(t.id),
       h("p", { class: "report" }, "Something wrong or missing? ",
         h("a", { href: REPO + "/issues/new?template=wrong_result.md&title=" + encodeURIComponent("[" + t.title + "] "), target: "_blank", rel: "noopener" }, "Tell us on GitHub"), "."));
-    renderTool(t, body, shared);
+    if (typeof t.render === "function") renderTool(t, body, shared);
+    else {
+      body.appendChild(h("p", { class: "muted loading" }, "Loading\u2026"));
+      loadTool(t)
+        .then((full) => { body.innerHTML = ""; renderTool(full, body, shared); })
+        .catch((e) => { body.innerHTML = ""; body.appendChild(h("p", { class: "error" }, "This tool " + e.message + ". Check your connection and reload the page.")); });
+    }
     return page;
   }
   function actionBtn(icon, label, title, fn) {
@@ -316,6 +360,12 @@
     else if (e.key === "/" && !typing) { e.preventDefault(); document.body.classList.add("nav-open"); search.focus(); }
   });
   window.addEventListener("hashchange", route);
+  for (const ev of ["pointerenter", "focusin", "touchstart"]) {
+    document.addEventListener(ev, (e) => {
+      const a = e.target.closest && e.target.closest('a[href^="#/"]');
+      if (a) prefetch(decodeURIComponent(a.getAttribute("href").replace(/^#\/?/, "").split("?")[0]));
+    }, { capture: true, passive: true });
+  }
 
   // Install as an app (Chrome, Edge, Android). Safari users use "Add to Home Screen".
   let installEvent = null;

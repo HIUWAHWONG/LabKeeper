@@ -151,5 +151,6 @@
 
   LK.ui = { h, numberField, selectField, segmented, textArea, layout, showResult, compute, copyButton };
   LK.tools = LK.tools || [];
+  // app.js replaces this once the shell is running (it also resolves anything waiting on the file).
   LK.registerTool = (def) => LK.tools.push(def);
 })(typeof globalThis !== "undefined" ? globalThis : this);

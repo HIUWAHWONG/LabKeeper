@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (2026-12-07)
+
+* **Tools load only when you open them.** The home page listed 32 tools and downloaded all of them; now it downloads none. A tool's code arrives when you open it (or as soon as you point at its card), so the first page is a fraction of the size — 14 script files instead of 45. A tool's own page still loads it up front, and the offline cache still holds everything.
+* **Privacy page rewritten to match what the site actually does.** It now states exactly what is kept in your browser (favorites, last inputs, lab management records), what happens to a `.labkeeper.json` file you save, what the offline cache holds, and what Google AdSense does — including the consent asked for in the EEA, UK and Switzerland.
+* **About and Privacy look like the rest of the site**: same typography, same dark mode, same header and footer. They are generated from `seo/about.html` and `seo/privacy.html` by the build script.
+
 ## 1.2.0 (2026-12-07)
 
 * **A drawn icon for every tool.** The two-letter tiles are replaced by a set of 32 line icons drawn on one 24 × 24 grid with the same stroke weight and rounded ends, so the whole app reads as one family: a balance for molarity, a thermometer for primer Tm, scissors for a restriction digest, a rotor for the centrifuge, a freezer box with a lid, a stopwatch for the timers.

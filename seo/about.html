@@ -1,0 +1,29 @@
+<h1>About LabKeeper</h1>
+<p class="lead">Free, open-source calculators and lab tools that run entirely in your browser.</p>
+
+<h2>Why it exists</h2>
+<p>Most lab calculations are small, repetitive and easy to get slightly wrong at the bench: how much to weigh out, how much stock to add, what a primer's Tm is, how much suspension to seed. The usual options are a spreadsheet someone made years ago, or a site that wants you to sign up. LabKeeper is the third option: open it, type, get the number, go back to work. Nothing you type leaves your computer.</p>
+<p>It grew out of tools built for a working wet lab and is developed in the open. Every formula is visible under <em>How it's calculated</em> on each tool, and the code behind it is public.</p>
+
+<h2>How it is built</h2>
+<p>LabKeeper is a set of static files: no framework, no build step for the tools, no backend, no accounts. The calculations live in plain JavaScript files separate from the pages, so they can be tested, and a test suite runs on every change. Primer Tm, for example, uses the SantaLucia (1998) nearest-neighbor parameters and is checked against <a href="https://biopython.org" target="_blank" rel="noopener">Biopython</a>'s <code>Tm_NN</code> to within 0.01&nbsp;°C; the QR codes on the label tool are generated here and checked against a real barcode scanner.</p>
+<p>The lab management tools keep records on your own device: in your browser, and in a file you can save wherever you like — including a lab shared drive, so a whole group can work from one copy.</p>
+
+<h2>Accuracy, and what to double-check</h2>
+<p>These tools are for everyday reference. Standard, peer-reviewed formulas are used throughout and the sources are named on each tool's page, but <strong>always check values that matter for an experiment</strong>: a formula weight against the bottle, a Tm against your polymerase's buffer, a dose against your protocol. The DE analysis tool in particular is for a quick look at a matrix — use DESeq2 or edgeR for anything you publish.</p>
+<p>If a tool gives a result you believe is wrong, please say so: that is the most useful thing you can send.</p>
+
+<h2>Suggest a tool, or report a problem</h2>
+<p>The best tools here came from someone saying "I do this every week and it's annoying". Open an <a href="https://github.com/HIUWAHWONG/LabKeeper/issues" target="_blank" rel="noopener">issue on GitHub</a> or write to <a href="mailto:xh.huang@live.cn">xh.huang@live.cn</a>.</p>
+
+<h2>Use it offline, or run your own copy</h2>
+<p>Chrome and Edge offer an <strong>Install</strong> button in the sidebar; on iPhone and iPad use <strong>Share &rarr; Add to Home Screen</strong>. Installed, LabKeeper opens in its own window and works without a connection. You can also download the repository and open <code>index.html</code> directly — no server needed.</p>
+
+<h2>Licence and citation</h2>
+<p>LabKeeper is released under the MIT licence, so you are free to use, change and redistribute it, including inside your institution. If it helps your work, there is a <a href="https://github.com/HIUWAHWONG/LabKeeper/blob/main/CITATION.cff" target="_blank" rel="noopener">citation file</a> in the repository and a <em>Cite this repository</em> button on GitHub.</p>
+
+<h2>Who makes it</h2>
+<p>LabKeeper is built and maintained by Xiaohua Huang (<a href="https://orcid.org/0009-0001-7972-2393" target="_blank" rel="noopener">ORCID 0009-0001-7972-2393</a>), who works in bioinformatics and laboratory informatics and writes software for research labs.</p>
+
+<h2>Also worth a look</h2>
+<p><a href="https://github.com/HIUWAHWONG/HPDFTool" target="_blank" rel="noopener">HPDFTool Pro</a> — a free, fully offline Windows PDF toolkit with an in-place text editor, a line-break merger that makes two-column papers readable, merge and split, and AES-256 encryption.</p>
