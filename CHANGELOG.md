@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 (2026-12-07)
+
+* **Fixed: the tool list could come up empty right after a release.** Scripts were cached under a plain name, so a browser that had the previous release stored could hand a newly fetched page the *old* JavaScript — which knows nothing of the new tool manifest, and listed nothing. Every script and stylesheet is now requested at a URL carrying the build's fingerprint, so the two halves of the app can no longer come from different releases, and the offline cache matches those exact URLs. As a last resort the app notices an empty list, clears its caches and reloads once.
+* **A shorter home page.** The opening line is one sentence instead of three, the star tip is four words, and the background article at the foot of each page is folded into a single line on a phone (open on a wide screen) — the text stays in the page for search engines either way. Headings, category descriptions and spacing are tuned for a narrow screen.
+
 ## 1.3.0 (2026-12-07)
 
 * **Tools load only when you open them.** The home page listed 32 tools and downloaded all of them; now it downloads none. A tool's code arrives when you open it (or as soon as you point at its card), so the first page is a fraction of the size — 14 script files instead of 45. A tool's own page still loads it up front, and the offline cache still holds everything.

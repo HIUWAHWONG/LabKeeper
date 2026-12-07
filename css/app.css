@@ -439,3 +439,25 @@ body.static { background: var(--bg); }
 .static-body code { background: var(--hover); padding: 1px 5px; border-radius: 5px; color: var(--text); }
 .static-date { font-size: 13px !important; margin-top: 0; }
 .static-page .site-footer { margin-top: 40px; }
+
+/* Background text: folded away on a phone, open on a wide screen. */
+.info-wrap { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); }
+.info-wrap > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 7px;
+  font-size: 14px; font-weight: 500; color: var(--muted); padding: 2px 0; }
+.info-wrap > summary::-webkit-details-marker { display: none; }
+.info-wrap > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor; transform: rotate(-45deg); transition: transform .15s ease; margin: -2px 2px 0 2px; }
+.info-wrap[open] > summary::before { transform: rotate(45deg); margin-top: -4px; }
+.info-wrap > summary:hover { color: var(--accent); }
+.info-wrap .page-info { margin-top: 0; padding-top: 14px; border-top: 0; }
+
+@media (max-width: 560px) {
+  .hero { padding: 2px 0 14px; }
+  .hero h1 { font-size: 27px; letter-spacing: -.02em; margin-bottom: 7px; }
+  .lead { font-size: 15px; }
+  .hint-line { font-size: 13px; margin-top: 8px; }
+  /* A category's one-line description sits beside its title on a wide screen; on a phone there is
+     no room for two columns, so it goes underneath. */
+  .group-head { display: block; margin: 22px 0 10px; }
+  .group-head .muted { display: block; margin-top: 2px; font-size: 13px; }
+}

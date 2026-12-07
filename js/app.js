@@ -36,6 +36,16 @@
   tools.sort((a, b) => a.title.localeCompare(b.title));
   const byId = (id) => tools.find((t) => t.id === id);
 
+  // An empty list means the page and its scripts came from different releases — a stale service
+  // worker or proxy. Nothing can be shown in that state, so drop the caches and load once more.
+  if (!tools.length && !sessionStorage.getItem("lk-reloaded")) {
+    try { sessionStorage.setItem("lk-reloaded", "1"); } catch (e) { /* private mode */ }
+    Promise.all([
+      navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then((rs) => Promise.all(rs.map((r) => r.unregister()))) : null,
+      window.caches ? caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))) : null,
+    ].map((p) => Promise.resolve(p).catch(() => {}))).then(() => location.reload());
+  }
+
   const pending = {};
   // A tool file registers itself whenever it finishes loading.
   LK.registerTool = (def) => {
@@ -52,7 +62,7 @@
       (pending[t.id] = pending[t.id] || []).push(resolve);
       if (pending[t.id].length > 1) return;          // already on its way
       const el = document.createElement("script");
-      el.src = t.src || "js/tools/" + t.id + ".js";
+      el.src = (t.src || "js/tools/" + t.id + ".js") + (LK.buildId ? "?v=" + LK.buildId : "");
       el.async = false;
       el.onerror = () => { delete pending[t.id]; reject(new Error("could not be downloaded")); };
       document.head.appendChild(el);
@@ -215,8 +225,8 @@
     return h("div", { class: "page home" },
       h("header", { class: "hero" },
         h("h1", null, "Lab calculations, done right."),
-        h("p", { class: "lead" }, tools.length + " free tools for the bench, the analysis and the lab. They run entirely in your browser: nothing you type leaves your computer."),
-        !favorites.length ? h("p", { class: "hint-line" }, "Tip: tap ", h("span", { class: "inline-star", html: ICON.star }), " on the tools you use most to pin them here.") : null),
+        h("p", { class: "lead" }, tools.length + " free tools. Everything stays in your browser."),
+        !favorites.length ? h("p", { class: "hint-line" }, "Tap ", h("span", { class: "inline-star", html: ICON.star }), " to pin a tool here.") : null),
       chips,
       sections.length ? sections : h("p", { class: "muted" }, "No tool matches “" + q + "”."),
       LK.ads && LK.ads.slot("home"),
@@ -307,8 +317,16 @@
   const infoEl = document.getElementById("page-info");
   const infoFor = infoEl ? infoEl.getAttribute("data-tool") || "" : null;
   if (infoEl) infoEl.remove();
+  // The written background is worth having for readers and for search engines, but it is long and it
+  // is not what anyone came for. It is folded away on a phone and open on a wide screen; either way
+  // the text is in the page.
   function pageInfo(toolId) {
-    return infoEl && infoFor === (toolId || "") ? infoEl : null;
+    if (!infoEl || infoFor !== (toolId || "")) return null;
+    const wrap = h("details", { class: "info-wrap" },
+      h("summary", null, toolId ? "How it works, and common questions" : "About LabKeeper, and common questions"));
+    if (window.innerWidth >= 900) wrap.setAttribute("open", "");
+    wrap.appendChild(infoEl);
+    return wrap;
   }
 
   function footer() {

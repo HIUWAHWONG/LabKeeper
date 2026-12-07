@@ -24,6 +24,9 @@ self.addEventListener("fetch", (event) => {
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match("index.html"))));
     return;
   }
-  // Scripts, styles, icons: cache first (the cache name changes with every release).
-  event.respondWith(caches.match(req, { ignoreSearch: true }).then((r) => r || fetch(req)));
+  // Scripts, styles, icons: cache first, matching the exact URL. Script URLs carry ?v=<buildId>,
+  // so a page from a new release never gets the previous release's file out of an older cache —
+  // it misses, goes to the network, and the two halves of the app stay in step.
+  event.respondWith(caches.match(req).then((r) => r
+    || fetch(req).catch(() => caches.match(req, { ignoreSearch: true }))));
 });
