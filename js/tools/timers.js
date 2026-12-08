@@ -3,7 +3,10 @@
   "use strict";
   const { h } = LK.ui;
 
-  const PRESETS = [["Spin", 5 * 60], ["Incubate", 30 * 60], ["Wash", 5 * 60], ["Block", 60 * 60], ["Ligation", 15 * 60], ["Heat kill", 10 * 60]];
+  // Two rows that combine, rather than fixed pairs: any step with any time is two taps.
+  const STEPS = ["Spin", "Incubate", "Wash", "Block", "Digest", "Ligation", "Heat kill", "Stain"];
+  const TIMES = [1, 3, 5, 10, 15, 30, 60, 120];
+  const timeLabel = (m) => (m < 60 ? m + " min" : (m / 60) + " h");
   const fmt = (s) => {
     s = Math.max(0, Math.round(s));
     const h2 = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
@@ -58,7 +61,7 @@
 
       function render() {
         list.innerHTML = "";
-        if (!st.list.length) { list.appendChild(h("p", { class: "muted" }, "No timers running. Start one above, or pick a common step.")); return; }
+        if (!st.list.length) { list.appendChild(h("p", { class: "muted" }, "No timers running. Pick a step and a time, or type your own.")); return; }
         for (const t of st.list) {
           const left = remaining(t);
           const pct = Math.max(0, Math.min(100, (left / t.total) * 100));
@@ -105,22 +108,49 @@
         if (!document.body.contains(list)) { clearInterval(interval); obs.disconnect(); }
       }).observe(document.body, { childList: true, subtree: true });
 
-      const presets = h("div", { class: "chips small" }, PRESETS.map(([name, secs]) => {
-        const b = h("button", { type: "button", class: "chip" }, name + " " + fmt(secs));
-        b.addEventListener("click", () => addTimer(name, secs));
+      // ---- pick a step, pick a time ----
+      const startBtn = h("button", { type: "button", class: "btn btn-primary" }, "Start");
+      const stepChips = STEPS.map((name) => {
+        const b = h("button", { type: "button", class: "chip" }, name);
+        b.addEventListener("click", () => { nameIn.value = nameIn.value.trim() === name ? "" : name; sync(); });
         return b;
-      }));
+      });
+      const timeChips = TIMES.map((m) => {
+        const b = h("button", { type: "button", class: "chip num" }, timeLabel(m));
+        b.addEventListener("click", () => { minIn.value = String(m); sync(); });
+        return b;
+      });
+
+      /** Keep the chips and the Start button showing what is actually in the two fields. */
+      function sync() {
+        const name = nameIn.value.trim(), mins = parseFloat(minIn.value) || 0;
+        stepChips.forEach((b, i) => b.classList.toggle("is-on", STEPS[i].toLowerCase() === name.toLowerCase()));
+        timeChips.forEach((b, i) => b.classList.toggle("is-on", TIMES[i] === mins));
+        startBtn.textContent = mins > 0 ? "Start " + (name ? name + " " : "") + fmt(mins * 60) : "Start";
+        startBtn.disabled = !(mins > 0);
+      }
+      function startFromFields() {
+        addTimer(nameIn.value.trim(), (parseFloat(minIn.value) || 0) * 60);
+        sync();                                  // the step and time stay put, so a repeat is one tap
+      }
+      startBtn.addEventListener("click", startFromFields);
+      for (const el of [nameIn, minIn]) {
+        el.addEventListener("input", sync);
+        el.addEventListener("keydown", (e) => { if (e.key === "Enter") startFromFields(); });
+      }
 
       root.appendChild(h("div", { class: "card" },
         h("div", { class: "timer-new" }, nameIn,
-          h("div", { class: "input-group has-unit" }, minIn, h("span", { class: "unit-tag" }, "min")),
-          h("button", { type: "button", class: "btn btn-primary", onclick: () => { addTimer(nameIn.value.trim(), (parseFloat(minIn.value) || 0) * 60); nameIn.value = ""; } }, "Start")),
-        presets, list));
+          h("div", { class: "input-group has-unit" }, minIn, h("span", { class: "unit-tag" }, "min")), startBtn),
+        h("div", { class: "chips small chip-row" }, stepChips),
+        h("div", { class: "chips small chip-row" }, timeChips),
+        list));
       root.appendChild(h("details", { class: "card method" }, h("summary", null, "About these timers"),
         h("div", { class: "method-body", html:
           "<p>Timers keep running if you reload the page or open another tool, because each one stores the time it should finish. " +
           "They sound a beep and, if you allow notifications, show one when they are done.</p>" +
           "<p>Your browser may slow background tabs, so a timer in a hidden tab can ring a little late. For a step where seconds matter, keep the tab visible or use a hardware timer.</p>" })));
+      sync();
       render();
     },
   });

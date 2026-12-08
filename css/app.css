@@ -253,7 +253,9 @@ tbody tr:last-child td { border-bottom: 0; }
   .action .label { display: none; }
   .action.fav-btn .label { display: inline; }
 }
-@media (max-width: 480px) { .row-2, .row-3 { grid-template-columns: 1fr; } .component-row { grid-template-columns: 1fr 110px 32px; } .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .chip { flex: none; } }
+@media (max-width: 480px) { .row-2, .row-3 { grid-template-columns: 1fr; } .component-row { grid-template-columns: 1fr 110px 32px; } .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .chip { flex: none; }
+  /* The timer's step and time rows are the controls, not a filter: every option stays in sight. */
+  .chip-row { flex-wrap: wrap; overflow-x: visible; } }
 
 /* ---------- print: just the tool and its results ---------- */
 @media print {
@@ -384,6 +386,13 @@ tbody tr:last-child td { border-bottom: 0; }
 /* Timers */
 .timer-new { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .timer-new > input[type=text]:first-child { flex: 1; min-width: 150px; }
+.timer-new .input-group { flex: none; }
+.timer-new .input-group input { width: 72px; flex: none; }
+.chip-row { margin-bottom: 8px; }
+.chip-row + .chip-row { margin-top: 6px; }   /* steps and times read as two groups, not one block */
+.chip-row:last-of-type { margin-bottom: 2px; }
+.chip.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chip.num { font-variant-numeric: tabular-nums; }
 .timer-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .timer { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
 .timer-bar { position: absolute; inset: 0 auto 0 0; background: var(--accent-soft); transition: width .25s linear; }
