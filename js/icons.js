@@ -19,6 +19,8 @@
     restriction: '<path d="M6.6 7.4 17 16.8M6.6 16.6 17 7.2"/><circle cx="5" cy="6.2" r="1.9"/><circle cx="5" cy="17.8" r="1.9"/><path d="M19.5 12h2M2.5 12h1"/>',
     "plasmid-map": '<circle cx="12" cy="12" r="7.6"/><path d="M15.9 5.5a7.6 7.6 0 0 1 3.4 4.4" stroke-width="3"/><path d="M6.5 17.9a7.6 7.6 0 0 0 5.5 2.3" stroke-width="3"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
 
+    dimer: '<path d="M3 8.4h13.2M3 15.6h13.2"/><path d="M8.2 8.4v7.2M11.2 8.4v7.2M14.2 8.4v7.2" stroke-width="1.3"/><path d="M16.2 8.4c2.4 0 3.4 1.4 3.4 3.6s-1 3.6-3.4 3.6"/><circle cx="21" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+
     // ---------- Sequences ----------
     "seq-tools": '<path d="M3.5 8.5h14l-2.8-2.8M17.5 8.5l-2.8 2.8"/><path d="M20.5 15.5h-14l2.8-2.8M6.5 15.5l2.8 2.8"/>',
     "codon-opt": '<path d="M3 4.5h4.2v4.2H3zM9.9 4.5h4.2v4.2H9.9zM16.8 4.5H21v4.2h-4.2z"/><path d="M12 10.8v2.8l-1.6-1.6M12 13.6l1.6-1.6"/><path d="M4.5 15.8h15v4.2h-15z"/>',
@@ -35,11 +37,18 @@
     // ---------- Cell culture ----------
     cells: '<circle cx="12" cy="12" r="8.8"/><circle cx="9.4" cy="9.8" r="2"/><circle cx="15" cy="12.4" r="1.7"/><circle cx="10.6" cy="15.6" r="1.5"/>',
 
+    doubling: '<circle cx="7.6" cy="8.2" r="3"/><circle cx="16.2" cy="8.2" r="3"/><circle cx="16.2" cy="16.6" r="3"/><circle cx="7.6" cy="16.6" r="3"/><path d="M11 8.2h2.2M16.2 11.2v2.2M11 16.6h2.2M7.6 11.2v2.2" stroke-dasharray="1.6 1.8" stroke-width="1.3"/>',
+
     // ---------- Data & plots ----------
     "de-analysis": '<path d="M3.4 20.4h17M4.4 20.4V3.6"/><path d="M8.6 5v13.4M16.4 5v13.4" stroke-dasharray="2.4 2.2" stroke-width="1.2"/><circle cx="6.6" cy="6.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="7.8" cy="11.4" r="1.25" fill="currentColor" stroke="none"/><circle cx="10.4" cy="16.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="14.4" cy="16.8" r="1.25" fill="currentColor" stroke="none"/><circle cx="17.2" cy="11.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="18.8" cy="6.8" r="1.25" fill="currentColor" stroke="none"/>',
     heatmap: '<path d="M3 4.5h4.6v4.5H3zM9.5 4.5h4.6v4.5H9.5zM3 10.2h4.6v4.5H3zM9.5 10.2h4.6v4.5H9.5zM3 15.9h4.6v4.5H3zM9.5 15.9h4.6v4.5H9.5z"/><path d="M3 4.5h4.6v4.5H3zM9.5 10.2h4.6v4.5H9.5zM3 15.9h4.6v4.5H3z" fill="currentColor" fill-opacity=".55" stroke="none"/><path d="M18 4.5h2.8v15.9H18z"/><path d="M18 4.5h2.8v5.6H18z" fill="currentColor" fill-opacity=".55" stroke="none"/>',
     pca: '<path d="M3.4 20.4h17M4.4 20.4V3.6"/><ellipse cx="9.4" cy="8.6" rx="4.1" ry="3.3"/><ellipse cx="16.4" cy="16" rx="3.7" ry="3"/><circle cx="8.2" cy="7.8" r="1.1" fill="currentColor" stroke="none"/><circle cx="10.8" cy="9.4" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="17.4" cy="16.8" r="1.1" fill="currentColor" stroke="none"/>',
     venn: '<circle cx="9" cy="12" r="6.2"/><circle cx="15" cy="12" r="6.2"/>',
+
+    stdcurve: '<path d="M3.4 20.4h17M4.4 20.4V3.6"/><path d="M6.4 18.2c4.6 0 7.6-2.2 9.4-5.4 1.4-2.5 2-4.6 2.2-6.6"/><circle cx="7.6" cy="17.6" r="1.2" fill="currentColor" stroke="none"/><circle cx="11.4" cy="15.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="11.6" r="1.2" fill="currentColor" stroke="none"/><circle cx="17.6" cy="7" r="1.2" fill="currentColor" stroke="none"/>',
+    barplot: '<path d="M3.4 20.4h17M4.4 20.4V3.6"/><path d="M7.4 20.4v-6.2h3.4v6.2zM14.2 20.4V8.6h3.4v11.8z"/><path d="M9.1 14.2v-3M9.1 8.4h0M7.9 11.2h2.4M15.9 8.6V5M14.7 5h2.4"/>',
+    doseresponse: '<path d="M3.4 20.4h17M4.4 20.4V3.6"/><path d="M6.4 6.6c2.8 0 3.6.6 5 3.6 1.4 3 2.2 7 7 7"/><circle cx="6.8" cy="6.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="11.4" cy="10.2" r="1.15" fill="currentColor" stroke="none"/><circle cx="13.6" cy="14.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="17.8" cy="17.1" r="1.15" fill="currentColor" stroke="none"/>',
+    power: '<path d="M3.4 20.4h17M4.4 20.4V3.6"/><path d="M6.2 18.6c4 0 6.6-1.2 8.6-4.2 1.6-2.4 2.4-5 2.8-8"/><path d="M4.4 9.4h13.6" stroke-dasharray="2.6 2.2" stroke-width="1.2"/><circle cx="14.2" cy="9.4" r="1.6"/>',
 
     // ---------- Lab management ----------
     plate: '<rect x="2.4" y="5" width="19.2" height="14" rx="2"/><circle cx="7" cy="9.4" r="1.5"/><circle cx="12" cy="9.4" r="1.5"/><circle cx="17" cy="9.4" r="1.5"/><circle cx="7" cy="14.6" r="1.5"/><circle cx="12" cy="14.6" r="1.5"/><circle cx="17" cy="14.6" r="1.5"/>',

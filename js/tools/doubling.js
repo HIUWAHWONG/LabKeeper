@@ -1,0 +1,85 @@
+/* Doubling time from two counts, and what to seed for the cells you need on the day you need them. */
+(function (LK) {
+  "use strict";
+  const { numberField, layout, compute } = LK.ui;
+  const U = LK.units;
+
+  const CELLS = { cells: 1, "×10³": 1e3, "×10⁴": 1e4, "×10⁵": 1e5, "×10⁶": 1e6, "×10⁷": 1e7, "×10⁸": 1e8 };
+  const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  /** A cell count as "9.4 × 10⁵", which is how it is written on a flask. */
+  function cellCount(n) {
+    if (!isFinite(n) || n <= 0) return "—";
+    const e = Math.floor(Math.log10(n));
+    if (e < 3) return U.fmt(n, 3);
+    const m = n / Math.pow(10, e);
+    return U.fmt(m, 3) + " × 10" + String(e).split("").map((c) => SUP[c]).join("");
+  }
+
+  LK.registerTool({
+    id: "doubling",
+    title: "Doubling time & passage",
+    symbol: "Dt",
+    category: "Cell culture",
+    summary: "Doubling time from two counts, then how many cells to seed to have what you need on the day you need it.",
+    keywords: "doubling time population doubling level pdl growth rate split ratio passage planning seeding density confluence cell culture expansion generation time",
+    render(root) {
+      const seeded = numberField({ label: "Cells seeded", value: "2", units: CELLS, unit: "×10⁵", onChange: () => run() });
+      const counted = numberField({ label: "Cells counted", value: "9.4", units: CELLS, unit: "×10⁵", onChange: () => run() });
+      const elapsed = numberField({ label: "Time between them", value: "72", units: { h: 1, days: 24 }, unit: "h", onChange: () => run() });
+      const target = numberField({ label: "Cells needed", value: "1", units: CELLS, unit: "×10⁷",
+        hint: "For the next experiment — leave empty to just get the doubling time", onChange: () => run() });
+      const when = numberField({ label: "Days until you need them", value: "4", units: { days: 1 }, onChange: () => run() });
+
+      const result = layout(root, {
+        inputs: [seeded.el, counted.el, elapsed.el, target.el, when.el],
+        method:
+          "<p><b>Doubling time = t × ln2 ÷ ln(N<sub>t</sub> ÷ N<sub>0</sub>)</b>, where t is the time between the two counts. " +
+          "Population doublings = log<sub>2</sub>(N<sub>t</sub> ÷ N<sub>0</sub>); add them up over passages to keep a population doubling level (PDL) for the line.</p>" +
+          "<p><b>To seed:</b> N<sub>0</sub> = N<sub>target</sub> ÷ 2<sup>(days ÷ doubling time)</sup>. The split ratio is the cells you have now divided by the cells to seed.</p>" +
+          "<p>This assumes the cells stay in exponential growth over the whole period, which they do not once they approach confluence or run the medium down. " +
+          "Count at a point where the flask is still well below confluent, and treat a doubling time from a single pair of counts as an estimate — " +
+          "primary cells and late-passage lines slow down as they go.</p>",
+      });
+
+      function run() {
+        compute(result, () => {
+          const n0 = seeded.base(), n1 = counted.base(), t = elapsed.base();
+          if (isNaN(n0) || isNaN(n1) || isNaN(t)) return { empty: "Enter the cells seeded, the cells counted, and the time between them." };
+          if (n0 <= 0 || n1 <= 0) return { error: "Both counts have to be above zero." };
+          if (t <= 0) return { error: "The time between the counts has to be above zero." };
+          if (n1 <= n0) return { error: "The second count is not higher than the first, so there is no doubling time to work out. Check which count is which." };
+
+          const fold = n1 / n0;
+          const pd = Math.log2(fold);
+          const td = (t * Math.LN2) / Math.log(fold);          // hours
+          const mu = (Math.log(fold) / t) * 24;                 // per day
+          const rows = [
+            ["Population doublings", U.fmt(pd, 3) + " over " + U.fmt(t, 4) + " h"],
+            ["Fold increase", U.fmt(fold, 3) + "×"],
+            ["Growth rate", U.fmt(mu, 3) + " per day"],
+            ["Doubling time", U.fmt(td / 24, 3) + " days"],
+          ];
+
+          const want = target.base(), days = when.base();
+          const steps = [];
+          if (!isNaN(want) && want > 0 && !isNaN(days) && days > 0) {
+            const doublings = (days * 24) / td;
+            const seed = want / Math.pow(2, doublings);
+            rows.push(["Seed now", cellCount(seed) + " cells"]);
+            rows.push(["Split ratio from this flask", seed < n1 ? "1 : " + U.fmt(n1 / seed, 3) : "not enough cells — expand first"]);
+            steps.push(`In ${U.fmt(days, 3)} days the culture goes through ${U.fmt(doublings, 3)} doublings, a ${U.fmt(Math.pow(2, doublings), 3)}× increase.`);
+            steps.push(`To end with ${cellCount(want)} cells, seed ${cellCount(seed)}.`);
+            if (seed > n1) steps.push("That is more than the flask holds now — grow it on for " + U.fmt(Math.log2(seed / n1) * td / 24, 2) + " more days first.");
+            steps.push("Time from today's count to the target, with no further passage: " + U.fmt(Math.log2(want / n1) * td / 24, 3) + " days.");
+          }
+          return {
+            primary: { label: "Doubling time", value: U.fmt(td, 3) + " h" },
+            rows, steps,
+            note: "Measured over one interval in exponential growth. Confluent or starved cultures give a longer apparent doubling time.",
+          };
+        });
+      }
+      run();
+    },
+  });
+})(window.LK);

@@ -1,0 +1,385 @@
+/* SVG figures for the plotting tools: scales, axes, bars, points, curves, error bars,
+   significance brackets, legends, and export to SVG or PNG.
+   The output is plain SVG with no external stylesheet, so a downloaded file opens the same
+   way in Illustrator or Inkscape as it looks on the page. No dependencies.
+   The scale and tick helpers are pure and are covered by tests/plot.test.js. */
+(function (root) {
+  "use strict";
+  const LK = (root.LK = root.LK || {});
+  const NS = "http://www.w3.org/2000/svg";
+
+  // ---------- pure helpers ----------
+  /** Round a tick step up to 1, 2, 2.5 or 5 times a power of ten. */
+  function niceStep(raw) {
+    if (!(raw > 0)) return 1;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / mag;
+    const step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+    return step * mag;
+  }
+  /** How many decimals a step needs: 0.05 needs two, 2.5 needs one. */
+  function stepDecimals(step) {
+    if (!(step > 0)) return 0;
+    const mag = Math.floor(Math.log10(step));
+    const mantissa = step / Math.pow(10, mag);
+    return Math.max(0, Math.min(12, -mag + (Math.abs(mantissa - 2.5) < 1e-9 ? 1 : 0)));
+  }
+  /** Ticks at round numbers covering [min, max]; {ticks, min, max} with the bounds snapped out. */
+  function niceTicks(min, max, target) {
+    target = target || 6;
+    if (!isFinite(min) || !isFinite(max)) return { ticks: [0, 1], min: 0, max: 1, step: 1 };
+    if (min === max) { const pad = Math.abs(min) * 0.1 || 1; min -= pad; max += pad; }
+    const step = niceStep((max - min) / target);
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    // Count the steps rather than adding repeatedly, and round to the step's own precision, so a
+    // tick comes out as 0.6 rather than 0.6000000000000001.
+    const round = (v) => Number(v.toFixed(stepDecimals(step)));
+    const ticks = [];
+    for (let i = 0, n = Math.round((hi - lo) / step); i <= n; i++) ticks.push(round(lo + i * step));
+    return { ticks, min: round(lo), max: round(hi), step };
+  }
+  /** Decade ticks for a log axis; minor ticks at 2 and 5 when the range is short. */
+  function logTicks(min, max) {
+    if (!(min > 0) || !(max > min)) return { ticks: [1, 10], minors: [], min: 1, max: 10 };
+    const lo = Math.floor(Math.log10(min)), hi = Math.ceil(Math.log10(max));
+    const ticks = [], minors = [];
+    for (let e = lo; e <= hi; e++) {
+      ticks.push(Math.pow(10, e));
+      if (hi - lo <= 3) for (const m of [2, 3, 4, 5, 6, 7, 8, 9]) {
+        const v = m * Math.pow(10, e);
+        if (v <= Math.pow(10, hi)) minors.push(v);
+      }
+    }
+    return { ticks, minors, min: Math.pow(10, lo), max: Math.pow(10, hi) };
+  }
+  /** A number for an axis label: compact, without exponent noise. */
+  function fmtTick(v, step) {
+    if (v === 0) return "0";
+    const a = Math.abs(v);
+    if (a >= 1e5 || a < 1e-4) return v.toExponential(0).replace("e+", "e").replace(/e(-?)(\d)$/, "e$1$2");
+    if (step) return v.toFixed(Math.min(stepDecimals(step), 6));
+    return String(Number(v.toPrecision(6)));
+  }
+  /** A value for a result line: 4 significant figures, switching to exponent form at the extremes. */
+  function fmtVal(v, sig) {
+    if (!isFinite(v)) return "—";
+    sig = sig || 4;
+    const a = Math.abs(v);
+    if (a !== 0 && (a >= 1e6 || a < 1e-4)) return v.toExponential(sig - 1);
+    return String(Number(v.toPrecision(sig)));
+  }
+  /** Repeatable jitter in [-1, 1], so points do not jump about when the figure is redrawn. */
+  function jitter(i, seed) {
+    const x = Math.sin((i + 1) * 12.9898 + (seed || 0) * 78.233) * 43758.5453;
+    return (x - Math.floor(x)) * 2 - 1;
+  }
+
+  const PALETTES = {
+    bright: ["#0a66ff", "#ff6b35", "#17a673", "#b55cf0", "#f0b400", "#e5484d", "#00a3c4", "#7a869a"],
+    muted: ["#4c78a8", "#f58518", "#54a24b", "#b279a2", "#eeca3b", "#e45756", "#72b7b2", "#9d755d"],
+    grey: ["#2b2b2b", "#6e6e6e", "#9b9b9b", "#c4c4c4", "#484848", "#808080", "#b0b0b0", "#d8d8d8"],
+    ocean: ["#08519c", "#3182bd", "#6baed6", "#9ecae1", "#c6dbef", "#045a8d", "#2b8cbe", "#74a9cf"],
+    warm: ["#8c2d04", "#cc4c02", "#ec7014", "#fe9929", "#fec44f", "#993404", "#d95f0e", "#fe9929"],
+  };
+  const FONTS = {
+    sans: "Arial, Helvetica, 'Helvetica Neue', sans-serif",
+    system: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    serif: "'Times New Roman', Times, serif",
+    mono: "'SF Mono', ui-monospace, Menlo, Consolas, monospace",
+  };
+
+  // ---------- figure ----------
+  function node(tag, attrs) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  /** A figure. opts: width, height, font, fontSize, palette, title, pad. */
+  function figure(opts) {
+    opts = opts || {};
+    const o = Object.assign({
+      width: 640, height: 420, font: "sans", fontSize: 13, palette: "bright",
+      title: "", xLabel: "", yLabel: "", grid: true, background: "#ffffff",
+      axisColor: "#1a1a1a", lineWidth: 1.2, tickLength: 5,
+    }, opts);
+    const fontFamily = FONTS[o.font] || o.font || FONTS.sans;
+    const colors = PALETTES[o.palette] || PALETTES.bright;
+    const fs = Number(o.fontSize) || 13;
+
+    const svg = node("svg", { xmlns: NS, width: o.width, height: o.height,
+      viewBox: `0 0 ${o.width} ${o.height}`, "font-family": fontFamily, role: "img" });
+    svg.appendChild(node("rect", { x: 0, y: 0, width: o.width, height: o.height, fill: o.background }));
+    const layers = { grid: node("g", {}), data: node("g", {}), axes: node("g", {}), labels: node("g", {}) };
+    for (const k of ["grid", "data", "axes", "labels"]) svg.appendChild(layers[k]);
+
+    const pad = Object.assign({
+      top: o.title ? fs * 2.4 : fs * 1.2,
+      right: fs * 1.4,
+      bottom: fs * (o.xLabel ? 4 : 2.8),
+      left: fs * (o.yLabel ? 4.6 : 3.4),
+    }, o.pad);
+    const W = o.width - pad.left - pad.right, H = o.height - pad.top - pad.bottom;
+
+    const fig = { svg, colors, fontFamily, fontSize: fs, opts: o, pad, plotWidth: W, plotHeight: H, layers };
+    let xs = null, ys = null;
+
+    function text(parent, str, attrs) {
+      const t = node("text", Object.assign({ fill: o.axisColor, "font-size": attrs && attrs["font-size"] || fs,
+        style: "font-family:" + fontFamily }, attrs));
+      t.textContent = str;
+      parent.appendChild(t);
+      return t;
+    }
+    fig.text = (str, attrs) => text(layers.labels, str, attrs);
+
+    /** Numeric x axis. type: "linear" or "log". */
+    fig.xAxis = (min, max, type, o2) => { xs = makeScale(min, max, type, 0, W, o2); return fig; };
+    /** Categories spread evenly across the width. */
+    fig.xBand = (categories, padFrac) => {
+      const n = Math.max(1, categories.length), p = padFrac === undefined ? 0.2 : padFrac;
+      const bandW = W / n;
+      xs = { type: "band", categories, n, bandWidth: bandW * (1 - p), step: bandW,
+        at: (i) => pad.left + bandW * (i + 0.5), min: 0, max: n };
+      return fig;
+    };
+    fig.yAxis = (min, max, type, o2) => { ys = makeScale(min, max, type, H, 0, o2); return fig; };
+
+    function makeScale(min, max, type, p0, p1, o2) {
+      o2 = o2 || {};
+      if (type === "log") {
+        const lt = logTicks(min, max);
+        const lo = Math.log10(o2.exact ? min : lt.min), hi = Math.log10(o2.exact ? max : lt.max);
+        return { type: "log", min: Math.pow(10, lo), max: Math.pow(10, hi), ticks: lt.ticks, minors: lt.minors,
+          norm: (v) => (Math.log10(v) - lo) / (hi - lo) };
+      }
+      const nt = o2.exact ? { ticks: niceTicks(min, max, o2.tickCount).ticks.filter((t) => t >= min && t <= max), min, max, step: niceTicks(min, max, o2.tickCount).step }
+        : niceTicks(min, max, o2.tickCount);
+      return { type: "linear", min: nt.min, max: nt.max, step: nt.step, ticks: nt.ticks,
+        norm: (v) => (v - nt.min) / (nt.max - nt.min) };
+    }
+
+    const px = (v) => pad.left + xs.norm(v) * W;
+    const py = (v) => pad.top + (1 - ys.norm(v)) * H;
+    fig.X = (v) => (xs.type === "band" ? xs.at(v) : px(v));
+    fig.Y = py;
+    fig.bandWidth = () => (xs && xs.type === "band" ? xs.bandWidth : W / 4);
+    fig.yRange = () => [ys.min, ys.max];
+    fig.xRange = () => [xs.min, xs.max];
+    fig.clampY = (v) => Math.max(pad.top, Math.min(pad.top + H, py(v)));
+
+    /** Draw the frame, ticks, labels and (optionally) the horizontal grid. */
+    fig.axes = (a) => {
+      a = a || {};
+      const L = pad.left, R = pad.left + W, T = pad.top, B = pad.top + H;
+      const stroke = { stroke: o.axisColor, "stroke-width": o.lineWidth, fill: "none", "stroke-linecap": "square" };
+      if (o.grid && ys.ticks) for (const t of ys.ticks) {
+        const y = py(t);
+        if (y < T - 0.5 || y > B + 0.5) continue;
+        layers.grid.appendChild(node("line", { x1: L, x2: R, y1: y, y2: y, stroke: "#e3e3e6", "stroke-width": 1 }));
+      }
+      // y axis
+      layers.axes.appendChild(node("line", Object.assign({ x1: L, x2: L, y1: T, y2: B }, stroke)));
+      for (const t of ys.ticks || []) {
+        const y = py(t);
+        if (y < T - 0.5 || y > B + 0.5) continue;
+        layers.axes.appendChild(node("line", Object.assign({ x1: L - o.tickLength, x2: L, y1: y, y2: y }, stroke)));
+        text(layers.labels, ys.type === "log" ? fmtTick(t) : fmtTick(t, ys.step),
+          { x: L - o.tickLength - 4, y: y + fs * 0.35, "text-anchor": "end", "font-size": fs });
+      }
+      if (ys.minors) for (const t of ys.minors) {
+        const y = py(t);
+        if (y >= T && y <= B) layers.axes.appendChild(node("line", Object.assign({ x1: L - 3, x2: L, y1: y, y2: y }, stroke)));
+      }
+      // x axis
+      const baseY = a.xAtZero && ys.min < 0 && ys.max > 0 ? py(0) : B;
+      layers.axes.appendChild(node("line", Object.assign({ x1: L, x2: R, y1: baseY, y2: baseY }, stroke)));
+      if (xs.type === "band") {
+        xs.categories.forEach((c, i) => {
+          const x = xs.at(i);
+          const lines = String(c).split("\n");
+          lines.forEach((ln, k) => text(layers.labels, ln, { x, y: baseY + fs * (1.5 + k * 1.15), "text-anchor": a.rotateX ? "end" : "middle", "font-size": fs,
+            transform: a.rotateX ? `rotate(-35 ${x} ${baseY + fs * 1.5})` : null }));
+        });
+      } else {
+        for (const t of xs.ticks || []) {
+          const x = px(t);
+          if (x < L - 0.5 || x > R + 0.5) continue;
+          layers.axes.appendChild(node("line", Object.assign({ x1: x, x2: x, y1: baseY, y2: baseY + o.tickLength }, stroke)));
+          text(layers.labels, xs.type === "log" ? fmtTick(t) : fmtTick(t, xs.step),
+            { x, y: baseY + o.tickLength + fs * 1.05, "text-anchor": "middle", "font-size": fs });
+        }
+        if (xs.minors) for (const t of xs.minors) {
+          const x = px(t);
+          if (x >= L && x <= R) layers.axes.appendChild(node("line", Object.assign({ x1: x, x2: x, y1: baseY, y2: baseY + 3 }, stroke)));
+        }
+      }
+      if (o.xLabel) text(layers.labels, o.xLabel, { x: L + W / 2, y: o.height - fs * 0.6, "text-anchor": "middle", "font-size": fs * 1.05, "font-weight": 600 });
+      if (o.yLabel) text(layers.labels, o.yLabel, { x: fs * 1.1, y: T + H / 2, "text-anchor": "middle", "font-size": fs * 1.05, "font-weight": 600,
+        transform: `rotate(-90 ${fs * 1.1} ${T + H / 2})` });
+      if (o.title) text(layers.labels, o.title, { x: L + W / 2, y: fs * 1.5, "text-anchor": "middle", "font-size": fs * 1.25, "font-weight": 700 });
+      return fig;
+    };
+
+    const centre = (i, s) => (xs.type === "band" ? xs.at(i) : px(i)) + ((s && s.offset) || 0);
+
+    /** A rectangle between two y values, centred on a category. */
+    fig.rect = (i, y0, y1, s) => {
+      s = s || {};
+      const w = s.width || fig.bandWidth();
+      const x = centre(i, s) - w / 2;
+      const a = fig.clampY(y0), b = fig.clampY(y1);
+      layers.data.appendChild(node("rect", { x, y: Math.min(a, b), width: w, height: Math.abs(b - a) || 0.5,
+        fill: s.fill || colors[0], "fill-opacity": s.opacity === undefined ? 1 : s.opacity,
+        stroke: s.stroke || "none", "stroke-width": s.strokeWidth || 1, rx: s.radius || 0 }));
+      return fig;
+    };
+    /** A bar from the baseline (zero, or the axis minimum) to a value. */
+    fig.bar = (i, value, s) => fig.rect(i, Math.max(ys.min, Math.min(ys.max, 0)), value, s);
+
+    /** A horizontal segment across the band: a median, or a mean. */
+    fig.hline = (i, y, s) => {
+      s = s || {};
+      const w = fig.bandWidth() * (s.frac === undefined ? 1 : s.frac);
+      const x = centre(i, s), yy = fig.clampY(y);
+      layers.data.appendChild(node("line", { x1: x - w / 2, x2: x + w / 2, y1: yy, y2: yy,
+        stroke: s.color || o.axisColor, "stroke-width": s.width || 1.5, "stroke-linecap": "butt" }));
+      return fig;
+    };
+    /** A plain vertical segment, with no caps. */
+    fig.segment = (i, y0, y1, s) => {
+      s = s || {};
+      const x = centre(i, s);
+      layers.data.appendChild(node("line", { x1: x, x2: x, y1: fig.clampY(y0), y2: fig.clampY(y1),
+        stroke: s.color || o.axisColor, "stroke-width": s.width || o.lineWidth }));
+      return fig;
+    };
+
+    fig.errorBar = (i, lo, hi, s) => {
+      s = s || {};
+      const x = (xs.type === "band" ? xs.at(i) : px(i)) + (s.offset || 0);
+      const cap = s.cap === undefined ? Math.min(10, fig.bandWidth() * 0.25) : s.cap;
+      const col = s.color || o.axisColor, w = s.width || o.lineWidth;
+      const g = node("g", { stroke: col, "stroke-width": w, fill: "none" });
+      g.appendChild(node("line", { x1: x, x2: x, y1: fig.clampY(lo), y2: fig.clampY(hi) }));
+      if (cap > 0) {
+        g.appendChild(node("line", { x1: x - cap, x2: x + cap, y1: fig.clampY(hi), y2: fig.clampY(hi) }));
+        if (!s.upperOnly) g.appendChild(node("line", { x1: x - cap, x2: x + cap, y1: fig.clampY(lo), y2: fig.clampY(lo) }));
+      }
+      layers.data.appendChild(g);
+      return fig;
+    };
+
+    const SHAPES = ["circle", "square", "triangle", "diamond", "cross"];
+    fig.point = (x, y, s) => {
+      s = s || {};
+      const cx = (xs.type === "band" ? xs.at(x) : px(x)) + (s.offset || 0), cy = py(y), r = s.size || 4;
+      const fill = s.fill === undefined ? colors[0] : s.fill;
+      const attrs = { fill, "fill-opacity": s.opacity === undefined ? 1 : s.opacity,
+        stroke: s.stroke || "none", "stroke-width": s.strokeWidth || 1 };
+      const shape = s.shape || "circle";
+      let n;
+      if (shape === "square") n = node("rect", Object.assign({ x: cx - r, y: cy - r, width: r * 2, height: r * 2 }, attrs));
+      else if (shape === "triangle") n = node("polygon", Object.assign({ points: `${cx},${cy - r * 1.15} ${cx - r},${cy + r * 0.75} ${cx + r},${cy + r * 0.75}` }, attrs));
+      else if (shape === "diamond") n = node("polygon", Object.assign({ points: `${cx},${cy - r * 1.25} ${cx + r * 1.1},${cy} ${cx},${cy + r * 1.25} ${cx - r * 1.1},${cy}` }, attrs));
+      else if (shape === "cross") n = node("path", Object.assign({ d: `M${cx - r},${cy}H${cx + r}M${cx},${cy - r}V${cy + r}`,
+        stroke: fill, "stroke-width": s.strokeWidth || 1.6, fill: "none" }, {}));
+      else n = node("circle", Object.assign({ cx, cy, r }, attrs));
+      layers.data.appendChild(n);
+      return fig;
+    };
+    fig.shapes = SHAPES;
+
+    /** A polyline through [[x, y], ...] in data units. */
+    fig.line = (pts, s) => {
+      s = s || {};
+      const d = pts.filter((p) => isFinite(p[0]) && isFinite(p[1]))
+        .map((p, i) => (i ? "L" : "M") + (xs.type === "band" ? xs.at(p[0]) : px(p[0])).toFixed(2) + "," + py(p[1]).toFixed(2)).join("");
+      if (d) layers.data.appendChild(node("path", { d, fill: "none", stroke: s.color || colors[0],
+        "stroke-width": s.width || 2, "stroke-dasharray": s.dash || null, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      return fig;
+    };
+
+    /** A shaded band between two y values across x. */
+    fig.band = (pts, s) => {
+      s = s || {};
+      const up = pts.map((p) => `${px(p[0]).toFixed(2)},${fig.clampY(p[2]).toFixed(2)}`);
+      const dn = pts.slice().reverse().map((p) => `${px(p[0]).toFixed(2)},${fig.clampY(p[1]).toFixed(2)}`);
+      layers.grid.appendChild(node("polygon", { points: up.concat(dn).join(" "), fill: s.fill || colors[0], "fill-opacity": s.opacity || 0.14, stroke: "none" }));
+      return fig;
+    };
+
+    /** A significance bracket from category i to category j at data value y. */
+    fig.bracket = (i, j, y, label, s) => {
+      s = s || {};
+      const x1 = xs.type === "band" ? xs.at(i) : px(i), x2 = xs.type === "band" ? xs.at(j) : px(j);
+      const yy = py(y), drop = s.drop || fs * 0.5;
+      const col = s.color || o.axisColor;
+      layers.data.appendChild(node("path", { d: `M${x1},${yy + drop}V${yy}H${x2}V${yy + drop}`,
+        fill: "none", stroke: col, "stroke-width": s.width || 1 }));
+      text(layers.labels, label, { x: (x1 + x2) / 2, y: yy - fs * 0.3, "text-anchor": "middle",
+        "font-size": fs * (label === "ns" ? 0.85 : 1.05), "font-weight": label === "ns" ? 400 : 700, fill: col });
+      return fig;
+    };
+
+    /** A key. items: [{label, color, shape, dash}]. */
+    fig.legend = (items, s) => {
+      s = s || {};
+      if (!items || !items.length) return fig;
+      const g = node("g", {});
+      const lh = fs * 1.5;
+      const x = s.x === undefined ? pad.left + W - fs * 0.5 : s.x;
+      const y = s.y === undefined ? pad.top + fs : s.y;
+      const anchor = s.align === "left" ? "start" : "end";
+      items.forEach((it, i) => {
+        const yy = y + i * lh;
+        const mx = anchor === "end" ? x - fs * 0.9 : x + fs * 0.5;
+        if (it.dash !== undefined || it.line) g.appendChild(node("line", { x1: mx - fs * 0.6, x2: mx + fs * 0.6, y1: yy - fs * 0.3, y2: yy - fs * 0.3,
+          stroke: it.color, "stroke-width": 2, "stroke-dasharray": it.dash || null }));
+        else g.appendChild(node("rect", { x: mx - fs * 0.45, y: yy - fs * 0.75, width: fs * 0.9, height: fs * 0.9, fill: it.color, rx: 2 }));
+        const t = node("text", { x: anchor === "end" ? x - fs * 1.9 : x + fs * 1.4, y: yy, "text-anchor": anchor,
+          fill: o.axisColor, "font-size": fs, style: "font-family:" + fontFamily });
+        t.textContent = it.label;
+        g.appendChild(t);
+      });
+      layers.labels.appendChild(g);
+      return fig;
+    };
+
+    fig.note = (str) => {
+      text(layers.labels, str, { x: pad.left, y: o.height - 2, "font-size": fs * 0.8, fill: "#6b6b70" });
+      return fig;
+    };
+    return fig;
+  }
+
+  // ---------- export ----------
+  function toSVGString(svg) {
+    const copy = svg.cloneNode(true);
+    copy.setAttribute("xmlns", NS);
+    copy.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(copy);
+  }
+  function saveSVG(svg, filename) {
+    LK.data.download(filename || "figure.svg", toSVGString(svg), "image/svg+xml;charset=utf-8");
+  }
+  /** PNG at a chosen pixel scale (3 ≈ 300 dpi for a figure sized in millimetres at 96 dpi). */
+  async function savePNG(svg, filename, scale) {
+    scale = scale || 3;
+    const w = parseFloat(svg.getAttribute("width")), h = parseFloat(svg.getAttribute("height"));
+    const url = URL.createObjectURL(new Blob([toSVGString(svg)], { type: "image/svg+xml;charset=utf-8" }));
+    try {
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("The figure could not be rendered")); img.src = url; });
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      await new Promise((res) => cv.toBlob((b) => { LK.data.download(filename || "figure.png", b); res(); }));
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  LK.plot = { figure, niceStep, niceTicks, stepDecimals, logTicks, fmtTick, fmtVal, jitter, toSVGString, saveSVG, savePNG, PALETTES, FONTS };
+})(typeof globalThis !== "undefined" ? globalThis : this);

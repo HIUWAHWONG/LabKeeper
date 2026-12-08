@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.4.0 (2026-12-07)
+
+Six new tools, and the statistics and drawing libraries behind them.
+
+**Figures**
+
+* **Bar & dot plot** — mean ± SD, SEM or 95% CI with every data point shown, as bars, dots or a box plot. Welch's or Student's t test, the Mann-Whitney U test, or one-way ANOVA with every pair compared and corrected by the Holm method, drawn as significance brackets.
+* **Standard curve** — fit standards as a straight line or a four-parameter curve, read unknowns off it with their dilution applied, and see which ones fall outside the standards.
+* **Dose-response & IC50** — four-parameter logistic fit on a log dose axis, several compounds at once, IC50/EC50 with a 95% confidence interval from the fit, and plateaus that can be held at a known value.
+* **Sample size & power** — how many per group, or the power of the n you have, for two means or two proportions, with the power curve and a sentence you can paste into a protocol.
+
+Figures are plain SVG with no stylesheet, so a downloaded file opens in Illustrator or Inkscape exactly as it looks here; PNG export is 300 dpi. Title, axis labels, colours, font, text size and figure size are all adjustable, and the settings are remembered per tool.
+
+**Bench**
+
+* **Primer dimer & hairpin** — slides a primer pair against each other in every register, scores the runs with nearest-neighbour free energies, and says whether the structure sits at a 3' end, where the polymerase can extend it.
+* **Doubling time & passage** — doubling time and population doublings from two counts, then what to seed today for the cells you need on a given day.
+
+**Under the hood**
+
+* New `js/lib/stats.js` (t tests, Mann-Whitney, ANOVA, Holm, regression, 4PL fitting, noncentral t) and `js/lib/plot.js` (scales, axes, error bars, brackets, export). Both are checked against SciPy 1.18 in the test suite, which is now 59 tests.
+* Power uses the noncentral t distribution rather than the normal approximation, which understates power by several percentage points at the sample sizes an animal study actually uses.
+* These two libraries and the figure controls load only with the tools that need them, so pages that do not draw figures are no larger than before.
+
 ## 1.3.1 (2026-12-07)
 
 * **Fixed: the tool list could come up empty right after a release.** Scripts were cached under a plain name, so a browser that had the previous release stored could hand a newly fetched page the *old* JavaScript — which knows nothing of the new tool manifest, and listed nothing. Every script and stylesheet is now requested at a URL carrying the build's fingerprint, so the two halves of the app can no longer come from different releases, and the offline cache matches those exact URLs. As a last resort the app notices an empty list, clears its caches and reloads once.

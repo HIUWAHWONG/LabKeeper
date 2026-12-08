@@ -1,0 +1,142 @@
+/* Dose-response: fit a four-parameter curve to one or more compounds and read off IC50 / EC50. */
+(function (LK) {
+  "use strict";
+  const { h, textArea } = LK.ui;
+
+  const DEFAULT = "Dose (µM)\tCompound A\tCompound B\n0.01\t99\t101\n0.03\t97\t98\n0.1\t91\t96\n0.3\t74\t90\n1\t49\t78\n3\t24\t52\n10\t10\t26\n30\t4\t11\n100\t3\t5";
+
+  LK.registerTool({
+    id: "doseresponse",
+    title: "Dose-response & IC50",
+    symbol: "IC",
+    category: "Data & plots",
+    needs: ["plot", "stats", "figui"],
+    remember: false,
+    summary: "Fit a four-parameter curve to dose-response data and get IC50 or EC50 with its 95% confidence interval.",
+    keywords: "ic50 ec50 dose response curve four parameter logistic 4pl hill slope inhibition viability drug screen mtt cck8 potency prism alternative sigmoid",
+    render(root) {
+      const F = LK.figui, S = LK.stats, P = LK.plot;
+      const store = LK.store("doseresponse", {
+        data: DEFAULT, fixBottom: false, fixTop: false, normalise: false, showPoints: true, errorBars: true,
+        look: { xLabel: "Dose (µM)", yLabel: "Response (% of control)", palette: "bright" },
+      });
+      const st = store.data;
+
+      const stage = h("div", { class: "fig-stage" });
+      const readout = h("div", { class: "card" });
+      const errorEl = h("p", { class: "fig-error" });
+
+      const dataField = textArea({ label: "Data", rows: 11, value: st.data,
+        onChange: () => { st.data = dataField.value(); store.touch(); draw(); } });
+
+      const look = F.appearance(st.look, (v) => { st.look = v; store.touch(); draw(); }, {
+        xLabel: "Dose (µM)", yLabel: "Response (% of control)",
+        extraChecks: (v, redraw) => [
+          F.checkbox("Normalise to 0–100%", st.normalise, (e) => { st.normalise = e.target.checked; store.touch(); redraw(); }),
+          F.checkbox("Hold the bottom plateau", st.fixBottom, (e) => { st.fixBottom = e.target.checked; store.touch(); redraw(); }),
+          F.checkbox("Hold the top plateau", st.fixTop, (e) => { st.fixTop = e.target.checked; store.touch(); redraw(); }),
+          F.checkbox("Show every replicate", st.showPoints, (e) => { st.showPoints = e.target.checked; store.touch(); redraw(); }),
+          F.checkbox("Error bars", st.errorBars, (e) => { st.errorBars = e.target.checked; store.touch(); redraw(); }),
+        ],
+      });
+
+      F.frame(root, {
+        controls: [
+          h("section", { class: "card fig-data" }, dataField.el,
+            h("p", { class: "fig-hint" }, "First column the dose, then one column per compound. Repeat a dose on another line to add replicates. A dose of 0 is kept out of the fit, which needs a log scale.")),
+          look.el,
+        ],
+        stage: [stage, F.exportBar(() => stage.firstChild, "dose-response"), errorEl, readout],
+      });
+
+      function draw() {
+        errorEl.textContent = ""; stage.innerHTML = ""; readout.innerHTML = "";
+        const v = look.v;
+        const rows = F.parseGrid(st.data);
+        if (rows.length < 4) { errorEl.textContent = "Paste a dose column and at least one response column."; return; }
+        let names = null, start = 0;
+        if (!isFinite(F.num(rows[0][0]))) { names = rows[0].slice(1); start = 1; }
+        const nCurves = Math.max(...rows.slice(start).map((r) => r.length)) - 1;
+        if (nCurves < 1) { errorEl.textContent = "Each line needs a dose and at least one response."; return; }
+        const curves = [];
+        for (let c = 0; c < nCurves; c++) {
+          const pts = [];
+          for (let r = start; r < rows.length; r++) {
+            const x = F.num(rows[r][0]), y = F.num(rows[r][c + 1]);
+            if (isFinite(x) && isFinite(y)) pts.push({ x, y });
+          }
+          if (pts.length) curves.push({ name: (names && names[c]) || "Curve " + (c + 1), pts });
+        }
+        if (!curves.length) { errorEl.textContent = "No numbers found. Paste the data again, or check the column separator."; return; }
+
+        // Normalise each curve to its own plateaus, when asked.
+        for (const cv of curves) {
+          cv.values = cv.pts.map((p) => p.y);
+          if (st.normalise) {
+            const lo = Math.min(...cv.values), hi = Math.max(...cv.values);
+            if (hi > lo) cv.pts = cv.pts.map((p) => ({ x: p.x, y: (p.y - lo) / (hi - lo) * 100 }));
+          }
+          // group replicates by dose
+          const byDose = new Map();
+          for (const p of cv.pts) { if (!byDose.has(p.x)) byDose.set(p.x, []); byDose.get(p.x).push(p.y); }
+          cv.doses = Array.from(byDose.entries()).map(([x, ys]) => ({ x, ys, ...S.describe(ys) })).sort((a, b) => a.x - b.x);
+          try {
+            cv.fit = S.fit4PL(cv.pts.map((p) => p.x), cv.pts.map((p) => p.y), {
+              fixBottom: st.fixBottom ? (st.normalise ? 100 : undefined) : undefined,
+              fixTop: st.fixTop ? (st.normalise ? 0 : undefined) : undefined,
+            });
+          } catch (e) { cv.error = e.message; }
+        }
+
+        const positives = [].concat(...curves.map((c) => c.pts.map((p) => p.x))).filter((x) => x > 0);
+        if (!positives.length) { errorEl.textContent = "All doses are zero, so there is nothing to fit."; return; }
+        const allY = [].concat(...curves.map((c) => c.pts.map((p) => p.y)));
+        const fig = P.figure(F.figureOpts(v));
+        fig.xAxis(Math.min(...positives), Math.max(...positives), "log");
+        fig.yAxis(Math.min(...allY), Math.max(...allY));
+        fig.axes();
+        const [lo, hi] = fig.xRange();
+        curves.forEach((cv, i) => {
+          const col = fig.colors[i % fig.colors.length];
+          if (cv.fit) {
+            const line = [];
+            for (let k = 0; k <= 180; k++) {
+              const x = Math.pow(10, Math.log10(lo) + (Math.log10(hi) - Math.log10(lo)) * k / 180);
+              line.push([x, cv.fit.predict(x)]);
+            }
+            fig.line(line, { color: col, width: 2 });
+          }
+          for (const d of cv.doses) {
+            if (d.x <= 0) continue;
+            if (st.showPoints && d.ys.length > 1) d.ys.forEach((y) => fig.point(d.x, y, { size: 3, fill: col, opacity: 0.4 }));
+            if (st.errorBars && d.ys.length > 1) fig.errorBar(d.x, d.mean - d.sd, d.mean + d.sd, { cap: 4, color: col });
+            fig.point(d.x, d.mean, { size: 4.5, fill: col, stroke: "#fff", strokeWidth: 1, shape: fig.shapes[i % fig.shapes.length] });
+          }
+        });
+        if (v.legend !== false && curves.length > 1) {
+          fig.legend(curves.map((c, i) => ({ label: c.name, color: fig.colors[i % fig.colors.length], line: true })), { align: "left", x: fig.pad.left + 6 });
+        }
+        stage.appendChild(fig.svg);
+
+        const label = curves.some((c) => c.fit && c.fit.decreasing) ? "IC50" : "EC50";
+        readout.appendChild(h("div", { class: "table-wrap" }, h("table", null,
+          h("thead", null, h("tr", null, h("th", null, "Curve"), h("th", null, label), h("th", null, "95% CI"),
+            h("th", null, "Hill slope"), h("th", null, "Bottom"), h("th", null, "Top"), h("th", null, "r²"))),
+          h("tbody", null, curves.map((cv) => cv.fit ? h("tr", null,
+            h("td", null, cv.name),
+            h("td", null, P.fmtVal(cv.fit.mid)),
+            h("td", null, cv.fit.ci95 ? P.fmtVal(cv.fit.ci95[0]) + " – " + P.fmtVal(cv.fit.ci95[1]) : "—"),
+            h("td", null, P.fmtVal(cv.fit.hill)),
+            h("td", null, P.fmtVal(cv.fit.bottom)),
+            h("td", null, P.fmtVal(cv.fit.top)),
+            h("td", null, P.fmtVal(cv.fit.r2, 4)))
+            : h("tr", null, h("td", null, cv.name), h("td", { colspan: "6" }, cv.error || "could not be fitted")))))));
+        readout.appendChild(h("p", { class: "fig-hint", style: "margin-top:10px" },
+          `${label} is the dose half way between the fitted plateaus, in the same units as the doses you pasted. ` +
+          "A confidence interval much wider than the dose range, or a Hill slope far from 1, usually means the curve has no real plateau: " +
+          "add doses at the ends rather than trusting the number."));
+      }
+      draw();
+    },
+  });
+})(LK);

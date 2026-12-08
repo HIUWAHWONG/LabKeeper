@@ -128,8 +128,85 @@
     return { mw, mass: mol * mw, copies: mol * AVOGADRO };
   }
 
+  /** Free energy of a nearest-neighbour step at 37 °C, kcal/mol: dG = dH - T·dS. */
+  function nnFreeEnergy(step) {
+    const p = NN[step];
+    return p ? p[0] - 310.15 * p[1] / 1000 : null;
+  }
+
+  // ---------- secondary structure ----------
+  const PAIR = { A: "T", T: "A", G: "C", C: "G" };
+  /** Hairpin loop penalties, kcal/mol at 37 °C (SantaLucia & Hicks 2004, rounded). */
+  const LOOP = { 3: 5.4, 4: 5.6, 5: 5.7, 6: 5.4, 7: 6.0, 8: 5.5, 9: 6.4, 10: 6.5 };
+  const loopPenalty = (n) => (LOOP[n] !== undefined ? LOOP[n] : 6.5 + 1.75 * 0.001987 * 310.15 * Math.log(n / 10));
+
+  /** Free energy of a run of matched pairs, as a stack of nearest neighbours plus initiation. */
+  function runEnergy(topRun) {
+    if (topRun.length < 2) return 0;
+    let dg = 0;
+    for (let i = 0; i < topRun.length - 1; i++) dg += nnFreeEnergy(topRun.substr(i, 2)) || 0;
+    const init = (b) => (b === "G" || b === "C" ? INIT_GC : INIT_AT);
+    for (const b of [topRun[0], topRun[topRun.length - 1]]) {
+      const p = init(b);
+      dg += p[0] - 310.15 * p[1] / 1000;
+    }
+    return dg;
+  }
+
+  /**
+   * Slide seqB (written 3'->5') along seqA (5'->3') and keep the best-binding offset.
+   * Returns {dg, offset, pairs, runs} with the matched positions.
+   */
+  function dimer(a, b) {
+    const bRev = b.split("").reverse().join("");          // b 3'->5', under a
+    let best = null;
+    for (let off = -(bRev.length - 1); off < a.length; off++) {
+      const marks = [];
+      let anyPair = false;
+      for (let i = 0; i < a.length; i++) {
+        const j = i - off;
+        const matched = j >= 0 && j < bRev.length && PAIR[a[i]] === bRev[j];
+        marks.push(matched);
+        if (matched) anyPair = true;
+      }
+      if (!anyPair) continue;
+      // Sum the contiguous runs; a single isolated pair contributes nothing but a mismatch bubble.
+      let dg = 0, runs = [], run = "";
+      for (let i = 0; i <= a.length; i++) {
+        if (i < a.length && marks[i]) run += a[i];
+        else { if (run.length >= 2) { dg += runEnergy(run); runs.push({ seq: run, end: i - 1 }); } run = ""; }
+      }
+      if (!runs.length) continue;
+      // A dimer that ends at the 3' end of either primer can be extended by the polymerase.
+      const last = marks[a.length - 1];
+      const bLastPaired = marks[(bRev.length - 1) + off] === true;
+      if (best === null || dg < best.dg) best = { dg, offset: off, marks, runs, threePrimeA: last, threePrimeB: bLastPaired, bRev };
+    }
+    return best;
+  }
+
+  /** The strongest hairpin: a stem of at least 3 bp with a loop of at least 3 nt. */
+  function hairpin(s) {
+    let best = null;
+    for (let i = 0; i < s.length; i++) {
+      for (let j = i + 4; j < s.length; j++) {
+        let k = 0;
+        while (i + k < j - k - 2 && PAIR[s[i + k]] === s[j - k]) k++;
+        if (k < 3) continue;
+        const loop = (j - k + 1) - (i + k);
+        if (loop < 3) continue;
+        const stem = s.substr(i, k);
+        const dg = runEnergy(stem) + loopPenalty(loop);
+        if (best === null || dg < best.dg) best = { dg, start: i, end: j, stem: k, loop };
+      }
+    }
+    return best;
+  }
+
+
   const api = { AVOGADRO, A260_FACTOR, clean, invalidChars, complement, reverseComplement, counts, gcPercent,
-    tmWallace, tmNearestNeighbor, oligoMW, a260Concentration, purityNote, polymerMW, massToMoles, molesToMass };
+    tmWallace, tmNearestNeighbor, oligoMW, a260Concentration, purityNote, polymerMW, massToMoles, molesToMass,
+    NN, INIT_GC, INIT_AT, nnFreeEnergy, dimer, hairpin, runEnergy, loopPenalty };
   root.LK = root.LK || {};
   root.LK.nucleic = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

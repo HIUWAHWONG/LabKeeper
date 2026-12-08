@@ -1,0 +1,178 @@
+/* Standard curve: fit a line or a four-parameter curve to standards, then read unknowns off it.
+   BCA, Bradford, ELISA, and anything else measured against a dilution series. */
+(function (LK) {
+  "use strict";
+  const { h, textArea } = LK.ui;
+
+  const DEFAULT_STANDARDS = "Conc (µg/mL)\tA562\tA562\n0\t0.065\t0.071\n25\t0.158\t0.166\n125\t0.470\t0.455\n250\t0.812\t0.835\n500\t1.390\t1.410\n750\t1.860\t1.905\n1000\t2.230\t2.260";
+  const DEFAULT_UNKNOWNS = "Lysate A\t0.642\nLysate B\t1.104\nLysate C\t0.388";
+
+  /** Rows of "name<TAB>reading"; the last number on the line is the reading. */
+  function parseUnknowns(text) {
+    const F = LK.figui;
+    return F.parseGrid(text).map((cells, i) => {
+      let idx = -1;
+      for (let c = cells.length - 1; c >= 0; c--) if (isFinite(F.num(cells[c]))) { idx = c; break; }
+      if (idx < 0) return null;
+      const name = cells.slice(0, idx).join(" ").trim() || "Sample " + (i + 1);
+      return { name, y: F.num(cells[idx]) };
+    }).filter(Boolean);
+  }
+
+  LK.registerTool({
+    id: "stdcurve",
+    title: "Standard curve",
+    symbol: "SC",
+    category: "Data & plots",
+    needs: ["plot", "stats", "figui"],
+    remember: false,
+    summary: "Fit a standard curve (linear or 4PL), read unknown concentrations off it, and export the figure.",
+    keywords: "standard curve bca bradford elisa protein assay linear regression 4pl four parameter logistic interpolate unknown concentration r2 absorbance plate reader",
+    render(root) {
+      const F = LK.figui, S = LK.stats, P = LK.plot;
+      const store = LK.store("stdcurve", {
+        standards: DEFAULT_STANDARDS, unknowns: DEFAULT_UNKNOWNS,
+        fit: "linear", blank: false, dilution: "1", logX: false, showPoints: true, showUnknowns: true,
+        look: { xLabel: "Concentration (µg/mL)", yLabel: "Absorbance", palette: "bright" },
+      });
+      const st = store.data;
+
+      const stage = h("div", { class: "fig-stage" });
+      const readout = h("div", { class: "card" });
+      const errorEl = h("p", { class: "fig-error" });
+
+      const stdField = textArea({ label: "Standards", rows: 8, value: st.standards,
+        onChange: () => { st.standards = stdField.value(); store.touch(); draw(); } });
+      const unkField = textArea({ label: "Unknowns", rows: 4, value: st.unknowns,
+        onChange: () => { st.unknowns = unkField.value(); store.touch(); draw(); } });
+
+      const fitSel = F.select(st.fit, [{ value: "linear", label: "Straight line" }, { value: "4pl", label: "Four-parameter (4PL)" }],
+        (e) => { st.fit = e.target.value; store.touch(); draw(); });
+      const dilIn = F.textInput(st.dilution, "1", (e) => { st.dilution = e.target.value; store.touch(); draw(); });
+
+      const look = F.appearance(st.look, (v) => { st.look = v; store.touch(); draw(); }, {
+        xLabel: "Concentration (µg/mL)", yLabel: "Absorbance", noLegend: true,
+        extraChecks: (v, redraw) => [
+          F.checkbox("Log x axis", st.logX, (e) => { st.logX = e.target.checked; store.touch(); redraw(); }),
+          F.checkbox("Show every replicate", st.showPoints, (e) => { st.showPoints = e.target.checked; store.touch(); redraw(); }),
+          F.checkbox("Mark unknowns", st.showUnknowns, (e) => { st.showUnknowns = e.target.checked; store.touch(); redraw(); }),
+          F.checkbox("Subtract the blank", st.blank, (e) => { st.blank = e.target.checked; store.touch(); redraw(); }),
+        ],
+      });
+
+      const controls = [
+        h("section", { class: "card fig-data" }, stdField.el, h("p", { class: "fig-hint" },
+          "One standard per line: concentration, then one or more readings. Paste straight from a spreadsheet."),
+          h("div", { class: "fig-opts" }, F.field("Fit", fitSel), F.field("Dilution factor", dilIn)), unkField.el,
+          h("p", { class: "fig-hint" }, "One unknown per line: a name, then its reading.")),
+        look.el,
+      ];
+      F.frame(root, { controls, stage: [stage, F.exportBar(() => stage.firstChild, "standard-curve",
+        [copyBtn()]), errorEl, readout] });
+
+      let lastRows = [];
+      function copyBtn() {
+        const b = h("button", { type: "button", class: "btn" }, "Copy results");
+        b.addEventListener("click", async () => {
+          const text = lastRows.map((r) => r.join("\t")).join("\n");
+          try { await navigator.clipboard.writeText(text); LK.toast("Results copied"); } catch (e) { LK.toast("Could not copy"); }
+        });
+        return b;
+      }
+
+      function draw() {
+        errorEl.textContent = "";
+        stage.innerHTML = "";
+        readout.innerHTML = "";
+        const v = look.v;
+        let pairs = F.xyPairs(st.standards);
+        if (pairs.length < 3) { errorEl.textContent = "Enter at least three standards: a concentration and a reading on each line."; return; }
+        pairs.sort((a, b) => a.x - b.x);
+
+        // Blank subtraction uses the mean of the lowest standard.
+        let offset = 0;
+        if (st.blank && pairs[0].x === 0) offset = S.mean(pairs[0].ys);
+        const pts = pairs.map((p) => ({ x: p.x, ys: p.ys.map((y) => y - offset) }));
+        const fitPts = st.fit === "4pl" || st.logX ? pts.filter((p) => p.x > 0) : pts;
+        const flatX = [], flatY = [];
+        for (const p of fitPts) for (const y of p.ys) { flatX.push(p.x); flatY.push(y); }
+
+        let fit, curve, equation, extra = [];
+        const dil = parseFloat(st.dilution) || 1;
+        try {
+          if (st.fit === "4pl") {
+            fit = S.fit4PL(flatX, flatY);
+            equation = `y = ${P.fmtVal(fit.bottom)} + (${P.fmtVal(fit.top)} − ${P.fmtVal(fit.bottom)}) / (1 + (${P.fmtVal(fit.mid)}/x)^${P.fmtVal(fit.hill)})`;
+            extra = [["Hill slope", P.fmtVal(fit.hill)], ["Midpoint", P.fmtVal(fit.mid)]];
+            curve = { predict: fit.predict, inverse: (y) => fit.doseFor(y), r2: fit.r2 };
+          } else {
+            fit = S.linfit(flatX, flatY);
+            equation = `y = ${P.fmtVal(fit.slope)}x ${fit.intercept < 0 ? "−" : "+"} ${P.fmtVal(Math.abs(fit.intercept))}`;
+            extra = [["Slope", P.fmtVal(fit.slope)], ["Intercept", P.fmtVal(fit.intercept)], ["Residual SD", P.fmtVal(fit.sy)]];
+            curve = { predict: fit.predict, inverse: fit.inverse, r2: fit.r2 };
+          }
+        } catch (e) { errorEl.textContent = e.message; return; }
+
+        const unknowns = parseUnknowns(st.unknowns).map((u) => {
+          const y = u.y - offset;
+          const x = curve.inverse(y);
+          return { name: u.name, reading: u.y, y, conc: x * dil, raw: x,
+            outside: !isFinite(x) || x < pts[0].x || x > pts[pts.length - 1].x };
+        });
+
+        // ---- figure ----
+        const xsAll = pts.map((p) => p.x), ysAll = [].concat(...pts.map((p) => p.ys));
+        const xMin = st.logX ? Math.min(...xsAll.filter((x) => x > 0)) : Math.min(0, ...xsAll);
+        const xMax = Math.max(...xsAll);
+        const yMin = Math.min(0, ...ysAll), yMax = Math.max(...ysAll, ...unknowns.filter((u) => !u.outside).map((u) => u.y));
+        const fig = P.figure(F.figureOpts(v));
+        fig.xAxis(xMin, xMax, st.logX ? "log" : "linear");
+        fig.yAxis(yMin, yMax);
+        fig.axes();
+        const [lo, hi] = fig.xRange();
+        const steps = 160, line = [];
+        for (let i = 0; i <= steps; i++) {
+          const x = st.logX ? Math.pow(10, Math.log10(Math.max(lo, 1e-12)) + (Math.log10(hi) - Math.log10(Math.max(lo, 1e-12))) * i / steps)
+            : lo + (hi - lo) * i / steps;
+          const y = curve.predict(x);
+          if (isFinite(y)) line.push([x, y]);
+        }
+        fig.line(line, { color: fig.colors[0], width: 2 });
+        for (const p of pts) {
+          if (st.logX && p.x <= 0) continue;
+          const d = S.describe(p.ys);
+          if (st.showPoints && p.ys.length > 1) p.ys.forEach((y) => fig.point(p.x, y, { size: 3, fill: fig.colors[0], opacity: 0.45 }));
+          if (p.ys.length > 1) fig.errorBar(p.x, d.mean - d.sd, d.mean + d.sd, { cap: 4, color: fig.colors[0] });
+          fig.point(p.x, d.mean, { size: 4.5, fill: fig.colors[0], stroke: "#fff", strokeWidth: 1 });
+        }
+        if (st.showUnknowns) for (const u of unknowns) {
+          if (u.outside || (st.logX && u.raw <= 0)) continue;
+          fig.point(u.raw, u.y, { size: 5, shape: "diamond", fill: fig.colors[1], stroke: "#fff", strokeWidth: 1 });
+        }
+        if (v.legend !== false && unknowns.length && st.showUnknowns) {
+          fig.legend([{ label: "Standards", color: fig.colors[0] }, { label: "Unknowns", color: fig.colors[1] }], { align: "left", x: fig.pad.left });
+        }
+        stage.appendChild(fig.svg);
+
+        // ---- numbers ----
+        readout.appendChild(h("div", { class: "fig-readout" },
+          h("div", { class: "fig-stat" }, h("b", null, P.fmtVal(curve.r2, 5)), h("span", null, "r²")),
+          ...extra.map(([k, val]) => h("div", { class: "fig-stat" }, h("b", null, val), h("span", null, k)))));
+        readout.appendChild(h("p", { class: "fig-hint", style: "margin-top:10px" }, equation));
+        if (unknowns.length) {
+          readout.appendChild(h("div", { class: "table-wrap", style: "margin-top:12px" }, h("table", null,
+            h("thead", null, h("tr", null, h("th", null, "Sample"), h("th", null, "Reading"), h("th", null, "Concentration"))),
+            h("tbody", null, unknowns.map((u) => h("tr", null,
+              h("td", null, u.name), h("td", null, P.fmtVal(u.reading)),
+              h("td", null, isFinite(u.conc) ? P.fmtVal(u.conc) + (u.outside ? " (outside the standards)" : "") : "off the curve")))))));
+        }
+        lastRows = [["Sample", "Reading", "Concentration"]].concat(unknowns.map((u) => [u.name, u.reading, isFinite(u.conc) ? Number(u.conc.toPrecision(5)) : ""]));
+        if (unknowns.some((u) => u.outside)) {
+          readout.appendChild(h("p", { class: "fig-hint" },
+            "A reading outside the range of the standards is extrapolated, not measured. Dilute the sample and read it again."));
+        }
+      }
+      draw();
+    },
+  });
+})(LK);

@@ -1,0 +1,165 @@
+/* Bar, dot and box plots with error bars and significance brackets — the figure most
+   experiments end up as. Paste one column per group. */
+(function (LK) {
+  "use strict";
+  const { h, textArea } = LK.ui;
+
+  const DEFAULT = "Control\tTreated\tTreated + inhibitor\n100\t168\t118\n94\t181\t109\n108\t175\t126\n97\t190\t103\n103\t172\t121\n99\t186\t112";
+
+  LK.registerTool({
+    id: "barplot",
+    title: "Bar & dot plot",
+    symbol: "Bp",
+    category: "Data & plots",
+    needs: ["plot", "stats", "figui"],
+    remember: false,
+    summary: "Mean ± SD/SEM with every data point, a t test or ANOVA, significance brackets, and a figure you can export.",
+    keywords: "bar chart graph error bars sem sd 95 ci dot plot scatter box plot column significance asterisk p value t test anova mann whitney holm prism alternative figure svg",
+    render(root) {
+      const F = LK.figui, S = LK.stats, P = LK.plot;
+      const store = LK.store("barplot", {
+        data: DEFAULT, style: "bar", error: "sd", points: true, test: "auto", brackets: "sig", paired: false,
+        look: { yLabel: "Response (% of control)", palette: "bright", legend: false },
+      });
+      const st = store.data;
+
+      const stage = h("div", { class: "fig-stage" });
+      const readout = h("div", { class: "card" });
+      const errorEl = h("p", { class: "fig-error" });
+
+      const dataField = textArea({ label: "Data", rows: 9, value: st.data,
+        onChange: () => { st.data = dataField.value(); store.touch(); draw(); } });
+      const styleSel = F.select(st.style, [{ value: "bar", label: "Bars" }, { value: "dot", label: "Dots" }, { value: "box", label: "Box plot" }],
+        (e) => { st.style = e.target.value; store.touch(); draw(); });
+      const errSel = F.select(st.error, [{ value: "sd", label: "SD" }, { value: "sem", label: "SEM" }, { value: "ci", label: "95% CI" }, { value: "none", label: "None" }],
+        (e) => { st.error = e.target.value; store.touch(); draw(); });
+      const testSel = F.select(st.test, [{ value: "auto", label: "Automatic" }, { value: "t", label: "t test" },
+        { value: "mann-whitney", label: "Mann-Whitney" }, { value: "none", label: "None" }],
+        (e) => { st.test = e.target.value; store.touch(); draw(); });
+      const brSel = F.select(st.brackets, [{ value: "sig", label: "Significant only" }, { value: "all", label: "All pairs" }, { value: "none", label: "None" }],
+        (e) => { st.brackets = e.target.value; store.touch(); draw(); });
+
+      const look = F.appearance(st.look, (v) => { st.look = v; store.touch(); draw(); }, {
+        yLabel: "Response", noLegend: true,
+        extraChecks: (v, redraw) => [
+          F.checkbox("Show every data point", st.points, (e) => { st.points = e.target.checked; store.touch(); redraw(); }),
+          F.checkbox("Paired/repeated measures", st.paired, (e) => { st.paired = e.target.checked; store.touch(); redraw(); }),
+        ],
+      });
+
+      F.frame(root, {
+        controls: [
+          h("section", { class: "card fig-data" }, dataField.el,
+            h("p", { class: "fig-hint" }, "One column per group, with its name on the first line. Paste straight from a spreadsheet."),
+            h("div", { class: "fig-opts" },
+              F.field("Style", styleSel), F.field("Error bars", errSel),
+              F.field("Test", testSel), F.field("Brackets", brSel))),
+          look.el,
+        ],
+        stage: [stage, F.exportBar(() => stage.firstChild, "figure"), errorEl, readout],
+      });
+
+      function draw() {
+        errorEl.textContent = "";
+        stage.innerHTML = ""; readout.innerHTML = "";
+        const v = look.v;
+        const parsed = F.columnGroups(st.data);
+        const names = [], groups = [];
+        parsed.groups.forEach((g, i) => { if (g.length) { groups.push(g); names.push(parsed.names[i] || "Group " + (i + 1)); } });
+        if (!groups.length) { errorEl.textContent = "Paste at least one column of numbers, with the group name on the first line."; return; }
+
+        const d = groups.map(S.describe);
+        const err = (i) => (st.error === "sd" ? d[i].sd : st.error === "sem" ? d[i].sem : st.error === "ci" ? d[i].ci95 : 0);
+        const quartile = (arr, q) => { // linear interpolation, as in R's type 7
+          const s = arr.slice().sort((a, b) => a - b), pos = (s.length - 1) * q, lo = Math.floor(pos);
+          return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (pos - lo);
+        };
+        const boxes = groups.map((g) => ({ q1: quartile(g, 0.25), med: quartile(g, 0.5), q3: quartile(g, 0.75), lo: Math.min(...g), hi: Math.max(...g) }));
+
+        // ---- tests ----
+        let overall = null, pairs = [];
+        if (st.test !== "none" && groups.filter((g) => g.length > 1).length >= 2) {
+          const opts = { test: st.test === "mann-whitney" ? "mann-whitney" : undefined, paired: st.paired && st.test !== "mann-whitney" };
+          if (groups.length > 2) overall = S.anova(groups);
+          pairs = S.pairwise(groups, Object.assign({ correction: groups.length > 2 ? "holm" : "none" }, opts));
+        }
+        const shown = st.brackets === "none" ? [] : pairs.filter((p) => st.brackets === "all" || p.padj < 0.05);
+
+        // ---- axis range ----
+        const all = [].concat(...groups);
+        let yMax = Math.max(...all, ...d.map((x, i) => x.mean + err(i)));
+        let yMin = Math.min(...all, ...d.map((x, i) => x.mean - err(i)));
+        if (st.style === "bar" && yMin > 0) yMin = 0;                 // a bar must start somewhere honest
+        const span = yMax - yMin || 1;
+        if (shown.length) yMax += span * 0.1 * Math.min(shown.length, 4);
+
+        const fig = P.figure(F.figureOpts(v, { xLabel: v.xLabel }));
+        fig.xBand(names, 0.35);
+        fig.yAxis(yMin, yMax);
+        fig.axes({ rotateX: names.join("").length > 34 });
+
+        groups.forEach((g, i) => {
+          const c = fig.colors[i % fig.colors.length];
+          const b = boxes[i];
+          if (st.style === "bar") fig.bar(i, d[i].mean, { fill: c, opacity: 0.85, radius: 2 });
+          if (st.style === "box") {
+            fig.segment(i, b.lo, b.q1, { color: c });        // whiskers to the extremes
+            fig.segment(i, b.q3, b.hi, { color: c });
+            fig.hline(i, b.lo, { color: c, frac: 0.35, width: 1.2 });
+            fig.hline(i, b.hi, { color: c, frac: 0.35, width: 1.2 });
+            fig.rect(i, b.q1, b.q3, { fill: c, opacity: 0.22, stroke: c, strokeWidth: 1.3, radius: 2 });
+            fig.hline(i, b.med, { color: c, width: 2.2 });
+          }
+          if (st.style !== "box" && st.error !== "none" && g.length > 1) {
+            const e = err(i);
+            fig.errorBar(i, d[i].mean - e, d[i].mean + e, { color: st.style === "dot" ? c : "#1a1a1a", cap: fig.bandWidth() * 0.18, upperOnly: false });
+          }
+          if (st.style !== "box" && (st.style === "dot" || st.points)) {
+            const w = fig.bandWidth() * 0.3;
+            g.forEach((y, k) => fig.point(i, y, { offset: P.jitter(k, i) * w, size: 3.6,
+              fill: st.style === "dot" ? c : "#1a1a1a", opacity: st.style === "dot" ? 0.85 : 0.55 }));
+          }
+          if (st.style === "dot") fig.hline(i, d[i].mean, { color: "#1a1a1a", width: 2, frac: 0.55 });
+        });
+
+        // ---- brackets, stacked so they never overlap ----
+        shown.sort((a, b) => (a.j - a.i) - (b.j - b.i));
+        let level = 0;
+        for (const p of shown) {
+          const top = Math.max(...groups.slice(p.i, p.j + 1).map((g, k) => Math.max(...g, d[p.i + k].mean + err(p.i + k))));
+          const y = top + span * (0.05 + 0.085 * level++);
+          fig.bracket(p.i, p.j, Math.min(y, fig.yRange()[1]), S.stars(p.padj));
+        }
+        stage.appendChild(fig.svg);
+
+        // ---- numbers ----
+        readout.appendChild(h("div", { class: "table-wrap" }, h("table", null,
+          h("thead", null, h("tr", null, h("th", null, "Group"), h("th", null, "n"), h("th", null, "Mean"),
+            h("th", null, "SD"), h("th", null, "SEM"), h("th", null, "95% CI"))),
+          h("tbody", null, names.map((n, i) => h("tr", null,
+            h("td", null, n), h("td", null, String(d[i].n)), h("td", null, P.fmtVal(d[i].mean)),
+            h("td", null, P.fmtVal(d[i].sd)), h("td", null, P.fmtVal(d[i].sem)),
+            h("td", null, d[i].n > 1 ? P.fmtVal(d[i].mean - d[i].ci95) + " – " + P.fmtVal(d[i].mean + d[i].ci95) : "—")))))));
+
+        if (overall) readout.appendChild(h("p", { class: "fig-hint", style: "margin-top:12px" },
+          `One-way ANOVA: F(${overall.df1}, ${overall.df2}) = ${P.fmtVal(overall.F)}, p ${overall.p < 0.0001 ? "< 0.0001" : "= " + fmtP(overall.p)}`));
+        if (pairs.length) {
+          readout.appendChild(h("div", { class: "table-wrap", style: "margin-top:10px" }, h("table", null,
+            h("thead", null, h("tr", null, h("th", null, "Comparison"), h("th", null, "Test"), h("th", null, "p"),
+              h("th", null, pairs[0].padj !== pairs[0].p ? "p (Holm)" : " "))),
+            h("tbody", null, pairs.map((p) => h("tr", null,
+              h("td", null, names[p.i] + " vs " + names[p.j]),
+              h("td", null, p.test || "—"),
+              h("td", null, fmtP(p.p)),
+              h("td", null, p.padj !== p.p ? fmtP(p.padj) + " " + S.stars(p.padj) : S.stars(p.p))))))));
+          readout.appendChild(h("p", { class: "fig-hint" },
+            groups.length > 2
+              ? "With more than two groups the pairwise p values are corrected by the Holm method. Report the test, n, and what the error bars show."
+              : "Report the test, n, and what the error bars show."));
+        }
+      }
+      const fmtP = (p) => (!isFinite(p) ? "—" : p < 0.0001 ? "< 0.0001" : p.toPrecision(2));
+      draw();
+    },
+  });
+})(LK);

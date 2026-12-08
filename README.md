@@ -11,15 +11,17 @@ No sign-up, no installation, nothing to upload: every calculation happens on you
 | | |
 |---|---|
 | **Solutions & buffers** | Molarity · Dilution (C1V1) · Serial dilution · Buffer recipes · Antibody dilution |
-| **Cloning & PCR** | Primer & oligo · PCR master mix · DNA ligation · Gibson cloning primers · Restriction digest · Plasmid map maker |
+| **Cloning & PCR** | Primer & oligo · Primer dimer & hairpin · PCR master mix · DNA ligation · Gibson cloning primers · Restriction digest · Plasmid map maker |
 | **Sequences** | Reverse complement & ORF · Codon optimizer · CRISPR sgRNA finder · Sequence alignment plot |
 | **DNA, RNA & protein** | DNA & RNA quantity · DNA copy number · qPCR ΔΔCt & efficiency · Protein MW & pI · BCA/Bradford & Western loading |
-| **Cell culture** | Cell count & seeding |
-| **Data & plots** | DE analysis & volcano · Expression heatmap · PCA · Gene Venn diagram |
+| **Cell culture** | Cell count & seeding · Doubling time & passage |
+| **Data & plots** | Bar & dot plot · Standard curve · Dose-response & IC50 · Sample size & power · DE analysis & volcano · Expression heatmap · PCA · Gene Venn diagram |
 | **Lab management** | Plate layout · Freezer box map · Tube labels & QR · Reagent inventory · Equipment schedule · Bench timers |
 | **Equipment & bench** | Centrifuge speed (rpm ↔ × g) |
 
-Every tool shows the formula it uses ("How it's calculated").
+Every tool shows the formula it uses ("How it's calculated"). The figure tools draw plain SVG: a downloaded figure opens in Illustrator or Inkscape exactly as it looks on screen, and exports as a 300 dpi PNG.
+
+The statistics behind them — Welch's and Student's t tests, the Mann-Whitney U test, one-way ANOVA, the Holm correction, linear regression, four-parameter logistic fitting and power from the noncentral t distribution — are checked against SciPy in the test suite.
 
 Missing a tool you need every week? [Suggest one](https://github.com/HIUWAHWONG/LabKeeper/issues/new?template=tool_request.md).
 

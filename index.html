@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>LabKeeper · Free lab calculators and tools for biology and chemistry</title>
-  <meta name="description" content="32 free, private lab tools: molarity and dilutions, primer Tm, DNA/RNA quantity, qPCR ΔΔCt, cloning, cell seeding, plate layouts, freezer boxes and more. Runs entirely in your browser.">
+  <meta name="description" content="38 free, private lab tools: molarity and dilutions, primer Tm, DNA/RNA quantity, qPCR ΔΔCt, cloning, cell seeding, plate layouts, freezer boxes and more. Runs entirely in your browser.">
   <link rel="canonical" href="https://labkeeper-730.pages.dev/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="LabKeeper">
   <meta property="og:title" content="LabKeeper · Free lab calculators and tools for biology and chemistry">
-  <meta property="og:description" content="32 free, private lab tools: molarity and dilutions, primer Tm, DNA/RNA quantity, qPCR ΔΔCt, cloning, cell seeding, plate layouts, freezer boxes and more. Runs entirely in your browser.">
+  <meta property="og:description" content="38 free, private lab tools: molarity and dilutions, primer Tm, DNA/RNA quantity, qPCR ΔΔCt, cloning, cell seeding, plate layouts, freezer boxes and more. Runs entirely in your browser.">
   <meta property="og:url" content="https://labkeeper-730.pages.dev/">
   <meta property="og:image" content="https://labkeeper-730.pages.dev/icons/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="LabKeeper">
-  <link rel="stylesheet" href="css/app.css?v=31ca112f2c">
+  <link rel="stylesheet" href="css/app.css?v=a72c14a097">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4397402201565491" crossorigin="anonymous"></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"LabKeeper","url":"https://labkeeper-730.pages.dev/","description":"Free, private calculators and tools for the lab bench."}</script>
   <script>window.LK={adClient:"ca-pub-4397402201565491",adSlots:{"home":"","tool":""}};</script>
@@ -52,40 +52,40 @@
     <h2>All tools</h2>
     <h3>Solutions &amp; buffers</h3>
     <p><a href="antibody-calculator">Antibody dilution</a> · <a href="buffers-calculator">Buffer recipes</a> · <a href="dilution-calculator">Dilution</a> · <a href="molarity-calculator">Molarity</a> · <a href="serial-dilution-calculator">Serial dilution</a></p>
+    <h3>Data &amp; plots</h3>
+    <p><a href="barplot-calculator">Bar &amp; dot plot</a> · <a href="de-analysis-calculator">DE analysis &amp; volcano</a> · <a href="doseresponse-calculator">Dose-response &amp; IC50</a> · <a href="heatmap-calculator">Expression heatmap</a> · <a href="venn-calculator">Gene Venn diagram</a> · <a href="pca-calculator">PCA analysis</a> · <a href="power-calculator">Sample size &amp; power</a> · <a href="stdcurve-calculator">Standard curve</a></p>
     <h3>DNA, RNA &amp; protein</h3>
     <p><a href="protein-wb-calculator">BCA / Bradford &amp; WB loading</a> · <a href="nucleic-acid-calculator">DNA &amp; RNA quantity</a> · <a href="copy-number-calculator">DNA copy number</a> · <a href="protein-mw-calculator">Protein MW &amp; pI</a> · <a href="qpcr-calculator">qPCR ΔΔCt &amp; efficiency</a></p>
     <h3>Lab management</h3>
     <p><a href="timers-calculator">Bench timers</a> · <a href="maintenance-calculator">Equipment schedule</a> · <a href="boxes-calculator">Freezer box map</a> · <a href="plate-calculator">Plate layout</a> · <a href="inventory-calculator">Reagent inventory</a> · <a href="labels-calculator">Tube labels &amp; QR</a></p>
     <h3>Cell culture</h3>
-    <p><a href="cells-calculator">Cell count &amp; seeding</a></p>
+    <p><a href="cells-calculator">Cell count &amp; seeding</a> · <a href="doubling-calculator">Doubling time &amp; passage</a></p>
     <h3>Equipment &amp; bench</h3>
     <p><a href="centrifuge-calculator">Centrifuge speed</a></p>
     <h3>Sequences</h3>
     <p><a href="codon-opt-calculator">Codon optimizer</a> · <a href="crispr-calculator">CRISPR sgRNA finder</a> · <a href="seq-tools-calculator">DNA reverse complement &amp; ORF</a> · <a href="msa-viewer-calculator">Sequence alignment plot</a></p>
-    <h3>Data &amp; plots</h3>
-    <p><a href="de-analysis-calculator">DE analysis &amp; volcano</a> · <a href="heatmap-calculator">Expression heatmap</a> · <a href="venn-calculator">Gene Venn diagram</a> · <a href="pca-calculator">PCA analysis</a></p>
     <h3>Cloning &amp; PCR</h3>
-    <p><a href="ligation-calculator">DNA ligation</a> · <a href="gibson-calculator">Gibson cloning primers</a> · <a href="pcr-mix-calculator">PCR master mix</a> · <a href="plasmid-map-calculator">Plasmid map maker</a> · <a href="oligo-calculator">Primer &amp; oligo</a> · <a href="restriction-calculator">Restriction digest</a></p>
+    <p><a href="ligation-calculator">DNA ligation</a> · <a href="gibson-calculator">Gibson cloning primers</a> · <a href="pcr-mix-calculator">PCR master mix</a> · <a href="plasmid-map-calculator">Plasmid map maker</a> · <a href="oligo-calculator">Primer &amp; oligo</a> · <a href="dimer-calculator">Primer dimer &amp; hairpin</a> · <a href="restriction-calculator">Restriction digest</a></p>
   </article>
 
   <!-- Core (no external dependencies; works from a web server or opened as a local file) -->
-  <script src="js/version.js?v=31ca112f2c"></script>
-  <script src="js/lib/bench.js?v=31ca112f2c"></script>
-  <script src="js/lib/labdata.js?v=31ca112f2c"></script>
-  <script src="js/lib/nucleic.js?v=31ca112f2c"></script>
-  <script src="js/lib/plate.js?v=31ca112f2c"></script>
-  <script src="js/lib/qr.js?v=31ca112f2c"></script>
-  <script src="js/lib/solutions.js?v=31ca112f2c"></script>
-  <script src="js/lib/units.js?v=31ca112f2c"></script>
-  <script src="js/ui.js?v=31ca112f2c"></script>
-  <script src="js/icons.js?v=31ca112f2c"></script>
-  <script src="js/ads.js?v=31ca112f2c"></script>
-  <script src="js/store.js?v=31ca112f2c"></script>
-  <script src="js/tools-manifest.js?v=31ca112f2c"></script>
+  <script src="js/version.js?v=a72c14a097"></script>
+  <script src="js/lib/bench.js?v=a72c14a097"></script>
+  <script src="js/lib/labdata.js?v=a72c14a097"></script>
+  <script src="js/lib/nucleic.js?v=a72c14a097"></script>
+  <script src="js/lib/plate.js?v=a72c14a097"></script>
+  <script src="js/lib/qr.js?v=a72c14a097"></script>
+  <script src="js/lib/solutions.js?v=a72c14a097"></script>
+  <script src="js/lib/units.js?v=a72c14a097"></script>
+  <script src="js/ui.js?v=a72c14a097"></script>
+  <script src="js/icons.js?v=a72c14a097"></script>
+  <script src="js/ads.js?v=a72c14a097"></script>
+  <script src="js/store.js?v=a72c14a097"></script>
+  <script src="js/tools-manifest.js?v=a72c14a097"></script>
 
   <!-- Tools: one file per tool in js/tools/, listed automatically by the build script -->
 
 
-  <script src="js/app.js?v=31ca112f2c"></script>
+  <script src="js/app.js?v=a72c14a097"></script>
 </body>
 </html>

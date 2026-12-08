@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://labkeeper-730.pages.dev/</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/antibody-calculator</loc></url>
+  <url><loc>https://labkeeper-730.pages.dev/barplot-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/protein-wb-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/timers-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/buffers-calculator</loc></url>
@@ -15,6 +16,8 @@
   <url><loc>https://labkeeper-730.pages.dev/copy-number-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/ligation-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/seq-tools-calculator</loc></url>
+  <url><loc>https://labkeeper-730.pages.dev/doseresponse-calculator</loc></url>
+  <url><loc>https://labkeeper-730.pages.dev/doubling-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/maintenance-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/heatmap-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/boxes-calculator</loc></url>
@@ -26,12 +29,15 @@
   <url><loc>https://labkeeper-730.pages.dev/plasmid-map-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/plate-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/oligo-calculator</loc></url>
+  <url><loc>https://labkeeper-730.pages.dev/dimer-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/protein-mw-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/qpcr-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/inventory-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/restriction-calculator</loc></url>
+  <url><loc>https://labkeeper-730.pages.dev/power-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/msa-viewer-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/serial-dilution-calculator</loc></url>
+  <url><loc>https://labkeeper-730.pages.dev/stdcurve-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/labels-calculator</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/about</loc></url>
   <url><loc>https://labkeeper-730.pages.dev/privacy</loc></url>

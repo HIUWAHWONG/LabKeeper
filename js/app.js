@@ -46,30 +46,34 @@
     ].map((p) => Promise.resolve(p).catch(() => {}))).then(() => location.reload());
   }
 
-  const pending = {};
-  // A tool file registers itself whenever it finishes loading.
+  // Tools and the libraries they need are fetched when they are first opened. A tool's own page
+  // loads them up front instead, so it is ready without a second round trip.
+  const LIBS = { plot: "js/lib/plot.js", stats: "js/lib/stats.js", figui: "js/lib/figui.js" };
+  const scripts = {};
+  function loadScript(src) {
+    if (scripts[src]) return scripts[src];
+    return (scripts[src] = new Promise((resolve, reject) => {
+      const el = document.createElement("script");
+      el.src = src + (LK.buildId ? "?v=" + LK.buildId : "");
+      el.async = false;                                   // keep execution in the order requested
+      el.onload = () => resolve();
+      el.onerror = () => { delete scripts[src]; reject(new Error(src + " could not be downloaded")); };
+      document.head.appendChild(el);
+    }));
+  }
   LK.registerTool = (def) => {
-    let i = tools.findIndex((t) => t.id === def.id);
+    const i = tools.findIndex((t) => t.id === def.id);
     if (i >= 0) Object.assign(tools[i], def);
-    else { tools.push(def); tools.sort((a, b) => a.title.localeCompare(b.title)); i = tools.findIndex((t) => t.id === def.id); }
-    const waiting = pending[def.id];
-    if (waiting) { delete pending[def.id]; waiting.forEach((fn) => fn(tools[i])); }
+    else { tools.push(def); tools.sort((a, b) => a.title.localeCompare(b.title)); }
   };
-  /** Resolve with the full tool definition, downloading its file the first time. */
   function loadTool(t) {
     if (typeof t.render === "function") return Promise.resolve(t);
-    return new Promise((resolve, reject) => {
-      (pending[t.id] = pending[t.id] || []).push(resolve);
-      if (pending[t.id].length > 1) return;          // already on its way
-      const el = document.createElement("script");
-      el.src = (t.src || "js/tools/" + t.id + ".js") + (LK.buildId ? "?v=" + LK.buildId : "");
-      el.async = false;
-      el.onerror = () => { delete pending[t.id]; reject(new Error("could not be downloaded")); };
-      document.head.appendChild(el);
-    });
+    const needs = (t.needs || []).map((n) => LIBS[n] || n);
+    return Promise.all(needs.map(loadScript))
+      .then(() => loadScript(t.src || "js/tools/" + t.id + ".js"))
+      .then(() => byId(t.id) || t);
   }
-  // Start the download as soon as someone points at a tool, so the click feels instant.
-  const prefetched = {};
+
   function prefetch(id) {
     const t = byId(id);
     if (!t || prefetched[id] || typeof t.render === "function") return;

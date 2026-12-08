@@ -1,292 +1,414 @@
 {
-  "antibody": {
-    "method": "<p><b>Ratio mode:</b> V<sub>antibody</sub> = V<sub>total</sub> ÷ Dilution Factor. <b>Concentration mode:</b> V<sub>antibody</sub> = (C<sub>working</sub> × V<sub>total</sub>) ÷ C<sub>stock</sub>.</p><p>Always briefly spin down antibody vials before pipetting and mix gently in blocking buffer (e.g., 5% BSA or non-fat milk in TBST/PBST).</p>",
-    "faq": [
-      [
-        "What dilution should I start with?",
-        "Use the range on the datasheet, then titrate. Western blots are often 1:1000, immunofluorescence 1:200&ndash;1:500."
-      ]
-    ]
-  },
-  "buffers": {
-    "method": "<p>All reagent quantities scale linearly from standard 1-liter reference formulations. Always verify final pH at working temperature after all solutes have completely dissolved.</p>",
-    "faq": [
-      [
-        "Can I make any buffer at any strength?",
-        "No &mdash; the tool blocks strengths where components would not dissolve or would precipitate (for example TBE above 10X)."
-      ]
-    ]
-  },
-  "cells": {
-    "method": "<p><b>Hemocytometer</b>: cells/mL = (cells counted ÷ large squares) × dilution factor × 10⁴ (one large square holds 0.1 µL). Viability = live ÷ (live + dead).</p><p><b>Seeding</b>: total cells = cells per well × wells × (1 + extra %); suspension = total cells ÷ cells per mL; medium = total volume − suspension.</p>",
-    "faq": [
-      [
-        "How many cells should I count?",
-        "Aim for 20&ndash;200 cells per large square across at least four squares; outside that range the count is unreliable."
-      ]
-    ]
-  },
-  "centrifuge": {
-    "method": "<p><b>RCF (× g) = 1.118 × 10⁻⁵ × r (cm) × rpm²</b>, and rpm = √(RCF ÷ (1.118 × 10⁻⁵ × r)).</p><p>Protocols that give × g transfer between centrifuges; rpm only means the same thing on the same rotor.</p>",
-    "faq": [
-      [
-        "Where do I find my rotor radius?",
-        "On the rotor itself or in its manual &mdash; measured from the centre of rotation to the bottom of the tube. Microcentrifuge rotors are usually 7&ndash;9 cm."
-      ]
-    ]
-  },
-  "copy-number": {
-    "method": "<p><b>Copies = [Mass (g) × 6.022 × 10<sup>23</sup>] ÷ [Length (bp) × Avg. MW per base]</b></p><p>Standard average molecular weights: dsDNA = 660 g/mol/bp, ssDNA = 330 g/mol/nt, ssRNA = 340 g/mol/nt.</p>",
-    "faq": [
-      [
-        "Why does copy number matter?",
-        "Standard curves for qPCR and ddPCR, and molar ratios in assembly reactions, are set by the number of molecules rather than the mass."
-      ]
-    ]
-  },
-  "dilution": {
-    "method": "<p><b>C1 × V1 = C2 × V2</b></p><p>Concentration units are converted for you within the same kind (molar, mass per volume, X, %, U per volume). The diluent volume is V2 − V1.</p>",
-    "faq": [
-      [
-        "Can I mix units?",
-        "Within one family, yes &mdash; mg/mL and ng/&micro;L are converted for you. You cannot mix molar with mass-per-volume units without a molecular weight."
-      ]
-    ]
-  },
-  "ligation": {
-    "method": "<p><b>Insert mass (ng) = Vector mass (ng) × (Insert bp ÷ Vector bp) × Molar Ratio</b></p><p>Standard cohesive-end (sticky) ligations typically use a <b>3:1</b> insert-to-vector molar ratio, while blunt-end ligations often require <b>5:1 to 7:1</b>.</p>",
-    "faq": [
-      [
-        "What vector-to-insert ratio should I use?",
-        "1:3 molar (vector:insert) suits most sticky-end ligations; try 1:5 or 1:7 for small inserts and 1:1 for blunt ends."
-      ]
-    ]
-  },
-  "molarity": {
-    "method": "<p><b>mass (g) = concentration (mol/L) × volume (L) × molecular weight (g/mol)</b></p><p>Use the formula weight on the label, including any water of hydration (e.g. CaCl₂·2H₂O = 147.01 g/mol, not 110.98).</p>",
-    "faq": [
-      [
-        "Should I use the hydrated or anhydrous formula weight?",
-        "Use the formula weight printed on the bottle you are weighing from, including any water of hydration (CaCl&sub2;&middot;2H&sub2;O is 147.01 g/mol, not 110.98)."
-      ]
-    ]
-  },
-  "nucleic-acid": {
-    "method": "<p><b>A260</b>: concentration (ng/µL) = A260 × factor × dilution, with factor 50 (dsDNA), 33 (ssDNA) or 40 (RNA).</p><p><b>Molecular weight</b> (average, as in common biochemistry calculators): dsDNA = bp × 617.96 + 36.04; ssDNA = nt × 308.97 + 18.02; ssRNA = nt × 320.5 + 159.0 g/mol. Moles = mass ÷ MW; copies = moles × 6.022 × 10²³.</p>",
-    "faq": [
-      [
-        "My A260 is below 0.1. Is it reliable?",
-        "Not very &mdash; that is close to the noise floor of most spectrophotometers. Use a fluorometric assay such as Qubit for low-concentration samples."
-      ]
-    ]
-  },
-  "oligo": {
-    "method": "<p><b>Tm</b>: nearest-neighbor model with the SantaLucia (1998) unified parameters and the SantaLucia salt correction ΔS + 0.368·(N−1)·ln[Na⁺]; Tm = ΔH / (ΔS + R·ln(C/4)) − 273.15 for two non-complementary strands at C each. Values are checked against Biopython's <code>Tm_NN</code>. Mg²⁺ and dNTPs in a PCR buffer raise the real Tm; compare primers with each other under the same settings.</p><p><b>Basic Tm</b> (Wallace rule): 2·(A+T) + 4·(G+C), for short oligos only.</p><p><b>Molecular weight</b>: unmodified single-stranded DNA with a 5'-OH: A×313.21 + T×304.2 + C×289.18 + G×329.21 − 61.96 g/mol.</p>",
-    "faq": [
-      [
-        "Why is my Tm different from my supplier's?",
-        "Suppliers use different salt and oligo concentrations and sometimes different parameter sets. Compare primers under one set of settings rather than across tools."
-      ]
-    ]
-  },
-  "pcr-mix": {
-    "method": "<p>Each total = volume per reaction × reactions × (1 + extra %). Water brings every reaction up to the reaction volume minus the template. Pipette the mix into each tube (reaction volume − template), then add template.</p>",
-    "faq": [
-      [
-        "How much extra should I add?",
-        "About 10% for ten reactions or fewer; 5% is enough for large plates. The extra covers what stays in the tip and tube."
-      ]
-    ]
-  },
-  "serial-dilution": {
-    "method": "<p>Transfer = volume ÷ factor; diluent = volume − transfer. Tube <i>n</i> = start ÷ factor<sup>n</sup>.</p><p>Put the diluent in every tube first, then transfer from the stock to tube 1, mix, tube 1 to tube 2, and so on. Each tube holds the stated volume before its transfer to the next tube; the last tube keeps it all.</p>",
-    "faq": [
-      [
-        "How much should I put in each tube?",
-        "Enough that the transfer volume is comfortable to pipette: with a 1:10 series and 1 mL per tube you move 100 &micro;L each step."
-      ]
-    ]
-  },
-  "codon-opt": {
-    "method": "<p>Each amino acid is written back as the single codon used most often by the chosen host (<i>E. coli</i> K-12 or human), so the output is a one-codon-per-residue reverse translation rather than a full optimisation.</p><p>Real gene-synthesis pipelines also balance GC content, avoid repeats, hairpins, cryptic splice sites and unwanted restriction sites, and spread codon usage rather than always picking the top codon. Treat this as a fast first draft and check the sequence before ordering.</p>",
-    "faq": [
-      [
-        "Which codon tables are used?",
-        "The most frequent codon per amino acid in <i>E. coli</i> K-12 and in <i>Homo sapiens</i> (also suitable for HEK293 and CHO expression)."
-      ],
-      [
-        "Does it add a stop codon or cloning sites?",
-        "No. Add your own stop codon, Kozak sequence, tags and restriction or Gibson overhangs around the output."
-      ]
-    ]
-  },
-  "crispr": {
-    "method": "<p>Both strands of your sequence are scanned for 23 bp windows that end in an SpCas9 PAM (5'-NGG-3'). The first 20 bases of each window become the candidate spacer (sgRNA) and the position, strand, PAM and GC content are listed.</p><p>The score is a simple quality heuristic, not a published efficiency model: it starts at 50, rewards GC between 40% and 70%, rewards a G at position 20 (next to the PAM), penalises a T there, and heavily penalises a TTTT stretch, which can terminate U6 transcription.</p><p>It does <b>not</b> check off-targets. Before ordering, run your guides through a genome-wide off-target tool such as CRISPOR, CHOPCHOP or Benchling.</p>",
-    "faq": [
-      [
-        "Which Cas enzyme does this cover?",
-        "SpCas9 with an NGG PAM and a 20 nt spacer. Other enzymes (Cas12a/Cpf1, SaCas9, base editors) use different PAMs and spacer lengths."
-      ],
-      [
-        "Why does my guide score low?",
-        "Usually extreme GC content, a poly-T stretch, or a T immediately before the PAM. Pick another window nearby."
-      ]
-    ]
-  },
-  "de-analysis": {
-    "method": "<p><b>This is a quick look at your data, not a replacement for DESeq2 or edgeR.</b> Use it to explore a matrix in seconds; for the analysis that goes into a paper use DESeq2 or edgeR, which model counts with a negative binomial distribution and share information across genes to estimate dispersion.</p><p>Values are log2(x + 1) transformed unless you mark them as already log2. For each gene: log2 fold change = mean(treated) &minus; mean(control) on the log scale; the p-value comes from Welch's t-test (unequal variances, Welch&ndash;Satterthwaite degrees of freedom); and FDR is the Benjamini&ndash;Hochberg adjustment across all genes. The volcano plot shows log2FC against &minus;log10(FDR).</p><p>There is no library-size normalisation, dispersion shrinkage, batch modelling or fold-change shrinkage. Normalise your matrix (TPM, FPKM or DESeq2-normalised counts) before pasting it in.</p>",
-    "faq": [
-      [
-        "Should I publish these p-values?",
-        "No. Use DESeq2 or edgeR for published results. With three replicates a t-test has low power and no sharing of information between genes."
-      ],
-      [
-        "What format does the matrix need?",
-        "CSV or TSV: first column gene names, remaining columns samples, first row a header. Then list which column numbers are control and which are treated."
-      ]
-    ]
-  },
-  "gibson": {
-    "method": "<p>For a seamless insertion, each primer is built from two parts: a 3' annealing region that binds your insert, and a 5' tail copied from the vector sequence on that side of the insertion point. After PCR the product carries homology arms that overlap the linearised vector, which the Gibson exonuclease, polymerase and ligase mix joins without scars.</p><p>The forward primer tail is the end of the upstream vector sequence; the reverse primer tail is the reverse complement of the start of the downstream vector sequence. Tm is estimated for the annealing region only, with the GC-based formula Tm = 64.9 + 41 &times; (GC &minus; 16.4) / length, which is what matters for the PCR.</p>",
-    "faq": [
-      [
-        "How long should the overlap be?",
-        "15&ndash;25 bp works for most Gibson and In-Fusion reactions. Longer overlaps help with difficult or GC-rich junctions."
-      ],
-      [
-        "Does this work for In-Fusion and NEBuilder?",
-        "Yes. All of these seamless cloning kits join fragments through terminal homology, so the primer design is the same."
-      ]
-    ]
-  },
-  "heatmap": {
-    "method": "<p>Each row (gene) is standardised to a Z-score: Z = (value &minus; row mean) / row standard deviation. That puts every gene on the same scale, so the colours show which samples are high or low <i>for that gene</i> rather than which genes are expressed most.</p><p>A row with no variation is left at zero. The image is drawn in your browser and can be downloaded as a PNG for figures or slides.</p>",
-    "faq": [
-      [
-        "Should I log-transform first?",
-        "For counts, TPM or FPKM, yes &mdash; a log2(x + 1) transform before pasting keeps a few very high values from dominating the row statistics."
-      ],
-      [
-        "Can I use raw values instead of Z-scores?",
-        "Z-scoring per row is the usual choice for expression heatmaps. If you want absolute values, scale your data before pasting it in."
-      ]
-    ]
-  },
-  "msa-viewer": {
-    "method": "<p>Sequences are read from aligned FASTA (they must already be aligned, with gaps as dashes, and the same length). The first sequence is used as the reference: at every column, bases that differ from it are highlighted so mismatches and variants stand out.</p><p>The consensus row shows the most common base in each column. The view wraps into blocks and can be exported as a PNG.</p>",
-    "faq": [
-      [
-        "Does this align my sequences?",
-        "No. Align them first (MAFFT, MUSCLE, Clustal Omega or Benchling) and paste the aligned FASTA here to view and share it."
-      ],
-      [
-        "Can I use it for Sanger traces?",
-        "Yes, for the base calls: align your Sanger reads against the reference, then paste them here to spot mutations."
-      ]
-    ]
-  },
-  "pca": {
-    "method": "<p>Genes with no variation are dropped, each gene is centred on its mean, and the first two principal components are found by power iteration on the sample covariance matrix. Each sample is then plotted as PC1 against PC2, with the percentage of variance each component explains.</p><p>PCA is mainly a quality check: replicates of the same condition should sit together. Samples that separate along PC1 for an unexpected reason often reveal a batch effect.</p>",
-    "faq": [
-      [
-        "Should I apply log2 first?",
-        "Yes for counts, TPM or FPKM &mdash; the tool offers a log2(x + 1) transform. Without it a handful of very highly expressed genes dominate the components."
-      ],
-      [
-        "Why do my replicates not cluster?",
-        "Common causes are a batch or processing-date effect, a swapped sample, or very low library complexity in one sample."
-      ]
-    ]
-  },
-  "plasmid-map": {
-    "method": "<p>Your plasmid is drawn as a circle of the length you give. Each feature is placed by its start and end position in base pairs, drawn as an arc with an arrowhead showing the strand, and labelled. Scale ticks mark positions around the backbone.</p><p>Enter one feature per line: name, start, end, strand (+ or &minus;) and an optional hex colour. The map is drawn in your browser and downloads as a PNG for notebooks, posters and plasmid records.</p>",
-    "faq": [
-      [
-        "Can it read a GenBank or SnapGene file?",
-        "Not yet. Paste the feature positions as lines of text. Tell us on GitHub if GenBank import would help you."
-      ],
-      [
-        "Does a feature that crosses the origin work?",
-        "Give it as two features (for example 4800&ndash;5000 and 1&ndash;200) so both arcs are drawn correctly."
-      ]
-    ]
-  },
-  "protein-mw": {
-    "method": "<p><b>Molecular weight</b> is the sum of the average residue masses plus one water molecule, reported in Da and kDa.</p><p><b>Isoelectric point (pI)</b> is found by bisection: the net charge is computed across a pH range using the Henderson&ndash;Hasselbalch equation with standard pKa values (N-terminus 9.69, C-terminus 2.34, D 3.86, E 4.25, C 8.33, Y 10.07, H 6.00, K 10.53, R 12.48), and the pH where the net charge crosses zero is the pI.</p><p><b>Extinction coefficient</b> at 280 nm follows Pace et al. (1995): &epsilon; = 5500 &times; Trp + 1490 &times; Tyr + 125 &times; cystine (disulfide) M&minus;1 cm&minus;1. A1% and A280 for 1 mg/mL follow from &epsilon; and the molecular weight.</p>",
-    "faq": [
-      [
-        "Why does my measured pI differ?",
-        "Theoretical pI uses free-amino-acid pKa values and ignores folding, post-translational modifications and buffer effects. Treat it as a starting point for IEF or ion-exchange conditions."
-      ],
-      [
-        "Can I use A280 if my protein has no Trp or Tyr?",
-        "No &mdash; the extinction coefficient is near zero. Use a BCA or Bradford assay instead."
-      ]
-    ]
-  },
-  "protein-wb": {
-    "method": "<p><b>Standard curve:</b> least-squares linear regression of absorbance against the BSA standard concentrations, giving slope, intercept and R&sup2;. Sample concentrations come from (A &minus; intercept) / slope, times the dilution factor. An R&sup2; below about 0.99 usually means a pipetting error or a standard outside the assay's linear range.</p><p><b>Western loading:</b> sample volume = target micrograms / concentration; loading dye is added to its final strength (for example 1 volume of 4X dye per 3 volumes of sample) and lysis buffer makes every lane up to the same final volume, so equal amounts of protein are loaded in equal volumes.</p>",
-    "faq": [
-      [
-        "My sample is too concentrated to load. What now?",
-        "Dilute it in lysis buffer first, then enter the dilution factor &mdash; or lower the micrograms per lane. The tool warns when the volume needed does not fit the well."
-      ],
-      [
-        "BCA or Bradford?",
-        "BCA tolerates detergents such as those in RIPA; Bradford does not, but tolerates reducing agents. Use the matching standard curve either way."
-      ]
-    ]
-  },
-  "qpcr": {
-    "method": "<p><b>Relative expression (Livak):</b> &Delta;Ct = Ct(target) &minus; Ct(reference gene) for each sample; &Delta;&Delta;Ct = &Delta;Ct(sample) &minus; &Delta;Ct(control sample); fold change = 2<sup>&minus;&Delta;&Delta;Ct</sup>. The error bars combine replicate standard deviations as &radic;(SD&sup2;<sub>target</sub> + SD&sup2;<sub>reference</sub>), carried through to the fold-change range.</p><p>This assumes both assays amplify at close to 100% efficiency. <b>Primer efficiency:</b> from the slope of Ct against log10(template dilution), E = 10<sup>&minus;1/slope</sup> &minus; 1. A slope near &minus;3.32 means about 100% efficiency; 90&ndash;110% is generally acceptable.</p>",
-    "faq": [
-      [
-        "What if my efficiencies are not close to 100%?",
-        "Use the Pfaffl method instead, which corrects for each assay's efficiency, or redesign the primers."
-      ],
-      [
-        "How many reference genes should I use?",
-        "One is common, but two or three stable genes averaged together is more reliable, especially across treatments or tissues."
-      ]
-    ]
-  },
-  "restriction": {
-    "method": "<p>Your sequence is searched for the recognition sites of common restriction enzymes, counting both strands for non-palindromic sites. For a circular plasmid the sequence wraps around the origin; for linear DNA it does not.</p><p>Fragment sizes are the distances between consecutive cut positions &mdash; for circular DNA including the fragment that spans the origin &mdash; so you can predict the band pattern of a diagnostic digest on a gel. Enzymes are also listed as single cutters (useful for linearising) and non-cutters (safe to use elsewhere in your construct).</p>",
-    "faq": [
-      [
-        "Is star activity or methylation blocking included?",
-        "No. Dam/Dcm or CpG methylation can block some enzymes, and buffer conditions matter. Check your supplier's tables before ordering a digest."
-      ],
-      [
-        "Which enzymes are covered?",
-        "The common cloning enzymes. If one you rely on is missing, open an issue on GitHub and it can be added."
-      ]
-    ]
-  },
-  "seq-tools": {
-    "method": "<p><b>Reverse complement</b> is the complement of your sequence read 3' to 5'. <b>GC content</b> is (G + C) / length as a percentage. <b>Six-frame translation</b> reads the sequence in three reading frames on each strand with the standard genetic code, showing stop codons as asterisks, so you can spot open reading frames.</p><p>Spaces, numbers and FASTA headers in the pasted sequence are ignored.</p>",
-    "faq": [
-      [
-        "Which genetic code is used?",
-        "The standard code. Mitochondrial and other alternative codes differ for a few codons."
-      ],
-      [
-        "How do I find the real ORF?",
-        "Look for the longest stretch without a stop codon that starts with ATG. For annotation use NCBI ORFfinder."
-      ]
-    ]
-  },
-  "venn": {
-    "method": "<p>Each list is read as one identifier per line, trimmed and de-duplicated, then compared as sets. The diagram shows every region &mdash; items unique to each list and the items shared by two or three lists &mdash; and each region's members can be copied or exported.</p><p>Matching is exact and case-sensitive, so make sure both lists use the same identifier type (all gene symbols, or all Ensembl IDs).</p>",
-    "faq": [
-      [
-        "Why is my overlap smaller than expected?",
-        "Usually mixed identifier types or case, or Excel having converted gene symbols such as SEPT9 or MARCH1 into dates. Check the lists before comparing."
-      ],
-      [
-        "Can I compare more than three lists?",
-        "Not here &mdash; four-set Venn diagrams are hard to read. Use an UpSet plot for more sets."
-      ]
-    ]
-  }
+ "antibody": {
+  "method": "<p><b>Ratio mode:</b> V<sub>antibody</sub> = V<sub>total</sub> ÷ Dilution Factor. <b>Concentration mode:</b> V<sub>antibody</sub> = (C<sub>working</sub> × V<sub>total</sub>) ÷ C<sub>stock</sub>.</p><p>Always briefly spin down antibody vials before pipetting and mix gently in blocking buffer (e.g., 5% BSA or non-fat milk in TBST/PBST).</p>",
+  "faq": [
+   [
+    "What dilution should I start with?",
+    "Use the range on the datasheet, then titrate. Western blots are often 1:1000, immunofluorescence 1:200&ndash;1:500."
+   ]
+  ]
+ },
+ "buffers": {
+  "method": "<p>All reagent quantities scale linearly from standard 1-liter reference formulations. Always verify final pH at working temperature after all solutes have completely dissolved.</p>",
+  "faq": [
+   [
+    "Can I make any buffer at any strength?",
+    "No &mdash; the tool blocks strengths where components would not dissolve or would precipitate (for example TBE above 10X)."
+   ]
+  ]
+ },
+ "cells": {
+  "method": "<p><b>Hemocytometer</b>: cells/mL = (cells counted ÷ large squares) × dilution factor × 10⁴ (one large square holds 0.1 µL). Viability = live ÷ (live + dead).</p><p><b>Seeding</b>: total cells = cells per well × wells × (1 + extra %); suspension = total cells ÷ cells per mL; medium = total volume − suspension.</p>",
+  "faq": [
+   [
+    "How many cells should I count?",
+    "Aim for 20&ndash;200 cells per large square across at least four squares; outside that range the count is unreliable."
+   ]
+  ]
+ },
+ "centrifuge": {
+  "method": "<p><b>RCF (× g) = 1.118 × 10⁻⁵ × r (cm) × rpm²</b>, and rpm = √(RCF ÷ (1.118 × 10⁻⁵ × r)).</p><p>Protocols that give × g transfer between centrifuges; rpm only means the same thing on the same rotor.</p>",
+  "faq": [
+   [
+    "Where do I find my rotor radius?",
+    "On the rotor itself or in its manual &mdash; measured from the centre of rotation to the bottom of the tube. Microcentrifuge rotors are usually 7&ndash;9 cm."
+   ]
+  ]
+ },
+ "copy-number": {
+  "method": "<p><b>Copies = [Mass (g) × 6.022 × 10<sup>23</sup>] ÷ [Length (bp) × Avg. MW per base]</b></p><p>Standard average molecular weights: dsDNA = 660 g/mol/bp, ssDNA = 330 g/mol/nt, ssRNA = 340 g/mol/nt.</p>",
+  "faq": [
+   [
+    "Why does copy number matter?",
+    "Standard curves for qPCR and ddPCR, and molar ratios in assembly reactions, are set by the number of molecules rather than the mass."
+   ]
+  ]
+ },
+ "dilution": {
+  "method": "<p><b>C1 × V1 = C2 × V2</b></p><p>Concentration units are converted for you within the same kind (molar, mass per volume, X, %, U per volume). The diluent volume is V2 − V1.</p>",
+  "faq": [
+   [
+    "Can I mix units?",
+    "Within one family, yes &mdash; mg/mL and ng/&micro;L are converted for you. You cannot mix molar with mass-per-volume units without a molecular weight."
+   ]
+  ]
+ },
+ "ligation": {
+  "method": "<p><b>Insert mass (ng) = Vector mass (ng) × (Insert bp ÷ Vector bp) × Molar Ratio</b></p><p>Standard cohesive-end (sticky) ligations typically use a <b>3:1</b> insert-to-vector molar ratio, while blunt-end ligations often require <b>5:1 to 7:1</b>.</p>",
+  "faq": [
+   [
+    "What vector-to-insert ratio should I use?",
+    "1:3 molar (vector:insert) suits most sticky-end ligations; try 1:5 or 1:7 for small inserts and 1:1 for blunt ends."
+   ]
+  ]
+ },
+ "molarity": {
+  "method": "<p><b>mass (g) = concentration (mol/L) × volume (L) × molecular weight (g/mol)</b></p><p>Use the formula weight on the label, including any water of hydration (e.g. CaCl₂·2H₂O = 147.01 g/mol, not 110.98).</p>",
+  "faq": [
+   [
+    "Should I use the hydrated or anhydrous formula weight?",
+    "Use the formula weight printed on the bottle you are weighing from, including any water of hydration (CaCl&sub2;&middot;2H&sub2;O is 147.01 g/mol, not 110.98)."
+   ]
+  ]
+ },
+ "nucleic-acid": {
+  "method": "<p><b>A260</b>: concentration (ng/µL) = A260 × factor × dilution, with factor 50 (dsDNA), 33 (ssDNA) or 40 (RNA).</p><p><b>Molecular weight</b> (average, as in common biochemistry calculators): dsDNA = bp × 617.96 + 36.04; ssDNA = nt × 308.97 + 18.02; ssRNA = nt × 320.5 + 159.0 g/mol. Moles = mass ÷ MW; copies = moles × 6.022 × 10²³.</p>",
+  "faq": [
+   [
+    "My A260 is below 0.1. Is it reliable?",
+    "Not very &mdash; that is close to the noise floor of most spectrophotometers. Use a fluorometric assay such as Qubit for low-concentration samples."
+   ]
+  ]
+ },
+ "oligo": {
+  "method": "<p><b>Tm</b>: nearest-neighbor model with the SantaLucia (1998) unified parameters and the SantaLucia salt correction ΔS + 0.368·(N−1)·ln[Na⁺]; Tm = ΔH / (ΔS + R·ln(C/4)) − 273.15 for two non-complementary strands at C each. Values are checked against Biopython's <code>Tm_NN</code>. Mg²⁺ and dNTPs in a PCR buffer raise the real Tm; compare primers with each other under the same settings.</p><p><b>Basic Tm</b> (Wallace rule): 2·(A+T) + 4·(G+C), for short oligos only.</p><p><b>Molecular weight</b>: unmodified single-stranded DNA with a 5'-OH: A×313.21 + T×304.2 + C×289.18 + G×329.21 − 61.96 g/mol.</p>",
+  "faq": [
+   [
+    "Why is my Tm different from my supplier's?",
+    "Suppliers use different salt and oligo concentrations and sometimes different parameter sets. Compare primers under one set of settings rather than across tools."
+   ]
+  ]
+ },
+ "pcr-mix": {
+  "method": "<p>Each total = volume per reaction × reactions × (1 + extra %). Water brings every reaction up to the reaction volume minus the template. Pipette the mix into each tube (reaction volume − template), then add template.</p>",
+  "faq": [
+   [
+    "How much extra should I add?",
+    "About 10% for ten reactions or fewer; 5% is enough for large plates. The extra covers what stays in the tip and tube."
+   ]
+  ]
+ },
+ "serial-dilution": {
+  "method": "<p>Transfer = volume ÷ factor; diluent = volume − transfer. Tube <i>n</i> = start ÷ factor<sup>n</sup>.</p><p>Put the diluent in every tube first, then transfer from the stock to tube 1, mix, tube 1 to tube 2, and so on. Each tube holds the stated volume before its transfer to the next tube; the last tube keeps it all.</p>",
+  "faq": [
+   [
+    "How much should I put in each tube?",
+    "Enough that the transfer volume is comfortable to pipette: with a 1:10 series and 1 mL per tube you move 100 &micro;L each step."
+   ]
+  ]
+ },
+ "codon-opt": {
+  "method": "<p>Each amino acid is written back as the single codon used most often by the chosen host (<i>E. coli</i> K-12 or human), so the output is a one-codon-per-residue reverse translation rather than a full optimisation.</p><p>Real gene-synthesis pipelines also balance GC content, avoid repeats, hairpins, cryptic splice sites and unwanted restriction sites, and spread codon usage rather than always picking the top codon. Treat this as a fast first draft and check the sequence before ordering.</p>",
+  "faq": [
+   [
+    "Which codon tables are used?",
+    "The most frequent codon per amino acid in <i>E. coli</i> K-12 and in <i>Homo sapiens</i> (also suitable for HEK293 and CHO expression)."
+   ],
+   [
+    "Does it add a stop codon or cloning sites?",
+    "No. Add your own stop codon, Kozak sequence, tags and restriction or Gibson overhangs around the output."
+   ]
+  ]
+ },
+ "crispr": {
+  "method": "<p>Both strands of your sequence are scanned for 23 bp windows that end in an SpCas9 PAM (5'-NGG-3'). The first 20 bases of each window become the candidate spacer (sgRNA) and the position, strand, PAM and GC content are listed.</p><p>The score is a simple quality heuristic, not a published efficiency model: it starts at 50, rewards GC between 40% and 70%, rewards a G at position 20 (next to the PAM), penalises a T there, and heavily penalises a TTTT stretch, which can terminate U6 transcription.</p><p>It does <b>not</b> check off-targets. Before ordering, run your guides through a genome-wide off-target tool such as CRISPOR, CHOPCHOP or Benchling.</p>",
+  "faq": [
+   [
+    "Which Cas enzyme does this cover?",
+    "SpCas9 with an NGG PAM and a 20 nt spacer. Other enzymes (Cas12a/Cpf1, SaCas9, base editors) use different PAMs and spacer lengths."
+   ],
+   [
+    "Why does my guide score low?",
+    "Usually extreme GC content, a poly-T stretch, or a T immediately before the PAM. Pick another window nearby."
+   ]
+  ]
+ },
+ "de-analysis": {
+  "method": "<p><b>This is a quick look at your data, not a replacement for DESeq2 or edgeR.</b> Use it to explore a matrix in seconds; for the analysis that goes into a paper use DESeq2 or edgeR, which model counts with a negative binomial distribution and share information across genes to estimate dispersion.</p><p>Values are log2(x + 1) transformed unless you mark them as already log2. For each gene: log2 fold change = mean(treated) &minus; mean(control) on the log scale; the p-value comes from Welch's t-test (unequal variances, Welch&ndash;Satterthwaite degrees of freedom); and FDR is the Benjamini&ndash;Hochberg adjustment across all genes. The volcano plot shows log2FC against &minus;log10(FDR).</p><p>There is no library-size normalisation, dispersion shrinkage, batch modelling or fold-change shrinkage. Normalise your matrix (TPM, FPKM or DESeq2-normalised counts) before pasting it in.</p>",
+  "faq": [
+   [
+    "Should I publish these p-values?",
+    "No. Use DESeq2 or edgeR for published results. With three replicates a t-test has low power and no sharing of information between genes."
+   ],
+   [
+    "What format does the matrix need?",
+    "CSV or TSV: first column gene names, remaining columns samples, first row a header. Then list which column numbers are control and which are treated."
+   ]
+  ]
+ },
+ "gibson": {
+  "method": "<p>For a seamless insertion, each primer is built from two parts: a 3' annealing region that binds your insert, and a 5' tail copied from the vector sequence on that side of the insertion point. After PCR the product carries homology arms that overlap the linearised vector, which the Gibson exonuclease, polymerase and ligase mix joins without scars.</p><p>The forward primer tail is the end of the upstream vector sequence; the reverse primer tail is the reverse complement of the start of the downstream vector sequence. Tm is estimated for the annealing region only, with the GC-based formula Tm = 64.9 + 41 &times; (GC &minus; 16.4) / length, which is what matters for the PCR.</p>",
+  "faq": [
+   [
+    "How long should the overlap be?",
+    "15&ndash;25 bp works for most Gibson and In-Fusion reactions. Longer overlaps help with difficult or GC-rich junctions."
+   ],
+   [
+    "Does this work for In-Fusion and NEBuilder?",
+    "Yes. All of these seamless cloning kits join fragments through terminal homology, so the primer design is the same."
+   ]
+  ]
+ },
+ "heatmap": {
+  "method": "<p>Each row (gene) is standardised to a Z-score: Z = (value &minus; row mean) / row standard deviation. That puts every gene on the same scale, so the colours show which samples are high or low <i>for that gene</i> rather than which genes are expressed most.</p><p>A row with no variation is left at zero. The image is drawn in your browser and can be downloaded as a PNG for figures or slides.</p>",
+  "faq": [
+   [
+    "Should I log-transform first?",
+    "For counts, TPM or FPKM, yes &mdash; a log2(x + 1) transform before pasting keeps a few very high values from dominating the row statistics."
+   ],
+   [
+    "Can I use raw values instead of Z-scores?",
+    "Z-scoring per row is the usual choice for expression heatmaps. If you want absolute values, scale your data before pasting it in."
+   ]
+  ]
+ },
+ "msa-viewer": {
+  "method": "<p>Sequences are read from aligned FASTA (they must already be aligned, with gaps as dashes, and the same length). The first sequence is used as the reference: at every column, bases that differ from it are highlighted so mismatches and variants stand out.</p><p>The consensus row shows the most common base in each column. The view wraps into blocks and can be exported as a PNG.</p>",
+  "faq": [
+   [
+    "Does this align my sequences?",
+    "No. Align them first (MAFFT, MUSCLE, Clustal Omega or Benchling) and paste the aligned FASTA here to view and share it."
+   ],
+   [
+    "Can I use it for Sanger traces?",
+    "Yes, for the base calls: align your Sanger reads against the reference, then paste them here to spot mutations."
+   ]
+  ]
+ },
+ "pca": {
+  "method": "<p>Genes with no variation are dropped, each gene is centred on its mean, and the first two principal components are found by power iteration on the sample covariance matrix. Each sample is then plotted as PC1 against PC2, with the percentage of variance each component explains.</p><p>PCA is mainly a quality check: replicates of the same condition should sit together. Samples that separate along PC1 for an unexpected reason often reveal a batch effect.</p>",
+  "faq": [
+   [
+    "Should I apply log2 first?",
+    "Yes for counts, TPM or FPKM &mdash; the tool offers a log2(x + 1) transform. Without it a handful of very highly expressed genes dominate the components."
+   ],
+   [
+    "Why do my replicates not cluster?",
+    "Common causes are a batch or processing-date effect, a swapped sample, or very low library complexity in one sample."
+   ]
+  ]
+ },
+ "plasmid-map": {
+  "method": "<p>Your plasmid is drawn as a circle of the length you give. Each feature is placed by its start and end position in base pairs, drawn as an arc with an arrowhead showing the strand, and labelled. Scale ticks mark positions around the backbone.</p><p>Enter one feature per line: name, start, end, strand (+ or &minus;) and an optional hex colour. The map is drawn in your browser and downloads as a PNG for notebooks, posters and plasmid records.</p>",
+  "faq": [
+   [
+    "Can it read a GenBank or SnapGene file?",
+    "Not yet. Paste the feature positions as lines of text. Tell us on GitHub if GenBank import would help you."
+   ],
+   [
+    "Does a feature that crosses the origin work?",
+    "Give it as two features (for example 4800&ndash;5000 and 1&ndash;200) so both arcs are drawn correctly."
+   ]
+  ]
+ },
+ "protein-mw": {
+  "method": "<p><b>Molecular weight</b> is the sum of the average residue masses plus one water molecule, reported in Da and kDa.</p><p><b>Isoelectric point (pI)</b> is found by bisection: the net charge is computed across a pH range using the Henderson&ndash;Hasselbalch equation with standard pKa values (N-terminus 9.69, C-terminus 2.34, D 3.86, E 4.25, C 8.33, Y 10.07, H 6.00, K 10.53, R 12.48), and the pH where the net charge crosses zero is the pI.</p><p><b>Extinction coefficient</b> at 280 nm follows Pace et al. (1995): &epsilon; = 5500 &times; Trp + 1490 &times; Tyr + 125 &times; cystine (disulfide) M&minus;1 cm&minus;1. A1% and A280 for 1 mg/mL follow from &epsilon; and the molecular weight.</p>",
+  "faq": [
+   [
+    "Why does my measured pI differ?",
+    "Theoretical pI uses free-amino-acid pKa values and ignores folding, post-translational modifications and buffer effects. Treat it as a starting point for IEF or ion-exchange conditions."
+   ],
+   [
+    "Can I use A280 if my protein has no Trp or Tyr?",
+    "No &mdash; the extinction coefficient is near zero. Use a BCA or Bradford assay instead."
+   ]
+  ]
+ },
+ "protein-wb": {
+  "method": "<p><b>Standard curve:</b> least-squares linear regression of absorbance against the BSA standard concentrations, giving slope, intercept and R&sup2;. Sample concentrations come from (A &minus; intercept) / slope, times the dilution factor. An R&sup2; below about 0.99 usually means a pipetting error or a standard outside the assay's linear range.</p><p><b>Western loading:</b> sample volume = target micrograms / concentration; loading dye is added to its final strength (for example 1 volume of 4X dye per 3 volumes of sample) and lysis buffer makes every lane up to the same final volume, so equal amounts of protein are loaded in equal volumes.</p>",
+  "faq": [
+   [
+    "My sample is too concentrated to load. What now?",
+    "Dilute it in lysis buffer first, then enter the dilution factor &mdash; or lower the micrograms per lane. The tool warns when the volume needed does not fit the well."
+   ],
+   [
+    "BCA or Bradford?",
+    "BCA tolerates detergents such as those in RIPA; Bradford does not, but tolerates reducing agents. Use the matching standard curve either way."
+   ]
+  ]
+ },
+ "qpcr": {
+  "method": "<p><b>Relative expression (Livak):</b> &Delta;Ct = Ct(target) &minus; Ct(reference gene) for each sample; &Delta;&Delta;Ct = &Delta;Ct(sample) &minus; &Delta;Ct(control sample); fold change = 2<sup>&minus;&Delta;&Delta;Ct</sup>. The error bars combine replicate standard deviations as &radic;(SD&sup2;<sub>target</sub> + SD&sup2;<sub>reference</sub>), carried through to the fold-change range.</p><p>This assumes both assays amplify at close to 100% efficiency. <b>Primer efficiency:</b> from the slope of Ct against log10(template dilution), E = 10<sup>&minus;1/slope</sup> &minus; 1. A slope near &minus;3.32 means about 100% efficiency; 90&ndash;110% is generally acceptable.</p>",
+  "faq": [
+   [
+    "What if my efficiencies are not close to 100%?",
+    "Use the Pfaffl method instead, which corrects for each assay's efficiency, or redesign the primers."
+   ],
+   [
+    "How many reference genes should I use?",
+    "One is common, but two or three stable genes averaged together is more reliable, especially across treatments or tissues."
+   ]
+  ]
+ },
+ "restriction": {
+  "method": "<p>Your sequence is searched for the recognition sites of common restriction enzymes, counting both strands for non-palindromic sites. For a circular plasmid the sequence wraps around the origin; for linear DNA it does not.</p><p>Fragment sizes are the distances between consecutive cut positions &mdash; for circular DNA including the fragment that spans the origin &mdash; so you can predict the band pattern of a diagnostic digest on a gel. Enzymes are also listed as single cutters (useful for linearising) and non-cutters (safe to use elsewhere in your construct).</p>",
+  "faq": [
+   [
+    "Is star activity or methylation blocking included?",
+    "No. Dam/Dcm or CpG methylation can block some enzymes, and buffer conditions matter. Check your supplier's tables before ordering a digest."
+   ],
+   [
+    "Which enzymes are covered?",
+    "The common cloning enzymes. If one you rely on is missing, open an issue on GitHub and it can be added."
+   ]
+  ]
+ },
+ "seq-tools": {
+  "method": "<p><b>Reverse complement</b> is the complement of your sequence read 3' to 5'. <b>GC content</b> is (G + C) / length as a percentage. <b>Six-frame translation</b> reads the sequence in three reading frames on each strand with the standard genetic code, showing stop codons as asterisks, so you can spot open reading frames.</p><p>Spaces, numbers and FASTA headers in the pasted sequence are ignored.</p>",
+  "faq": [
+   [
+    "Which genetic code is used?",
+    "The standard code. Mitochondrial and other alternative codes differ for a few codons."
+   ],
+   [
+    "How do I find the real ORF?",
+    "Look for the longest stretch without a stop codon that starts with ATG. For annotation use NCBI ORFfinder."
+   ]
+  ]
+ },
+ "venn": {
+  "method": "<p>Each list is read as one identifier per line, trimmed and de-duplicated, then compared as sets. The diagram shows every region &mdash; items unique to each list and the items shared by two or three lists &mdash; and each region's members can be copied or exported.</p><p>Matching is exact and case-sensitive, so make sure both lists use the same identifier type (all gene symbols, or all Ensembl IDs).</p>",
+  "faq": [
+   [
+    "Why is my overlap smaller than expected?",
+    "Usually mixed identifier types or case, or Excel having converted gene symbols such as SEPT9 or MARCH1 into dates. Check the lists before comparing."
+   ],
+   [
+    "Can I compare more than three lists?",
+    "Not here &mdash; four-set Venn diagrams are hard to read. Use an UpSet plot for more sets."
+   ]
+  ]
+ },
+ "stdcurve": {
+  "method": "<p>Standards are fitted either as a <b>straight line</b> by ordinary least squares, or as a <b>four-parameter logistic</b> (4PL) curve, y = bottom + (top − bottom) / (1 + (mid/x)<sup>hill</sup>), fitted by Nelder–Mead on the sum of squares. Unknowns are read back off the fitted curve.</p><p>Replicates on a line are fitted as separate points, not as their mean, so a noisy standard is weighted the way it should be. Blank subtraction uses the mean of the zero standard.</p><p>A colorimetric protein assay (BCA, Bradford) is close to linear over a limited range and bends at the top; an ELISA is sigmoid over its whole range and wants the 4PL.</p>",
+  "faq": [
+   [
+    "Linear or 4PL?",
+    "Use a straight line when the standards really are straight over the range your samples fall in — BCA and Bradford usually are, up to about 1000 and 1500 µg/mL. Use 4PL for ELISA and for any assay with a plateau at both ends. A 4PL needs at least four standards, and is far better with six or more."
+   ],
+   [
+    "What does r² tell me?",
+    "Only how well the chosen model describes these standards. An r² of 0.999 on a curved assay fitted with a straight line still gives wrong concentrations at the ends. Look at where the points sit around the line, not just the number."
+   ],
+   [
+    "My sample reads above the top standard.",
+    "Then its concentration is extrapolated, and extrapolation past a standard curve is guesswork. Dilute the sample and read it again."
+   ],
+   [
+    "Does it handle dilution?",
+    "Yes — set the dilution factor and the reported concentration is multiplied back up to the neat sample."
+   ]
+  ]
+ },
+ "barplot": {
+  "method": "<p>For each column: n, mean, sample standard deviation (n − 1), SEM = SD/√n, and a 95% confidence interval from the t distribution. Error bars show whichever of those you choose.</p><p>Two groups are compared with <b>Welch's t test</b>, which does not assume equal variances, or with the <b>Mann-Whitney U test</b> if you prefer a rank-based test. Three or more groups get a <b>one-way ANOVA</b> plus every pairwise test, with p values corrected by the <b>Holm</b> method. Asterisks follow the usual thresholds: * p &lt; 0.05, ** p &lt; 0.01, *** p &lt; 0.001, **** p &lt; 0.0001.</p>",
+  "faq": [
+   [
+    "SD or SEM on the bars?",
+    "SD describes how much the measurements scatter; SEM describes how precisely you know the mean, and shrinks as you add replicates. SEM bars look tidier, which is exactly why they are misread. Say in the legend which one you used, whatever you choose."
+   ],
+   [
+    "Why are the individual points shown?",
+    "Because a bar with an error bar hides the data. Six points behind one bar might be six tight replicates or two clusters of three, and those mean different things. Most journals now ask for the points."
+   ],
+   [
+    "Why is the corrected p value different?",
+    "With three groups you run three tests, so some chance of a false positive. The Holm correction raises each p value to keep the overall error rate at 5%. Report the corrected ones."
+   ],
+   [
+    "Can I use this for repeated measures?",
+    "Tick the paired option if the same subject or dish appears in each group in the same row order. If the design is more complicated than that — several factors, or repeated measures over time — use a statistics package."
+   ]
+  ]
+ },
+ "doseresponse": {
+  "method": "<p>Each curve is fitted with the <b>four-parameter logistic</b> used by GraphPad and R's drc: y = bottom + (top − bottom) / (1 + (IC50/x)<sup>hill</sup>), by Nelder–Mead least squares on a log dose axis. The confidence interval on the IC50 comes from the asymptotic standard error of log<sub>10</sub>(IC50), from a numerical Jacobian of the fit.</p><p>IC50 and EC50 here are the <i>relative</i> ones: the dose half way between the fitted plateaus, which is the parameter the model estimates. A dose of zero is kept out of the fit, since a log axis has no place for it.</p>",
+  "faq": [
+   [
+    "IC50 or EC50?",
+    "The same number with a different name: IC50 when the response falls with dose (inhibition, killing), EC50 when it rises (activation, binding). The table follows the direction of your data."
+   ],
+   [
+    "Should I hold the plateaus?",
+    "Hold them when you know what they are — 100% for an untreated control and 0% for a full-kill control — and your highest doses have not actually reached them. Holding a plateau at a value your data contradicts will bend the curve and move the IC50."
+   ],
+   [
+    "My confidence interval is enormous.",
+    "The curve has no real plateau at one end, so the midpoint is poorly determined. Add doses above or below the range rather than reporting the number."
+   ],
+   [
+    "Hill slope far from 1?",
+    "A slope much steeper than 1 can mean cooperativity, or just too few doses through the transition. A shallow slope often means a mixed population or a solubility limit. Either way it is a signal to look at the curve, not only the IC50."
+   ]
+  ]
+ },
+ "power": {
+  "method": "<p>For two means, power is computed from the <b>noncentral t distribution</b>: with n per group, noncentrality δ = d·√(n/2) where d is Cohen's d, and power = P(|T<sub>df,δ</sub>| &gt; t<sub>crit</sub>). This is what G*Power does; the normal approximation found in textbooks understates power by several percentage points when n is small. Sample size is found by stepping n up until the target power is reached.</p><p>For two proportions, power uses the normal approximation to the binomial, with the variance pooled under the null hypothesis.</p>",
+  "faq": [
+   [
+    "Where do I get the standard deviation?",
+    "From a pilot experiment with the same readout, or from a published paper that measured the same thing the same way. A sample size calculated from a guessed SD is a guessed sample size — say in the protocol where yours came from."
+   ],
+   [
+    "What effect size should I look for?",
+    "The smallest difference that would change what you or anyone else does next, not the difference you hope to see. Powering for a large effect is how studies end up unable to detect a real, smaller one."
+   ],
+   [
+    "Is 80% power enough?",
+    "It is the convention, and it means a one-in-five chance of missing a real effect of the size you specified. For an experiment that is expensive to repeat, or where a negative result will be published, 90% is a better target."
+   ],
+   [
+    "Does this cover ANOVA or regression?",
+    "No. This tool covers two groups. For factorial designs, repeated measures, survival endpoints or regression, use G*Power or a statistician — and do it before the experiment, not after."
+   ]
+  ]
+ },
+ "doubling": {
+  "method": "<p><b>Doubling time = t × ln2 / ln(N<sub>t</sub>/N<sub>0</sub>)</b>, the time for an exponentially growing culture to double. Population doublings over the interval are log<sub>2</sub>(N<sub>t</sub>/N<sub>0</sub>); added over passages these give the population doubling level (PDL) of the line.</p><p>To plan a passage, the same relation is run backwards: seed N<sub>target</sub> / 2<sup>(days/doubling time)</sup>.</p>",
+  "faq": [
+   [
+    "Why is my doubling time longer than the published one?",
+    "Published figures come from cultures in mid-log phase with fresh medium. If the flask approached confluence, ran out of medium, or spent hours recovering from trypsin, the apparent doubling time is longer. Count between about 20% and 70% confluent."
+   ],
+   [
+    "What is PDL for?",
+    "It tracks how old a line is in doublings rather than passages, which is the number that matters for primary cells and for replicative senescence. Keep a running total on the flask label and in your records."
+   ],
+   [
+    "My cells are not dividing as predicted.",
+    "A newly seeded flask spends several hours attaching before it starts dividing, so short planning windows overshoot. Seed a little high when you need a firm number on a fixed day."
+   ]
+  ]
+ },
+ "dimer": {
+  "method": "<p>Each pair of primers is slid against each other in every register. Runs of contiguous matched base pairs are scored with the <b>SantaLucia (1998) nearest-neighbour</b> free energies at 37 °C plus helix initiation terms, and the register with the lowest total ΔG is reported. A hairpin needs a stem of at least 3 bp and a loop of at least 3 nt, scored as the stem energy plus a loop penalty.</p><p>Mismatches and bulges inside a duplex are not parameterised: a mismatch simply breaks a run. The numbers are therefore for comparing candidates, not for quoting as thermodynamic values.</p>",
+  "faq": [
+   [
+    "What ΔG should worry me?",
+    "Above about −5 kcal/mol, nothing. Between −5 and −9, worth a look. Below −9 the structure is stable at annealing temperature. But position matters more than the number: a dimer that pairs the 3' ends can be extended into primer-dimer product, while the same energy in the middle of a primer usually does nothing."
+   ],
+   [
+    "I have a band under 100 bp and no product.",
+    "That is primer dimer. Check the cross-dimer here first: if the 3' ends pair, move one primer a few bases along the template, or trim or change its last two or three bases."
+   ],
+   [
+    "Does a hairpin matter?",
+    "Only if it is stable at the annealing temperature and sits at the 3' end, where it stops the primer priming. A hairpin with ΔG near zero melts long before the reaction gets going."
+   ],
+   [
+    "Is this the same as IDT OligoAnalyzer?",
+    "It uses the same nearest-neighbour parameters, so it will flag the same structures, but it scores mismatched duplexes more loosely. Use it to compare designs; use a full thermodynamic tool if you need the exact number."
+   ]
+  ]
+ }
 }
