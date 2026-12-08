@@ -25,6 +25,13 @@ The statistics behind them — Welch's and Student's t tests, the Mann-Whitney U
 
 Missing a tool you need every week? [Suggest one](https://github.com/HIUWAHWONG/LabKeeper/issues/new?template=tool_request.md).
 
+## The visit counter
+
+The number on the home page comes from `functions/api/hits.js`, a Cloudflare Pages Function that
+keeps a single integer in a KV namespace bound as `HITS`. It stores nothing else: no cookie, no
+address, no record of which tools were opened. Without the binding the endpoint answers 204 and
+the counter does not appear, so a fork or a local copy needs no setup.
+
 ## Your data stays yours
 
 Calculators keep nothing. The **lab management** tools do keep records, and they keep them in two places you control:

@@ -143,6 +143,34 @@
     return wrap;
   }
 
+  /**
+   * The visit counter. The number comes from this site's own endpoint, which stores an integer and
+   * nothing else; a visit is counted once a day per browser. If the endpoint is not there — running
+   * from a file, or before the counter is set up — nothing is shown.
+   */
+  function visitCount() {
+    const el = h("div", { class: "hit-count", hidden: "" });
+    const show = (n) => {
+      if (!(n >= 0)) return;
+      el.textContent = n.toLocaleString() + (n === 1 ? " visit" : " visits");
+      el.removeAttribute("hidden");
+    };
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem("lk-visits") || "null"); } catch (e) { /* private mode */ }
+    if (cached && cached.n) show(cached.n);                       // last known figure, straight away
+    const today = new Date().toISOString().slice(0, 10);
+    const counted = cached && cached.day === today;
+    fetch("/api/hits", { method: counted ? "GET" : "POST", headers: { accept: "application/json" } })
+      .then((r) => (r.ok && r.status !== 204 ? r.json() : null))
+      .then((d) => {
+        if (!d || typeof d.visits !== "number") return;
+        show(d.visits);
+        try { localStorage.setItem("lk-visits", JSON.stringify({ n: d.visits, day: today })); } catch (e) { /* ignore */ }
+      })
+      .catch(() => { /* offline, or no counter set up */ });
+    return el;
+  }
+
   function tile(t, cls) {
     const art = (LK.icons || {})[t.id];
     const el = h("span", { class: "tile " + catInfo(t.category).cls + (cls ? " " + cls : ""), "aria-hidden": "true" });
@@ -254,6 +282,7 @@
     return h("div", { class: "page home" },
       h("header", { class: "hero" },
         heroArt(),
+        visitCount(),
         h("h1", null, "Lab calculations, done right."),
         h("p", { class: "lead" }, tools.length + " free tools. Everything stays in your browser."),
         !favorites.length ? h("p", { class: "hint-line" }, "Tap ", h("span", { class: "inline-star", html: ICON.star }), " to pin a tool here.") : null),

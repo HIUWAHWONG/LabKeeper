@@ -129,6 +129,10 @@ code, .seq, kbd { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospa
 @media print { .hero-art { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .hero-art { animation: heroFade .6s ease both; } }
 @keyframes heroFade { from { opacity: 0; } }
+.hit-count { position: absolute; top: 8px; right: 2px; z-index: 1; font-size: 12px; color: var(--muted);
+  font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.hit-count[hidden] { display: none; }
+@media (max-width: 560px) { .hit-count { top: 2px; font-size: 11px; } }
 .hero h1 { font-size: 36px; line-height: 1.1; letter-spacing: -.028em; margin: 0 0 10px; font-weight: 700; }
 .lead { color: var(--muted); margin: 0; font-size: 16px; max-width: 720px; }
 .hint-line { color: var(--muted); font-size: 14px; margin: 10px 0 0; }

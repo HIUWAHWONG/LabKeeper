@@ -14,7 +14,9 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return; // ads, analytics: straight to network
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;  // ads: straight to network
+  if (url.pathname.startsWith("/api/")) return;                             // a counter must not be cached
   if (req.mode === "navigate") {
     // Pages: network first so updates arrive, cached copy when offline.
     event.respondWith(fetch(req).then((res) => {

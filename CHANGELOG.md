@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0 (2026-12-08)
+
+* **A visit counter on the home page**, top right, in small grey type. It is one integer on this site's own Cloudflare endpoint — no cookie, no identifier, no record of which tools anyone opened — and a visit counts once a day per browser. Until the KV namespace is bound the endpoint answers 204 and the number simply does not appear. The privacy page now describes it.
+
 ## 1.5.0 (2026-12-08)
 
 * **Fixed: the dilution tool could not calculate anything.** The libraries were loaded in alphabetical order, which put `solutions.js` ahead of `units.js` — the one it reads as it loads. It captured nothing, and every dilution ended in "Cannot read properties of undefined" instead of an answer. Load order is now part of the build, and a test loads the libraries exactly as a page does and runs a dilution through them, so this cannot come back quietly. Introduced in 1.1.0.
