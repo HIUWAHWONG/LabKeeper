@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (2026-12-08)
+
+* **Fixed: the dilution tool could not calculate anything.** The libraries were loaded in alphabetical order, which put `solutions.js` ahead of `units.js` — the one it reads as it loads. It captured nothing, and every dilution ended in "Cannot read properties of undefined" instead of an answer. Load order is now part of the build, and a test loads the libraries exactly as a page does and runs a dilution through them, so this cannot come back quietly. Introduced in 1.1.0.
+* **Timer chips are an even grid, in colour.** Every chip is the same width and the two rows line up. Each step carries one of the iOS system colours — a quiet tint at rest, the full colour when chosen — and the time chips take the colour of the chosen step, so "Incubate" and "30 min" read as one thing. The resting text uses a darker step of each colour so even the pale ones stay legible, in both light and dark.
+* **A backdrop for the home page**, made from the tools' own icons with their tiles stripped off, scattered and faded behind the heading.
+
 ## 1.4.2 (2026-12-08)
 
 * **Bench timers: pick a step, pick a time.** The shortcuts used to be fixed pairs — "Wash 5:00", "Incubate 30:00" — so a ten-minute wash meant typing it out. They are now two rows that combine: eight steps and eight times, 64 combinations in two taps. The Start button spells out what it will start ("Start Wash 10:00"), and the choice stays selected afterwards, so a second wash is one more tap. Every option stays visible on a phone instead of scrolling off the edge.

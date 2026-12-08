@@ -4,7 +4,8 @@
   const { h } = LK.ui;
 
   // Two rows that combine, rather than fixed pairs: any step with any time is two taps.
-  const STEPS = ["Spin", "Incubate", "Wash", "Block", "Digest", "Ligation", "Heat kill", "Stain"];
+  const STEPS = [["Spin", "blue"], ["Incubate", "orange"], ["Wash", "teal"], ["Block", "purple"],
+    ["Digest", "green"], ["Ligation", "indigo"], ["Heat kill", "red"], ["Stain", "pink"]];
   const TIMES = [1, 3, 5, 10, 15, 30, 60, 120];
   const timeLabel = (m) => (m < 60 ? m + " min" : (m / 60) + " h");
   const fmt = (s) => {
@@ -110,13 +111,19 @@
 
       // ---- pick a step, pick a time ----
       const startBtn = h("button", { type: "button", class: "btn btn-primary" }, "Start");
-      const stepChips = STEPS.map((name) => {
-        const b = h("button", { type: "button", class: "chip" }, name);
+      const COLOURS = ["blue", "orange", "teal", "purple", "green", "indigo", "red", "pink", "gray"];
+      const paint = (el, colour) => {
+        for (const c of COLOURS) el.classList.toggle("t-" + c, c === colour);
+      };
+      const stepChips = STEPS.map(([name, colour]) => {
+        const b = h("button", { type: "button", class: "chip tint", title: name }, name);
+        paint(b, colour);
         b.addEventListener("click", () => { nameIn.value = nameIn.value.trim() === name ? "" : name; sync(); });
         return b;
       });
       const timeChips = TIMES.map((m) => {
-        const b = h("button", { type: "button", class: "chip num" }, timeLabel(m));
+        const b = h("button", { type: "button", class: "chip num tint" }, timeLabel(m));
+        paint(b, "gray");
         b.addEventListener("click", () => { minIn.value = String(m); sync(); });
         return b;
       });
@@ -124,8 +131,10 @@
       /** Keep the chips and the Start button showing what is actually in the two fields. */
       function sync() {
         const name = nameIn.value.trim(), mins = parseFloat(minIn.value) || 0;
-        stepChips.forEach((b, i) => b.classList.toggle("is-on", STEPS[i].toLowerCase() === name.toLowerCase()));
-        timeChips.forEach((b, i) => b.classList.toggle("is-on", TIMES[i] === mins));
+        const step = STEPS.find((p) => p[0].toLowerCase() === name.toLowerCase());
+        stepChips.forEach((b, i) => b.classList.toggle("is-on", STEPS[i] === step));
+        // The times take the colour of the chosen step, so "Incubate" and "30 min" read as one thing.
+        timeChips.forEach((b, i) => { paint(b, step ? step[1] : "gray"); b.classList.toggle("is-on", TIMES[i] === mins); });
         startBtn.textContent = mins > 0 ? "Start " + (name ? name + " " : "") + fmt(mins * 60) : "Start";
         startBtn.disabled = !(mins > 0);
       }
@@ -142,8 +151,8 @@
       root.appendChild(h("div", { class: "card" },
         h("div", { class: "timer-new" }, nameIn,
           h("div", { class: "input-group has-unit" }, minIn, h("span", { class: "unit-tag" }, "min")), startBtn),
-        h("div", { class: "chips small chip-row" }, stepChips),
-        h("div", { class: "chips small chip-row" }, timeChips),
+        h("div", { class: "chip-row", role: "group", "aria-label": "Step" }, stepChips),
+        h("div", { class: "chip-row", role: "group", "aria-label": "How long" }, timeChips),
         list));
       root.appendChild(h("details", { class: "card method" }, h("summary", null, "About these timers"),
         h("div", { class: "method-body", html:

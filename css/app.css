@@ -20,6 +20,19 @@
   --radius: 14px;
   --sol: #0a66ff; --clone: #7a3ff2; --seq: #c2378f; --mol: #5b4bdb; --cell: #1f9d63; --data: #0e8fa8;
   --lab: #e05a2b; --eq: #e07a10; --other: #5b6170;
+  /* iOS system colours. Each chip has four: the resting tint, the text on it, the fill when it is
+     chosen, and the text on that fill. The vivid hues are too light for 13 px text on white, so the
+     resting ink is a darker step; on a filled chip the text is black or white, whichever the hue
+     needs. Everything here clears 4.5:1. */
+  --soft-blue: rgba(0, 122, 255, .12);   --ink-blue: #0062cc;   --fill-blue: #007aff;   --on-blue: #fff;
+  --soft-orange: rgba(255, 149, 0, .16); --ink-orange: #a85a00; --fill-orange: #ff9500; --on-orange: #1d1d1f;
+  --soft-teal: rgba(48, 176, 199, .16);  --ink-teal: #0e7490;   --fill-teal: #30b0c7;   --on-teal: #1d1d1f;
+  --soft-purple: rgba(175, 82, 222, .13); --ink-purple: #8a35b5; --fill-purple: #9b3fd0; --on-purple: #fff;
+  --soft-green: rgba(52, 199, 89, .16);  --ink-green: #1d8a3f;  --fill-green: #34c759;  --on-green: #1d1d1f;
+  --soft-indigo: rgba(88, 86, 214, .13); --ink-indigo: #4341c0; --fill-indigo: #5856d6; --on-indigo: #fff;
+  --soft-red: rgba(255, 59, 48, .12);    --ink-red: #d1281e;    --fill-red: #dc3024;    --on-red: #fff;
+  --soft-pink: rgba(255, 45, 85, .12);   --ink-pink: #c71641;   --fill-pink: #e81c46;   --on-pink: #fff;
+  --soft-gray: rgba(120, 120, 128, .12); --ink-gray: #5a5a5f;   --fill-gray: #6e6e73;   --on-gray: #fff;
   color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 15px;
@@ -31,6 +44,17 @@
     --bg: #111214; --panel: #1b1c1f; --side: #16171a; --text: #f2f2f4; --muted: #9a9aa2; --line: #2b2c31; --hover: #24252a;
     --field: #232428; --field-line: #3a3b41; --accent: #4c8dff; --accent-soft: #1d2a44; --ok: #43c27c; --warn: #f0a640; --err: #ff6b6b;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3); --shadow-lift: 0 4px 18px rgba(0, 0, 0, .45); color-scheme: dark;
+    /* iOS dark variants: the bright hues carry both the text and the fill, and a filled chip
+       takes near-black text. */
+    --soft-blue: rgba(10, 132, 255, .22);   --ink-blue: #0a84ff;   --fill-blue: #0a84ff;   --on-blue: #121316;
+    --soft-orange: rgba(255, 159, 10, .22); --ink-orange: #ff9f0a; --fill-orange: #ff9f0a; --on-orange: #121316;
+    --soft-teal: rgba(64, 200, 224, .22);   --ink-teal: #40c8e0;   --fill-teal: #40c8e0;   --on-teal: #121316;
+    --soft-purple: rgba(191, 90, 242, .22); --ink-purple: #bf5af2; --fill-purple: #bf5af2; --on-purple: #121316;
+    --soft-green: rgba(48, 209, 88, .22);   --ink-green: #30d158;  --fill-green: #30d158;  --on-green: #121316;
+    --soft-indigo: rgba(125, 122, 255, .22); --ink-indigo: #7d7aff; --fill-indigo: #7d7aff; --on-indigo: #121316;
+    --soft-red: rgba(255, 69, 58, .22);     --ink-red: #ff6961;    --fill-red: #ff453a;    --on-red: #121316;
+    --soft-pink: rgba(255, 55, 95, .22);    --ink-pink: #ff6482;   --fill-pink: #ff375f;   --on-pink: #121316;
+    --soft-gray: rgba(152, 152, 157, .18);  --ink-gray: #a9a9b2;   --fill-gray: #a9a9b2;   --on-gray: #121316;
   }
 }
 * { box-sizing: border-box; }
@@ -93,7 +117,18 @@ code, .seq, kbd { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospa
 .cat-lab { background: var(--lab); } .cat-eq { background: var(--eq); } .cat-other { background: var(--other); }
 
 /* ---------- home ---------- */
-.hero { padding: 6px 0 18px; }
+.hero { padding: 6px 0 18px; position: relative; isolation: isolate; }
+/* The icons sit behind the words, fading out towards them. Decoration only: no pointer, no reader. */
+.hero-art { position: absolute; inset: -30px -10px -36px -10px; z-index: -1; overflow: hidden;
+  pointer-events: none; opacity: .5;
+  -webkit-mask-image: radial-gradient(135% 115% at 100% 0%, #000 18%, rgba(0, 0, 0, .55) 46%, transparent 76%);
+  mask-image: radial-gradient(135% 115% at 100% 0%, #000 18%, rgba(0, 0, 0, .55) 46%, transparent 76%); }
+.hero-art span { position: absolute; display: block; opacity: .42; }
+@media (prefers-color-scheme: dark) { .hero-art { opacity: .62; } }
+@media (max-width: 760px) { .hero-art span:nth-child(n+8) { display: none; } .hero-art { opacity: .4; } }
+@media print { .hero-art { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .hero-art { animation: heroFade .6s ease both; } }
+@keyframes heroFade { from { opacity: 0; } }
 .hero h1 { font-size: 36px; line-height: 1.1; letter-spacing: -.028em; margin: 0 0 10px; font-weight: 700; }
 .lead { color: var(--muted); margin: 0; font-size: 16px; max-width: 720px; }
 .hint-line { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
@@ -255,7 +290,7 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 @media (max-width: 480px) { .row-2, .row-3 { grid-template-columns: 1fr; } .component-row { grid-template-columns: 1fr 110px 32px; } .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .chip { flex: none; }
   /* The timer's step and time rows are the controls, not a filter: every option stays in sight. */
-  .chip-row { flex-wrap: wrap; overflow-x: visible; } }
+  .chip-row { overflow-x: visible; } }
 
 /* ---------- print: just the tool and its results ---------- */
 @media print {
@@ -388,11 +423,30 @@ tbody tr:last-child td { border-bottom: 0; }
 .timer-new > input[type=text]:first-child { flex: 1; min-width: 150px; }
 .timer-new .input-group { flex: none; }
 .timer-new .input-group input { width: 72px; flex: none; }
-.chip-row { margin-bottom: 8px; }
+/* Even rows: every chip the same width, so the two rows read as one grid. */
+.chip-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
 .chip-row + .chip-row { margin-top: 6px; }   /* steps and times read as two groups, not one block */
 .chip-row:last-of-type { margin-bottom: 2px; }
-.chip.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chip-row .chip { width: 100%; padding: 8px 4px; border-radius: 10px; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip.num { font-variant-numeric: tabular-nums; }
+/* At rest a chip wears its colour as a quiet tint; chosen, it wears the colour itself. */
+.chip.tint { background: var(--soft); border-color: transparent; color: var(--ink); font-weight: 600;
+  transition: background-color .12s ease, color .12s ease; }
+.chip.tint:hover { border-color: var(--ink); }
+.chip.tint.is-on { background: var(--fill); border-color: var(--fill); color: var(--on); }
+.t-blue { --soft: var(--soft-blue); --ink: var(--ink-blue); --fill: var(--fill-blue); --on: var(--on-blue); }
+.t-orange { --soft: var(--soft-orange); --ink: var(--ink-orange); --fill: var(--fill-orange); --on: var(--on-orange); }
+.t-teal { --soft: var(--soft-teal); --ink: var(--ink-teal); --fill: var(--fill-teal); --on: var(--on-teal); }
+.t-purple { --soft: var(--soft-purple); --ink: var(--ink-purple); --fill: var(--fill-purple); --on: var(--on-purple); }
+.t-green { --soft: var(--soft-green); --ink: var(--ink-green); --fill: var(--fill-green); --on: var(--on-green); }
+.t-indigo { --soft: var(--soft-indigo); --ink: var(--ink-indigo); --fill: var(--fill-indigo); --on: var(--on-indigo); }
+.t-red { --soft: var(--soft-red); --ink: var(--ink-red); --fill: var(--fill-red); --on: var(--on-red); }
+.t-pink { --soft: var(--soft-pink); --ink: var(--ink-pink); --fill: var(--fill-pink); --on: var(--on-pink); }
+.t-gray { --soft: var(--soft-gray); --ink: var(--ink-gray); --fill: var(--fill-gray); --on: var(--on-gray); }
+.chip.is-on:not(.tint) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+@media (max-width: 760px) { .chip-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .chip-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .timer-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .timer { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
 .timer-bar { position: absolute; inset: 0 auto 0 0; background: var(--accent-soft); transition: width .25s linear; }

@@ -118,6 +118,31 @@
   }
   // Each tool has a line icon (js/icons.js); the two-letter symbol is the fallback.
   const ICON_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+  // The home page's backdrop: the tools' own icons, stripped of their tiles, scattered and faded.
+  // Positions come from a golden-ratio walk rather than random numbers, so the arrangement is the
+  // same on every visit and spreads evenly however wide the page is.
+  const ART = [["molarity", "sol"], ["oligo", "clone"], ["plate", "lab"], ["centrifuge", "eq"],
+    ["doseresponse", "data"], ["dilution", "sol"], ["heatmap", "data"], ["plasmid-map", "clone"],
+    ["protein-mw", "mol"], ["barplot", "data"], ["boxes", "lab"], ["qpcr", "mol"],
+    ["restriction", "clone"], ["cells", "cell"], ["labels", "lab"], ["stdcurve", "data"],
+    ["buffers", "sol"], ["gibson", "clone"], ["timers", "lab"], ["pca", "data"]];
+  function heroArt() {
+    const wrap = h("div", { class: "hero-art", "aria-hidden": "true" });
+    ART.forEach(([id, colour], i) => {
+      const art = (LK.icons || {})[id];
+      if (!art) return;
+      const x = 24 + ((i * 61.8) % 100) * 0.78;      // denser where the backdrop is strongest
+      const y = [0, 76, 124, 38, 100][i % 5] + (i % 3) * 9;
+      const size = 28 + ((i * 7) % 4) * 8;
+      const rot = ((i * 37) % 26) - 13;
+      wrap.appendChild(h("span", {
+        style: `left:${x.toFixed(1)}%;top:${y}px;color:var(--${colour});transform:rotate(${rot}deg)`,
+        html: `<svg width="${size}" height="${size}" ${ICON_ATTRS}>${art}</svg>`,
+      }));
+    });
+    return wrap;
+  }
+
   function tile(t, cls) {
     const art = (LK.icons || {})[t.id];
     const el = h("span", { class: "tile " + catInfo(t.category).cls + (cls ? " " + cls : ""), "aria-hidden": "true" });
@@ -228,6 +253,7 @@
     }
     return h("div", { class: "page home" },
       h("header", { class: "hero" },
+        heroArt(),
         h("h1", null, "Lab calculations, done right."),
         h("p", { class: "lead" }, tools.length + " free tools. Everything stays in your browser."),
         !favorites.length ? h("p", { class: "hint-line" }, "Tap ", h("span", { class: "inline-star", html: ICON.star }), " to pin a tool here.") : null),

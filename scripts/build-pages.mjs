@@ -19,7 +19,12 @@ const check = process.argv.includes("--check");
 // Libraries only the figure tools need. They are fetched with the tool, not on every page.
 const LAZY_LIBS = { plot: "js/lib/plot.js", stats: "js/lib/stats.js", figui: "js/lib/figui.js" };
 const lazyLibFiles = new Set(Object.values(LAZY_LIBS));
-const libFiles = fs.readdirSync(rel("js/lib")).filter((f) => f.endsWith(".js")).sort().map((f) => "js/lib/" + f);
+// units.js holds the unit tables that solutions.js reads as it loads, so it has to be first:
+// alphabetical order put it after solutions.js, which then captured undefined and made every
+// dilution throw. Load order is a dependency, not a detail — tests/load-order.test.js guards it.
+const LIBS_FIRST = ["js/lib/units.js"];
+const libFiles = [...LIBS_FIRST, ...fs.readdirSync(rel("js/lib")).filter((f) => f.endsWith(".js")).sort()
+  .map((f) => "js/lib/" + f).filter((f) => !LIBS_FIRST.includes(f))];
 const coreScripts = ["js/version.js", ...libFiles.filter((f) => !lazyLibFiles.has(f)),
   "js/ui.js", "js/icons.js", "js/ads.js", "js/store.js", "js/tools-manifest.js"]
   .filter((f) => f === "js/tools-manifest.js" || fs.existsSync(rel(f)));
