@@ -414,6 +414,8 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 @media print {
   .data-bar, .inv-controls, .plate-toolbar, .plate-assign, .plate-foot, .box-tabs, .box-meta, .box-side, .timer-body .btn { display: none !important; }
+  /* Printing the page itself (rather than the box sheets) must not clip the grid at the scroll edge. */
+  .box-grid-wrap, .table-scroll { overflow: visible !important; }
 }
 
 /* Advertising slots: below the content, never inside a tool. */

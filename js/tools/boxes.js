@@ -137,18 +137,47 @@
         const w = window.open("", "_blank");
         if (!w) { LK.toast("Allow pop-ups to print the box sheet"); return; }
         const esc = (s) => String(s || "").replace(/[&<>]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m]));
+        // A Letter page with 12 mm margins leaves 191.9 x 255.4 mm; the title takes about 16 mm and the
+        // row-letter column 6 mm. Cells fill the width, and the height too where that keeps them close to
+        // square — so the map reads like the box on the bench and still uses the whole sheet.
+        const PORTRAIT = [191.9 - 6, 255.4 - 16], LANDSCAPE = [255.4 - 6, 191.9 - 16];
+        const printed = new Date().toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
         const body = st.boxes.map((b) => {
           const g = L.boxGrid(b);
-          const rows = g.grid.map((row) => "<tr>" + row.map((c) => `<td><b>${esc(c.name)}</b><br>${esc(c.vial ? c.vial.name : "")}<br><i>${esc(c.vial ? c.vial.owner : "")}</i></td>`).join("") + "</tr>").join("");
-          return `<h2>${esc(b.name)}<small>${esc(b.location)} · ${g.used}/${g.total}</small></h2><table>${rows}</table>`;
+          const rows = g.grid.length, cols = g.grid[0].length;
+          const wide = cols / rows > 1.15;                         // a 12 x 8 box belongs on its side
+          const [availW, availH] = wide ? LANDSCAPE : PORTRAIT;
+          const cw = availW / cols;
+          const ch = Math.min(availH / rows, cw * 1.3);
+          const scale = Math.min(cw, ch) / 21;                      // type scales with the cell
+          const head = "<tr><th></th>" + g.grid[0].map((c, i) => `<th>${i + 1}</th>`).join("") + "</tr>";
+          const grid = g.grid.map((row) => "<tr><th>" + esc(row[0].name.replace(/\d+$/, "")) + "</th>"
+            + row.map((c) => `<td>${c.vial
+              ? `<span class="n">${esc(c.vial.name)}</span>${c.vial.owner ? `<span class="o">${esc(c.vial.owner)}</span>` : ""}`
+              : ""}<span class="p">${esc(c.name)}</span></td>`).join("") + "</tr>").join("");
+          return `<section class="sheet${wide ? " land" : ""}" style="--cw:${cw.toFixed(2)}mm;--ch:${ch.toFixed(2)}mm;--s:${scale.toFixed(3)}">
+            <h2><span>${esc(b.name)}</span><small>${esc(b.location)}${b.location ? " · " : ""}${g.used}/${g.total} filled · ${printed}</small></h2>
+            <table>${head}${grid}</table></section>`;
         }).join("");
         w.document.write(`<!doctype html><title>Box sheets</title><style>
-          body{font:12px -apple-system,Segoe UI,Roboto,sans-serif;margin:14mm}
-          h2{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline}
-          h2 small{font-weight:400;color:#666}
-          table{border-collapse:collapse;width:100%;page-break-after:always;table-layout:fixed}
-          td{border:1px solid #bbb;padding:3px;height:52px;vertical-align:top;font-size:9px;overflow:hidden;word-break:break-word}
-          td b{font-size:8px;color:#888} td i{color:#888}
+          @page { size: letter portrait; margin: 12mm; }
+          @page land { size: letter landscape; margin: 12mm; }
+          .sheet.land { page: land; }
+          * { box-sizing: border-box; }
+          body { font: 11pt -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; color: #111; }
+          .sheet { break-after: page; page-break-after: always; }
+          .sheet:last-child { break-after: auto; page-break-after: auto; }
+          h2 { font-size: 13pt; margin: 0 0 3mm; display: flex; justify-content: space-between; align-items: baseline; gap: 8mm; }
+          h2 small { font-weight: 400; color: #555; font-size: 9pt; }
+          table { border-collapse: collapse; table-layout: fixed; margin: 0 auto; }
+          th { font-size: calc(8pt * var(--s)); font-weight: 600; color: #555; padding: 0 0 1mm; }
+          tr > th:first-child { width: 6mm; padding: 0 1.5mm 0 0; text-align: right; vertical-align: middle; }
+          td { width: var(--cw); height: var(--ch); border: 0.3mm solid #9a9a9a; padding: 1mm;
+               vertical-align: top; overflow: hidden; position: relative; line-height: 1.15; }
+          .n { display: block; font-size: calc(8.5pt * var(--s)); font-weight: 600; word-break: break-word;
+               max-height: calc(var(--ch) * 0.6); overflow: hidden; }
+          .o { display: block; font-size: calc(7pt * var(--s)); color: #666; }
+          .p { position: absolute; left: 1mm; bottom: 0.6mm; font-size: calc(6.5pt * var(--s)); color: #aaa; }
         </style>${body}<script>onload=()=>print()<\/script>`);
         w.document.close();
       }

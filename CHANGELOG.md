@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 (2026-12-08)
+
+* **Fixed: printed freezer box sheets did not fill the page.** Cells had a fixed height but a width of one ninth of the page, so a 9 × 9 box came out as flat rectangles filling only the top half of a Letter sheet. Cells are now sized from the paper: they fill the width, and the height too wherever that keeps them close to square, so the sheet looks like the box on the bench and leaves room to write in. Row letters and column numbers run along the edges, the position label sits faint in the corner of each cell, and a box wider than it is tall (12 × 8) prints landscape. Each box is one page, with no blank page after the last one.
+
 ## 1.4.0 (2026-12-07)
 
 Six new tools, and the statistics and drawing libraries behind them.
