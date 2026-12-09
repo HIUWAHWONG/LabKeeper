@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 (2026-12-08)
+
+* **The site has an address of its own: https://labkeeper.dpdns.org.** Canonical links, the sitemap, the structured data and the documentation all point there now, so the two hostnames stop competing for the same search results. A request that still arrives at `labkeeper-730.pages.dev` is forwarded; preview deployments keep their own hosts.
+* A scheduled check opens a GitHub issue when the domain is within 120 days of expiry, or when it stops answering.
+
 ## 1.8.0 (2026-12-08)
 
 * **The visit counter is a proper badge** — a capsule in the iOS manner with an eye, the number in full size, and the word beside it in grey. On a narrow screen it sits above the heading instead of floating over it.

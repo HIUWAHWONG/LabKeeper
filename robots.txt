@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://labkeeper-730.pages.dev/sitemap.xml
+Sitemap: https://labkeeper.dpdns.org/sitemap.xml

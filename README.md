@@ -2,7 +2,7 @@
 
 **Free, open-source calculators for the lab bench, running entirely in your browser.**
 
-**Open LabKeeper: https://labkeeper-730.pages.dev/**
+**Open LabKeeper: https://labkeeper.dpdns.org/**
 
 No sign-up, no installation, nothing to upload: every calculation happens on your own computer, and nothing you type is sent anywhere. It works on phones and in dark mode, and it keeps working offline once downloaded.
 

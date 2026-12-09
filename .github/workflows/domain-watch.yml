@@ -1,0 +1,72 @@
+# Two things that would quietly take the site offline, checked twice a month.
+#
+#  1. The domain is free and has to be renewed by hand each year. The registrar's email is the
+#     first line of defence; this is the second, and it arrives as a GitHub issue, which is hard
+#     to lose in a spam folder.
+#  2. The custom domain could stop resolving — a DNS change, an expired certificate, a lapsed
+#     registration — while the Pages subdomain carries on working, so nothing else would notice.
+#
+# Nothing here publishes or changes the site; it only opens an issue.
+name: Domain watch
+
+on:
+  schedule:
+    - cron: "17 15 3,17 * *"   # the 3rd and 17th, 15:17 UTC (about 7am in California)
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+env:
+  DOMAIN: labkeeper.dpdns.org
+  EXPIRES: "2027-12-09"        # update this after each renewal
+  WARN_DAYS: "120"
+  REGISTRAR: https://dash.domain.digitalplat.org
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Days left on the registration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          left=$(( ( $(date -u -d "$EXPIRES" +%s) - $(date -u +%s) ) / 86400 ))
+          echo "$DOMAIN expires on $EXPIRES — $left days left."
+          if [ "$left" -gt "$WARN_DAYS" ]; then exit 0; fi
+          title="Renew $DOMAIN — expires $EXPIRES"
+          if [ -n "$(gh issue list --state open --search "in:title \"Renew $DOMAIN\"" --json number --jq '.[].number')" ]; then
+            echo "Already raised."; exit 0
+          fi
+          gh issue create --title "$title" --label "" --body \
+          "$DOMAIN expires on **$EXPIRES** — $left days from now.
+
+          Renew it at $REGISTRAR (free domains can usually be renewed inside the last 180 days).
+
+          After renewing, change \`EXPIRES\` in \`.github/workflows/domain-watch.yml\` to the new date,
+          otherwise this reminder keeps firing.
+
+          If the domain is ever given up, remove \`functions/_middleware.js\` so the Pages subdomain
+          stops redirecting, and set \`url\` in \`site.json\` back to it."
+
+      - name: The site answers on its own domain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "https://$DOMAIN/" || echo 000)
+          echo "https://$DOMAIN/ -> $code"
+          if [ "$code" = "200" ]; then exit 0; fi
+          sleep 30
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "https://$DOMAIN/" || echo 000)
+          echo "second try -> $code"
+          if [ "$code" = "200" ]; then exit 0; fi
+          if [ -n "$(gh issue list --state open --search "in:title \"$DOMAIN is not answering\"" --json number --jq '.[].number')" ]; then
+            echo "Already raised."; exit 0
+          fi
+          gh issue create --title "$DOMAIN is not answering" --body \
+          "Two requests to https://$DOMAIN/ came back as \`$code\` rather than 200.
+
+          Worth checking, in this order: the registration at $REGISTRAR, the custom domain and its
+          certificate in the Cloudflare Pages project, and the DNS record.
+
+          The site itself is still served at https://labkeeper-730.pages.dev while this is sorted out."
