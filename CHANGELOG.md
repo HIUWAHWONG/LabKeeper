@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.10.0 (2026-12-09)
+
+* **The volcano plot, PCA, heatmap and Venn diagram export as SVG.** All four were drawn on a canvas, which can only ever be saved as a picture of a figure; a journal wants the figure. Each now has a **Download SVG** button beside the PNG one, and the PNG is rendered at 300 dpi rather than at screen size.
+* The volcano and PCA are drawn by `js/lib/plot.js`, so they have the same axes, ticks, gridlines, type and palette as every other figure on the site — and gained proper axis labels, a legend and a tick scale they did not have. Hovering a point names the gene or sample; on the canvas that needed the page to track the pointer, and on a phone it did not work at all.
+* The heatmap and the Venn diagram are laid out in pixels rather than in data coordinates, so rather than rebuilding them around scales they do not have, they draw through `LK.plot.svgContext` — a surface that accepts the handful of canvas calls they use and writes SVG instead. The rotated column labels, the colour bar and the translucent circles come out as vectors with the drawing code untouched.
+
 ## 2.9.0 (2026-12-09)
 
 * **Thirteen tools looked like they came from a different website, and now they do not.** Each one carried a small stylesheet of its own, injected when it rendered: the same dozen rules under a different two-letter prefix each time, in a blue borrowed from another design system, with no dark mode at all. They share one set of classes now, written in the site's own tokens, so they follow the theme, the type scale and the focus rings like everything else. The tools: plasmid map, PCA, DE & volcano, heatmap, Venn, qPCR, CRISPR, Gibson, codon optimiser, sequence tools, restriction map, alignment viewer and protein MW.

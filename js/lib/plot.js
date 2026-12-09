@@ -96,6 +96,88 @@
   }
 
   /** A figure. opts: width, height, font, fontSize, palette, title, pad. */
+  /**
+   * A canvas-shaped drawing surface that writes SVG.
+   *
+   * Some figures here are laid out in pixels rather than in data coordinates — a heatmap grid, a
+   * Venn diagram — and were written against a 2D canvas. A canvas can only ever be exported as a
+   * PNG, which is the wrong thing to put in a paper. This accepts the handful of canvas calls those
+   * figures use and emits the same drawing as SVG, so they export as vectors without being rewritten
+   * around scales they do not have.
+   *
+   * It is deliberately a subset: fills, strokes, rectangles, arcs, paths, text, and the save /
+   * translate / rotate / restore that rotated column labels need. Anything else should use figure().
+   */
+  function svgContext(width, height, opts) {
+    const o = Object.assign({ background: "#ffffff", font: FONTS.sans }, opts || {});
+    const svg = node("svg", { xmlns: NS, width, height, viewBox: `0 0 ${width} ${height}`,
+      "font-family": o.font, role: "img" });
+    if (o.background) svg.appendChild(node("rect", { width, height, fill: o.background }));
+    const root = node("g", {});
+    svg.appendChild(root);
+
+    const stack = [];
+    let g = root, path = [], fontSize = 13, fontWeight = "normal";
+    const st = { fillStyle: "#000", strokeStyle: "#000", lineWidth: 1, globalAlpha: 1,
+      textAlign: "left", textBaseline: "alphabetic", dash: null };
+
+    const alpha = () => (st.globalAlpha < 1 ? { opacity: st.globalAlpha } : {});
+    const anchor = () => ({ start: "start", left: "start", center: "middle", right: "end", end: "end" }[st.textAlign] || "start");
+    const put = (tag, attrs) => { const el = node(tag, Object.assign(attrs, alpha())); g.appendChild(el); return el; };
+
+    const ctx = {
+      set fillStyle(v) { st.fillStyle = v; }, get fillStyle() { return st.fillStyle; },
+      set strokeStyle(v) { st.strokeStyle = v; }, get strokeStyle() { return st.strokeStyle; },
+      set lineWidth(v) { st.lineWidth = v; }, get lineWidth() { return st.lineWidth; },
+      set globalAlpha(v) { st.globalAlpha = v; }, get globalAlpha() { return st.globalAlpha; },
+      set textAlign(v) { st.textAlign = v; }, get textAlign() { return st.textAlign; },
+      set textBaseline(v) { st.textBaseline = v; }, get textBaseline() { return st.textBaseline; },
+      set font(v) {
+        const m = String(v).match(/(bold|[1-9]00)?\s*([\d.]+)px/);
+        if (m) { fontWeight = m[1] || "normal"; fontSize = parseFloat(m[2]); }
+      },
+      get font() { return `${fontWeight} ${fontSize}px`; },
+      fillRect(x, y, w, h) { put("rect", { x, y, width: w, height: h, fill: st.fillStyle }); },
+      strokeRect(x, y, w, h) { put("rect", { x, y, width: w, height: h, fill: "none", stroke: st.strokeStyle, "stroke-width": st.lineWidth }); },
+      clearRect() {},
+      fillText(str, x, y) {
+        const t = put("text", { x, y, fill: st.fillStyle, "font-size": fontSize,
+          "font-weight": fontWeight === "normal" ? null : fontWeight, "text-anchor": anchor() });
+        t.textContent = String(str);
+      },
+      strokeText(str, x, y) { ctx.fillText(str, x, y); },
+      measureText(str) { return { width: String(str).length * fontSize * 0.55 }; },
+      beginPath() { path = []; },
+      closePath() { if (path.length) path.push("Z"); },
+      moveTo(x, y) { path.push(`M${x},${y}`); },
+      lineTo(x, y) { path.push(`L${x},${y}`); },
+      arc(cx, cy, r, a0, a1) {
+        // Only full circles are used by the figures this serves; anything else becomes one too,
+        // which is better than silently drawing nothing.
+        path.push(`M${cx - r},${cy}a${r},${r} 0 1,0 ${r * 2},0a${r},${r} 0 1,0 ${-r * 2},0`);
+      },
+      rect(x, y, w, h) { path.push(`M${x},${y}h${w}v${h}h${-w}Z`); },
+      fill() { if (path.length) put("path", { d: path.join(" "), fill: st.fillStyle }); },
+      stroke() {
+        if (!path.length) return;
+        put("path", Object.assign({ d: path.join(" "), fill: "none", stroke: st.strokeStyle, "stroke-width": st.lineWidth },
+          st.dash && st.dash.length ? { "stroke-dasharray": st.dash.join(" ") } : {}));
+      },
+      setLineDash(d) { st.dash = d && d.length ? d : null; },
+      save() { stack.push({ g, st: Object.assign({}, st), fontSize, fontWeight }); },
+      restore() {
+        const s2 = stack.pop();
+        if (!s2) return;
+        g = s2.g; Object.assign(st, s2.st); fontSize = s2.fontSize; fontWeight = s2.fontWeight;
+      },
+      translate(x, y) { const n2 = node("g", { transform: `translate(${x},${y})` }); g.appendChild(n2); g = n2; },
+      rotate(rad) { const n2 = node("g", { transform: `rotate(${(rad * 180) / Math.PI})` }); g.appendChild(n2); g = n2; },
+      scale(x, y) { const n2 = node("g", { transform: `scale(${x},${y})` }); g.appendChild(n2); g = n2; },
+      createLinearGradient() { return { addColorStop() {} }; },
+    };
+    return { svg, ctx };
+  }
+
   function figure(opts) {
     opts = opts || {};
     const o = Object.assign({
@@ -288,6 +370,17 @@
       layers.data.appendChild(n);
       return fig;
     };
+    /**
+     * A raw SVG element in one of the figure's layers, for the shapes this library has no name for:
+     * a heatmap cell at an arbitrary x, a Venn circle. Coordinates come from fig.X and fig.Y, so
+     * what is drawn this way still sits in the same space as everything else and exports with it.
+     */
+    fig.add = (tag, attrs, layer) => {
+      const el = node(tag, attrs || {});
+      (layers[layer || "data"] || layers.data).appendChild(el);
+      return el;
+    };
+
     fig.shapes = SHAPES;
 
     /** A polyline through [[x, y], ...] in data units. */
@@ -383,5 +476,5 @@
     } finally { URL.revokeObjectURL(url); }
   }
 
-  LK.plot = { figure, niceStep, niceTicks, stepDecimals, logTicks, fmtTick, fmtVal, jitter, toSVGString, saveSVG, savePNG, PALETTES, FONTS };
+  LK.plot = { svgContext, figure, niceStep, niceTicks, stepDecimals, logTicks, fmtTick, fmtVal, jitter, toSVGString, saveSVG, savePNG, PALETTES, FONTS };
 })(typeof globalThis !== "undefined" ? globalThis : this);

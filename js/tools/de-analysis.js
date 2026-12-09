@@ -37,7 +37,7 @@
   }
   LK.registerTool({
     id: "de-analysis",
-    needs: ["grid", "stats"],
+    needs: ["grid", "stats", "plot", "figui"],
     title: "DE analysis & volcano",
     symbol: "DE",
     category: "Data & plots",
@@ -60,17 +60,18 @@
       const fdrIn = h("input", { type: "number", step: "0.01", value: "0.05", oninput: () => renderOut() });
       const hint = h("div", { style: "font-size:.76rem;opacity:.75;margin-bottom:.5rem" }, "Columns: none");
       const err = h("div", { class: "fig-error" }, "");
-      const stats = h("div", { class: "tk-box" }), tip = h("div", { class: "tk-lbl" }), tbl = h("div", { class: "table-wrap" });
-      const cv = h("canvas", { class: "tk-cv", width: 660, height: 400 });
+      const stats = h("div", { class: "tk-grid" }), tbl = h("div", { class: "table-wrap" });
+      const stage = h("div", { class: "fig-stage" });
       const resCard = h("div", { class: "card", style: "display:none" }, [
         h("div", { class: "tk-r", style: "justify-content:space-between" }, [
           h("strong", {}, "DE Results"),
           h("div", { style: "display:flex;gap:.5rem" }, [
-            h("button", { class: "btn", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Volcano.png"; a.click(); } }, "Export PNG"),
+            h("button", { class: "btn", type: "button", onclick: () => LK.plot.saveSVG(stage.firstChild, "volcano.svg") }, "Export SVG"),
+            h("button", { class: "btn", type: "button", onclick: () => LK.plot.savePNG(stage.firstChild, "volcano.png", 3) }, "Export PNG"),
             h("button", { class: "btn", type: "button", onclick: () => exportCsv() }, "Export CSV")
           ])
         ]),
-        stats, h("div", { style: "position:relative;text-align:center" }, [cv, tip]), tbl
+        stats, stage, tbl
       ]);
       function parse(guess) {
         const raw = box.value.trim(); if (!raw) { headers = []; rows = []; return; }
@@ -112,34 +113,40 @@
         results.forEach(d => { d.st = d.fdr <= fdr && d.log2FC >= fc ? (up++, "Up") : d.fdr <= fdr && d.log2FC <= -fc ? (dn++, "Down") : "NS"; });
         stats.innerHTML = [["Tested", results.length, "inherit"], ["Up", up, T.bad], ["Down", dn, T.accent], ["NS", results.length - up - dn, "inherit"]]
           .map(([l, n, c]) => `<div class="tk-box"><div style="font-size:1.2rem;font-weight:700;color:${c}">${n}</div><div style="font-size:.75rem;opacity:.75">${l}</div></div>`).join("");
-        const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, p = { t: 28, r: 24, b: 42, l: 52 }, pw = W - p.l - p.r, ph = H - p.t - p.b;
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+        // Drawn with js/lib/plot.js like every other figure on the site, so it exports as SVG and
+        // keeps the same axes, type and palette as the rest. It used to be a canvas, which could
+        // only ever be a PNG.
+        stage.innerHTML = "";
         let mx = Math.max(2, fc + 0.5), my = Math.max(2, -Math.log10(fdr) + 0.5);
         results.forEach(d => { const y = -Math.log10(Math.max(1e-50, d.fdr)); if (Math.abs(d.log2FC) > mx) mx = Math.abs(d.log2FC); if (y > my) my = y; });
         mx = Math.ceil(mx * 11) / 10; my = Math.ceil(my * 11) / 10;
-        const tx = x => p.l + ((x + mx) / (2 * mx)) * pw, ty = y => p.t + ph - (y / my) * ph;
-        ctx.strokeStyle = T.muted; ctx.setLineDash([4, 4]);
-        [tx(fc), tx(-fc)].forEach(x => { ctx.beginPath(); ctx.moveTo(x, p.t); ctx.lineTo(x, p.t + ph); ctx.stroke(); });
-        const yt = ty(-Math.log10(fdr)); if (yt >= p.t && yt <= p.t + ph) { ctx.beginPath(); ctx.moveTo(p.l, yt); ctx.lineTo(W - p.r, yt); ctx.stroke(); }
-        ctx.setLineDash([]); ctx.strokeStyle = T.ink; ctx.beginPath(); ctx.moveTo(p.l, p.t); ctx.lineTo(p.l, p.t + ph); ctx.lineTo(W - p.r, p.t + ph); ctx.stroke();
-        ctx.fillStyle = T.ink; ctx.font = "11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("Log2 Fold Change", p.l + pw / 2, H - 10);
+        const fig = LK.plot.figure({ width: 660, height: 420, xLabel: "log2 fold change", yLabel: "-log10 FDR" });
+        fig.xAxis(-mx, mx); fig.yAxis(0, my); fig.axes();
+        for (const x of [fc, -fc]) if (fc > 0) fig.line([[x, 0], [x, my]], { color: T.muted, width: 1, dash: "4 4" });
+        const yCut = -Math.log10(fdr);
+        if (yCut <= my) fig.line([[-mx, yCut], [mx, yCut]], { color: T.muted, width: 1, dash: "4 4" });
         pts = results.map(d => {
-          const px = tx(d.log2FC), py = ty(-Math.log10(Math.max(1e-50, d.fdr)));
-          ctx.beginPath(); ctx.arc(px, py, d.st === "NS" ? 3 : 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = d.st === "Up" ? T.bad : d.st === "Down" ? T.accent : T.muted; ctx.fill();
-          return { ...d, px, py };
+          const y = -Math.log10(Math.max(1e-50, d.fdr));
+          const fill = d.st === "Up" ? T.bad : d.st === "Down" ? T.accent : T.muted;
+          const node = fig.point(d.log2FC, y, { size: d.st === "NS" ? 3 : 4.5, fill, stroke: "none", opacity: d.st === "NS" ? 0.55 : 0.9 });
+          // A title makes the point tell you what it is on hover and on a touch device, which the
+          // canvas version could only do by tracking the pointer.
+          if (node && node.appendChild) {
+            const t = document.createElementNS("http://www.w3.org/2000/svg", "title");
+            t.textContent = `${d.gene} (${d.st}) — log2FC ${d.log2FC.toFixed(2)}, FDR ${d.fdr.toExponential(2)}`;
+            node.appendChild(t);
+          }
+          return { ...d, px: fig.X(d.log2FC), py: fig.Y(y) };
         });
-        ctx.fillStyle = "#111"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
-        pts.filter(d => d.st !== "NS").slice(0, 10).forEach(d => ctx.fillText(d.gene, d.px + 5, d.py - 3));
+        results.filter(d => d.st !== "NS").slice(0, 10).forEach(d => {
+          fig.text(d.gene, { x: fig.X(d.log2FC) + 6, y: fig.Y(-Math.log10(Math.max(1e-50, d.fdr))) - 4,
+            "font-size": 10, "font-weight": 600, fill: T.ink });
+        });
+        fig.legend([{ label: "Up", color: T.bad }, { label: "Down", color: T.accent }, { label: "Not significant", color: T.muted }], { align: "right" });
+        stage.appendChild(fig.svg);
         tbl.innerHTML = `<table class="tk-tb"><thead><tr><th>Gene</th><th>Status</th><th>Log2FC</th><th>P-val</th><th>FDR</th></tr></thead><tbody>` +
           results.slice(0, 20).map(d => `<tr><td><b>${d.gene}</b></td><td>${d.st}</td><td>${d.log2FC.toFixed(3)}</td><td>${d.pValue.toExponential(2)}</td><td>${d.fdr.toExponential(2)}</td></tr>`).join("") + `</tbody></table>`;
       }
-      cv.onmousemove = e => {
-        const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) * (cv.width / r.width), my = (e.clientY - r.top) * (cv.height / r.height);
-        const hit = pts.find(p => Math.hypot(p.px - mx, p.py - my) < 12);
-        if (hit) { tip.style.display = "block"; tip.style.left = (e.clientX - r.left + 10) + "px"; tip.style.top = (e.clientY - r.top - 35) + "px"; tip.innerHTML = `<b>${hit.gene}</b> (${hit.st})<br>log2FC: ${hit.log2FC.toFixed(2)} | FDR: ${hit.fdr.toExponential(2)}`; }
-        else tip.style.display = "none";
-      };
       function exportCsv() {
         const csv = "Gene,Status,Log2FC,PValue,FDR\n" + results.map(d => `${d.gene},${d.st},${d.log2FC.toFixed(4)},${d.pValue.toExponential(4)},${d.fdr.toExponential(4)}`).join("\n");
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "DE_Results.csv"; a.click();
@@ -149,7 +156,7 @@
           h("div", { class: "tk-r" }, [fileIn, h("button", { class: "btn", type: "button", onclick: () => fileIn.click() }, "Upload CSV/TSV"), h("button", { class: "btn", type: "button", onclick: () => { box.value = demoCSV(); scSel.value = "linear"; parse(true); run(); } }, "Load Demo Data")]),
           box.el, hint,
           h("div", { class: "tk-r" }, [h("div", { class: "field" }, [h("label", {}, "Control Cols"), g1In]), h("div", { class: "field" }, [h("label", {}, "Treat Cols"), g2In]), h("div", { class: "field" }, [h("label", {}, "Scale"), scSel])]),
-          h("div", { class: "tk-r" }, [h("div", { class: "field" }, [h("label", {}, "|Log2FC| Cutoff"), fcIn]), h("div", { class: "field" }, [h("label", {}, "FDR Cutoff"), fdrIn]), h("button", { class: "btn btn btn-primary", type: "button", onclick: () => { parse(false); run(); } }, "Run DE Analysis")]),
+          h("div", { class: "tk-r" }, [h("div", { class: "field" }, [h("label", {}, "|Log2FC| Cutoff"), fcIn]), h("div", { class: "field" }, [h("label", {}, "FDR Cutoff"), fdrIn]), h("button", { class: "btn btn-primary", type: "button", onclick: () => { parse(false); run(); } }, "Run DE Analysis")]),
           err
         ]),
         resCard,

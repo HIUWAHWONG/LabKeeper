@@ -20,7 +20,7 @@
 
   LK.registerTool({
     id: "pca",
-    needs: ["grid", "stats"],
+    needs: ["grid", "stats", "plot", "figui"],
     title: "PCA analysis",
     symbol: "PC",
     category: "Data & plots",
@@ -39,13 +39,14 @@
         h("option", { value: "raw" }, "Use raw / already log-transformed values")
       ]);
       const err = h("div", { class: "fig-error" }, "");
-      const cv = h("canvas", { class: "tk-cv", width: 640, height: 420 });
+      const stage = h("div", { class: "fig-stage" });
       const outCard = h("div", { class: "card", style: "display:none" }, [
         h("div", { class: "tk-r", style: "justify-content:space-between" }, [
           h("strong", {}, "PCA Scatter Plot (PC1 vs PC2)"),
-          h("button", { class: "btn", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_PCA.png"; a.click(); } }, "Download PNG")
+          h("button", { class: "btn", type: "button", onclick: () => LK.plot.saveSVG(stage.firstChild, "pca.svg") }, "Download SVG"),
+          h("button", { class: "btn", type: "button", onclick: () => LK.plot.savePNG(stage.firstChild, "pca.png", 3) }, "Download PNG")
         ]),
-        h("div", { style: "overflow-x:auto;text-align:center" }, [cv])
+        h("div", { style: "overflow-x:auto;text-align:center" }, [stage])
       ]);
       function runPCA() {
         err.textContent = "";
@@ -82,48 +83,28 @@
         const var2 = res.components[1].explained.toFixed(1);
 
         outCard.style.display = "";
-        const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
-        const pad = { t: 36, r: 120, b: 48, l: 58 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
-
+        // js/lib/plot.js, so the plot exports as SVG and matches the rest of the site.
+        stage.innerHTML = "";
         const maxX = Math.max(1e-3, ...pc1.map(Math.abs)) * 1.25;
         const maxY = Math.max(1e-3, ...pc2.map(Math.abs)) * 1.25;
-        const tx = x => pad.l + ((x + maxX) / (2 * maxX)) * pw;
-        const ty = y => pad.t + ph - ((y + maxY) / (2 * maxY)) * ph;
-
-        ctx.strokeStyle = T.line; ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(tx(0), pad.t); ctx.lineTo(tx(0), pad.t + ph); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(pad.l, ty(0)); ctx.lineTo(pad.l + pw, ty(0)); ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.strokeStyle = T.ink; ctx.lineWidth = 1.2;
-        ctx.strokeRect(pad.l, pad.t, pw, ph);
-
-        ctx.fillStyle = "#111"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(`PC1 (${var1}% variance)`, pad.l + pw / 2, H - 14);
-        ctx.save(); ctx.translate(18, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
-        ctx.fillText(`PC2 (${var2}% variance)`, 0, 0); ctx.restore();
-
-        const palette = [T.accent, T.bad, T.good, T.series[3], T.bad, T.series[4]];
-        const groups = [];
-        samples.forEach((s, idx) => {
-          const grp = s.replace(/[_-]?\d+$/, "") || s;
-          if (!groups.includes(grp)) groups.push(grp);
-          const col = palette[groups.indexOf(grp) % palette.length];
-          const px = tx(pc1[idx]), py = ty(pc2[idx]);
-          ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2);
-          ctx.fillStyle = col; ctx.fill();
-          ctx.fillStyle = "#111"; ctx.font = "11px sans-serif"; ctx.textAlign = "left";
-          ctx.fillText(s, px + 8, py + 4);
+        const fig = LK.plot.figure({ width: 640, height: 440,
+          xLabel: `PC1 (${var1}% of variance)`, yLabel: `PC2 (${var2}%)` });
+        fig.xAxis(-maxX, maxX); fig.yAxis(-maxY, maxY); fig.axes();
+        // The origin, so a reader can see which side of the mean each sample falls.
+        fig.line([[-maxX, 0], [maxX, 0]], { color: T.line, width: 1, dash: "4 4" });
+        fig.line([[0, -maxY], [0, maxY]], { color: T.line, width: 1, dash: "4 4" });
+        const palette = fig.colors;
+        samples.forEach((name, i) => {
+          const col = palette[i % palette.length];
+          const node = fig.point(pc1[i], pc2[i], { size: 6, fill: col, stroke: "#fff", strokeWidth: 1.5 });
+          if (node && node.appendChild) {
+            const t = document.createElementNS("http://www.w3.org/2000/svg", "title");
+            t.textContent = `${name} — PC1 ${pc1[i].toFixed(2)}, PC2 ${pc2[i].toFixed(2)}`;
+            node.appendChild(t);
+          }
+          fig.text(name, { x: fig.X(pc1[i]) + 8, y: fig.Y(pc2[i]) + 4, "font-size": 11, fill: T.ink });
         });
-
-        groups.forEach((g, i) => {
-          const ly = pad.t + 16 + i * 22;
-          ctx.beginPath(); ctx.arc(pad.l + pw + 18, ly, 5, 0, Math.PI * 2);
-          ctx.fillStyle = palette[i % palette.length]; ctx.fill();
-          ctx.fillStyle = "#111"; ctx.font = "11px sans-serif"; ctx.textAlign = "left";
-          ctx.fillText(g.slice(0, 12), pad.l + pw + 28, ly + 4);
-        });
+        stage.appendChild(fig.svg);
       }
 
       root.append(h("div", { class: "tk-w" }, [
@@ -136,7 +117,7 @@
           box.el,
           h("div", { class: "tk-r", style: "margin-top:.75rem" }, [
             logSel,
-            h("button", { class: "btn btn btn-primary", type: "button", onclick: () => runPCA() }, "Run PCA")
+            h("button", { class: "btn btn-primary", type: "button", onclick: () => runPCA() }, "Run PCA")
           ]),
           err
         ]),

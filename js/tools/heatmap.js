@@ -18,7 +18,7 @@
 
   LK.registerTool({
     id: "heatmap",
-    needs: ["grid"],
+    needs: ["grid", "plot"],
     title: "Expression heatmap",
     symbol: "Hm",
     category: "Data & plots",
@@ -42,13 +42,14 @@
         h("option", { value: "byg" }, "Blue - Yellow - Red (Viridis-like)")
       ]);
       const err = h("div", { class: "fig-error" }, "");
-      const cv = h("canvas", { class: "tk-cv", width: 680, height: 460 });
+      const stage = h("div", { class: "fig-stage" });
       const outCard = h("div", { class: "card", style: "display:none" }, [
         h("div", { class: "tk-r", style: "justify-content:space-between" }, [
           h("strong", {}, "Gene Expression Heatmap"),
-          h("button", { class: "btn", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Heatmap.png"; a.click(); } }, "Download PNG")
+          h("button", { class: "btn", type: "button", onclick: () => LK.plot.saveSVG(stage.firstChild, "heatmap.svg") }, "Download SVG"),
+          h("button", { class: "btn", type: "button", onclick: () => LK.plot.savePNG(stage.firstChild, "heatmap.png", 3) }, "Download PNG")
         ]),
-        h("div", { style: "overflow-x:auto;text-align:center" }, [cv])
+        h("div", { style: "overflow-x:auto;text-align:center" }, [stage])
       ]);
       function getColor(t, pal) {
         t = Math.max(0, Math.min(1, t));
@@ -109,11 +110,12 @@
         const pad = { t: 75, r: 90, b: 25, l: 110 };
         const gridW = Math.max(240, Math.min(460, samples.length * 55));
         const gridH = mat.length * cellH;
-        cv.width = pad.l + gridW + pad.r;
-        cv.height = pad.t + gridH + pad.b;
+        const cvW = pad.l + gridW + pad.r, cvH = pad.t + gridH + pad.b;
 
-        const ctx = cv.getContext("2d");
-        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+        const surface = LK.plot.svgContext(cvW, cvH);
+        const ctx = surface.ctx;
+        stage.innerHTML = ""; stage.appendChild(surface.svg);
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cvW, cvH);
         const cw = gridW / samples.length;
 
         mat.forEach((rowArr, ri) => {
@@ -158,7 +160,7 @@
           h("div", { class: "tk-r", style: "margin-top:.75rem" }, [
             h("div", { class: "field" }, [h("label", {}, "Scaling"), scaleSel]),
             h("div", { class: "field" }, [h("label", {}, "Color Palette"), palSel]),
-            h("button", { class: "btn btn btn-primary", type: "button", onclick: () => draw() }, "Plot Heatmap")
+            h("button", { class: "btn btn-primary", type: "button", onclick: () => draw() }, "Plot Heatmap")
           ]),
           err
         ]),

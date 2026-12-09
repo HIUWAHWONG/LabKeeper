@@ -16,6 +16,7 @@
 
   LK.registerTool({
     id: "venn",
+    needs: ["plot"],
     title: "Gene Venn diagram",
     symbol: "Vn",
     category: "Data & plots",
@@ -32,15 +33,16 @@
       const tC = h("textarea", { class: "tk-ta", placeholder: "Paste gene list C (leave empty for 2-set Venn)..." });
 
       const caseChk = h("input", { type: "checkbox", checked: true });
-      const cv = h("canvas", { class: "tk-cv", width: 560, height: 380 });
+      const stage = h("div", { class: "fig-stage" });
       const resGrid = h("div", { class: "tk-res" });
 
       const outCard = h("div", { class: "card", style: "display:none" }, [
         h("div", { class: "tk-r", style: "justify-content:space-between;margin-bottom:.75rem" }, [
           h("strong", {}, "Overlap & Venn Diagram"),
-          h("button", { class: "btn", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Venn.png"; a.click(); } }, "Download PNG")
+          h("button", { class: "btn", type: "button", onclick: () => LK.plot.saveSVG(stage.firstChild, "venn.svg") }, "Download SVG"),
+          h("button", { class: "btn", type: "button", onclick: () => LK.plot.savePNG(stage.firstChild, "venn.png", 3) }, "Download PNG")
         ]),
-        h("div", { style: "text-align:center" }, [cv]),
+        h("div", { style: "text-align:center" }, [stage]),
         resGrid
       ]);
 
@@ -69,7 +71,9 @@
 
         const hasC = mC.size > 0;
         outCard.style.display = "";
-        const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+        const surface = LK.plot.svgContext(560, 380);
+        const ctx = surface.ctx, W = 560, H = 380;
+        stage.innerHTML = ""; stage.appendChild(surface.svg);
         ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
 
         const sections = [];
@@ -162,7 +166,7 @@
           h("div", { class: "tk-r" }, [
             h("label", { style: "font-size:.84rem;display:flex;align-items:center;gap:.35rem" }, [caseChk, "Case-insensitive matching"]),
             h("button", { class: "btn", type: "button", onclick: () => loadDemo() }, "Load Demo Gene Lists"),
-            h("button", { class: "btn btn btn-primary", type: "button", onclick: () => run() }, "Generate Venn Diagram")
+            h("button", { class: "btn btn-primary", type: "button", onclick: () => run() }, "Generate Venn Diagram")
           ])
         ]),
         outCard
