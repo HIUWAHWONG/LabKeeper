@@ -24,3 +24,27 @@ jobs:
       - run: npm test
       # Fails if index.html, the per-tool pages, sitemap or sw.js were not rebuilt after a change.
       - run: npm run check
+
+  # The unit tests check the arithmetic; this opens every generated page in a real browser and
+  # fails if one of them throws, shows an error, or never finishes rendering. That is the class of
+  # fault that has actually reached the site: a library loaded in the wrong order left the dilution
+  # tool throwing on every keystroke, and a release once shipped a home page listing no tools.
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Cache the browser
+        id: browser-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+      - run: npx playwright install-deps chromium
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+      - run: npm run smoke

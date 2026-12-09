@@ -1,12 +1,16 @@
 {
   "name": "labkeeper",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "description": "Free, open-source calculators for the lab bench, running entirely in your browser.",
   "private": true,
   "license": "MIT",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build-pages.mjs",
-    "check": "node scripts/build-pages.mjs --check"
+    "check": "node scripts/build-pages.mjs --check",
+    "smoke": "node tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
   }
 }

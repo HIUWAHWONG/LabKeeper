@@ -68,3 +68,17 @@ store.data.items.push(...); store.touch();           // after every change
 ## Code of conduct
 
 Be kind and constructive. Harassment or disrespectful behaviour is not tolerated.
+
+## The smoke test
+
+`npm test` checks the calculations. `npm run smoke` opens every generated page in a real browser
+and fails if one of them throws, shows an error, or never finishes rendering — the wiring faults
+the unit tests cannot see. It needs Playwright once:
+
+```
+npm install
+npx playwright install chromium
+npm run build && npm run smoke
+```
+
+CI runs both on every push.

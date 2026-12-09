@@ -1,0 +1,124 @@
+/**
+ * Opens every generated page in a real browser and fails if any of them throws, shows an error, or
+ * never finishes rendering.
+ *
+ * The unit tests cover the calculations; nothing covered the wiring, and that is where the damage
+ * has come from: a library loaded in the wrong order left the dilution tool throwing on every
+ * keystroke, and a release once shipped a home page that listed no tools. Both were obvious in a
+ * browser and invisible to `node --test`.
+ *
+ *   npm run smoke          (needs: npx playwright install chromium)
+ */
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
+  ".svg": "image/svg+xml", ".png": "image/png", ".xml": "application/xml", ".webmanifest": "application/manifest+json" };
+
+// Ad and analytics requests go nowhere in CI; a page is not broken because they failed.
+const IGNORE = /googlesyndication|doubleclick|adsbygoogle|\/api\/hits/;
+const ERROR_TEXT = ["Cannot read propert", "is not a function", "is not defined", "undefined is not",
+  "NaN undefined", "[object Object]"];
+
+const serve = () => new Promise((resolve) => {
+  const server = createServer(async (req, res) => {
+    try {
+      const path = normalize(decodeURIComponent(req.url.split("?")[0])).replace(/^(\.\.[/\\])+/, "");
+      const file = join(ROOT, path === "/" ? "index.html" : path);
+      const body = await readFile(file);
+      res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" });
+      res.end(body);
+    } catch { res.writeHead(404); res.end("not found"); }
+  });
+  server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port }));
+});
+
+let chromium;
+try { ({ chromium } = await import("playwright")); }
+catch {
+  console.log("Playwright is not installed — skipping the smoke test.\n  npm i -D playwright && npx playwright install chromium");
+  process.exit(0);
+}
+
+const { server, port } = await serve();
+const base = `http://127.0.0.1:${port}`;
+// CHROME_PATH lets this run against a Chromium that is already on the machine, for a sandbox that
+// cannot reach Playwright's download host. CI installs its own and needs no override.
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+const failures = [];
+const note = (page, what) => failures.push(`${page}: ${what}`);
+
+const watch = (page) => {
+  const seen = [];
+  page.on("pageerror", (e) => seen.push("threw " + String(e).split("\n")[0]));
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    // A blocked ad request reports only "Failed to load resource" in the message; the URL that
+    // failed is in the location, so both have to be checked before calling it a fault of the page.
+    const where = (m.location() && m.location().url) || "";
+    if (IGNORE.test(m.text()) || IGNORE.test(where)) return;
+    seen.push("console error: " + m.text().slice(0, 120) + (where ? " (" + where.replace(base, "") + ")" : ""));
+  });
+  page.on("requestfailed", (r) => { if (!IGNORE.test(r.url())) seen.push("failed to load " + r.url().replace(base, "")); });
+  return seen;
+};
+
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const page = await ctx.newPage();
+const seen = watch(page);
+
+// ---- the home page lists every tool, and loads none of them ----
+const toolFiles = [];
+page.on("request", (r) => { if (r.url().includes("/js/tools/")) toolFiles.push(r.url().split("/").pop().split("?")[0]); });
+await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
+const ids = await page.evaluate(() => (globalThis.LK.toolManifest || []).map((t) => t.id));
+const cards = await page.locator(".tool-card").count();
+if (ids.length < 20) note("index.html", `the manifest holds only ${ids.length} tools`);
+if (cards !== ids.length) note("index.html", `${ids.length} tools in the manifest, ${cards} cards on the page`);
+if (toolFiles.length) note("index.html", `downloaded ${toolFiles.length} tool files before any tool was opened`);
+await page.fill("#search", "freezer");
+await page.waitForTimeout(150);
+if (!(await page.locator(".tool-card").count())) note("index.html", "a search for 'freezer' matched nothing");
+if (toolFiles.length) note("index.html", "searching downloaded tool files");
+if (seen.length) note("index.html", seen.join("; "));
+
+// ---- every tool page renders ----
+for (const id of ids) {
+  const p = await ctx.newPage();
+  const errs = watch(p);
+  const name = `${id}-calculator.html`;
+  try {
+    await p.goto(`${base}/${name}`, { waitUntil: "networkidle", timeout: 20000 });
+    await p.waitForTimeout(250);
+    const text = await p.innerText("body");
+    for (const bad of ERROR_TEXT) if (text.includes(bad)) errs.push(`shows "${bad}"`);
+    if (await p.locator(".tool-body .loading").count()) errs.push("still says Loading…");
+    if (!(await p.locator(".tool-body").evaluate((el) => el.childElementCount > 0).catch(() => false))) errs.push("rendered nothing");
+    const title = await p.title();
+    if (!title || title.length < 8) errs.push("has no title");
+  } catch (e) { errs.push("did not load: " + String(e).split("\n")[0]); }
+  if (errs.length) note(name, errs.join("; "));
+  await p.close();
+}
+
+// ---- the written pages ----
+for (const name of ["about.html", "privacy.html"]) {
+  const p = await ctx.newPage();
+  const errs = watch(p);
+  await p.goto(`${base}/${name}`, { waitUntil: "networkidle" });
+  if (!(await p.locator("h1").count())) errs.push("has no heading");
+  if (errs.length) note(name, errs.join("; "));
+  await p.close();
+}
+
+await browser.close();
+server.close();
+
+if (failures.length) {
+  console.error(`\n${failures.length} page(s) in trouble:\n` + failures.map((f) => "  - " + f).join("\n") + "\n");
+  process.exit(1);
+}
+console.log(`Smoke test passed: ${ids.length} tool pages, the home page and 2 written pages, with no errors.`);
