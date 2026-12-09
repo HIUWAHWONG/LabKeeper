@@ -743,3 +743,15 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
 .badge-toast-x:hover { background: var(--hover); }
 @media (max-width: 560px) { .badge-toast { right: 10px; left: 10px; bottom: 10px; max-width: none; } }
 @media (prefers-reduced-motion: reduce) { .badge-toast { transition: opacity .2s ease; transform: none; } }
+
+/* A citation the reader is meant to copy: set apart from the prose, and wrapping rather than
+   overflowing, because a DOI URL cannot be broken at a space. */
+.cite-block {
+  margin: 1rem 0;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--accent);
+  background: var(--hover);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}

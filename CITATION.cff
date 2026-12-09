@@ -1,16 +1,29 @@
 cff-version: 1.2.0
 message: "If Xook helps your work, please cite it as below."
 title: "Xook: free, open-source calculators for the lab bench"
+abstract: >-
+  Xook is a collection of calculators and record-keeping tools for molecular
+  biology, chemistry and cell culture, running entirely in the browser with no
+  account and no upload. Each calculation lives in a tested JavaScript module and
+  is checked against an established reference implementation where one exists.
 type: software
 authors:
   - family-names: Huang
     given-names: Xiaohua
     orcid: "https://orcid.org/0009-0001-7972-2393"
+doi: 10.5281/zenodo.25019876
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25019876
+    description: "Archived release on Zenodo"
+  - type: url
+    value: "https://xook.uk/"
+    description: "The running site"
 repository-code: "https://github.com/HIUWAHWONG/Xook"
 url: "https://xook.uk/"
 license: MIT
-version: 3.2.0
-date-released: "2026-12-07"
+version: 3.3.0
+date-released: "2026-12-09"
 keywords:
   - laboratory
   - calculator

@@ -1,6 +1,8 @@
 {
   "url": "https://xook.uk",
   "name": "Xook",
+  "doi": "10.5281/zenodo.25019876",
+  "_doiHelp": "The Zenodo DOI for the archived source. It appears in the home page's structured data and in the citation block on the about page. Empty means no DOI is published.",
   "googleVerification": [
     "0sJf8hsMiy1S4wUffCa4X7WOjq4NGqZ2ISZtxPC_Bv8",
     "JmU5wnEdYSIgFy0CWTzih2SaaBg5P3X4k5Trt2Roc74"

@@ -219,3 +219,31 @@ test("the home page's structured data is well formed", () => {
   blocks[0].forEach((b) => flat(b));
   assert.ok(JSON.stringify(blocks[0]).length < 2000, "the block stays small");
 });
+
+test("the DOI is the same in every place that publishes it", () => {
+  const DOI = "10.5281/zenodo.25019876";
+  const cff = read("CITATION.cff");
+
+  // CITATION.cff is what GitHub's "Cite this repository" button reads, so its version must not
+  // drift from the package it describes: a citation naming a version the project no longer has
+  // sends a reader to the wrong archive.
+  const field = (k) => (cff.match(new RegExp(`^${k}:\\s*"?([^"\\n]+)"?\\s*$`, "m")) || [])[1];
+  assert.strictEqual(field("cff-version"), "1.2.0");
+  assert.strictEqual(field("doi"), DOI);
+  assert.strictEqual(field("version"), JSON.parse(read("package.json")).version,
+    "CITATION.cff version must match package.json");
+  assert.match(field("date-released"), /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(cff.includes(`value: ${DOI}`), "the DOI is also under identifiers");
+
+  assert.ok(read("README.md").includes(`zenodo.org/badge/DOI/${DOI}.svg`), "README badge");
+  assert.ok(read("README.md").includes(`doi       = {${DOI}}`), "README BibTeX");
+  assert.ok(read("about.html").includes(`https://doi.org/${DOI}`), "the built about page links it");
+  assert.strictEqual(JSON.parse(read("site.json")).doi, DOI);
+
+  // And in the home page's structured data, as an identifier rather than only a link in prose.
+  const [, app] = JSON.parse(read("index.html")
+    .match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.strictEqual(app.identifier.propertyID, "DOI");
+  assert.strictEqual(app.identifier.value, DOI);
+  assert.ok(app.sameAs.includes(`https://doi.org/${DOI}`));
+});

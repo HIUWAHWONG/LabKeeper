@@ -210,6 +210,10 @@ for (const locale of LOCALES) {
         alternateName: "Xook", url: SITE + "/", description: S(locale, "home.description", { count: tools.length }),
         applicationCategory: "EducationalApplication", applicationSubCategory: "Laboratory calculators",
         operatingSystem: "Web Browser", isAccessibleForFree: true,
+        ...(site.doi ? {
+          identifier: { "@type": "PropertyValue", propertyID: "DOI", value: site.doi },
+          sameAs: [`https://doi.org/${site.doi}`, "https://github.com/HIUWAHWONG/Xook"],
+        } : {}),
         featureList: [...new Set(tools.map((t) => t.category))].join(", "),
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
     ],
