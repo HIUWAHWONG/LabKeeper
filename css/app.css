@@ -843,3 +843,39 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
 .ab1-file { font: inherit; font-size: 12px; margin-top: 6px; }
 .ab1-seq { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6;
   margin: 0; white-space: pre-wrap; word-break: break-all; color: var(--text); }
+/* ---------- Bench alerts & ELN formula bar ---------- */
+.bench-alerts { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
+.bench-alert { display: flex; align-items: flex-start; gap: 8px; padding: 8px 11px; border-radius: 10px;
+  font-size: 12.5px; line-height: 1.45; background: var(--soft-orange); color: var(--ink-orange); }
+.bench-alert.is-err { background: var(--soft-red); color: var(--ink-red); }
+.bench-alert-dot { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-top: 1px;
+  border-radius: 50%; font-size: 11px; font-weight: 700; background: currentColor; color: var(--panel); }
+.formula-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px;
+  padding: 7px 10px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); }
+.formula-text { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
+  color: var(--muted); overflow-x: auto; white-space: nowrap; flex: 1; }
+.formula-copy { flex: none; font: inherit; font-size: 11.5px; font-weight: 500; padding: 3px 8px; min-height: 24px;
+  border: 1px solid var(--field-line); border-radius: 6px; background: var(--panel); color: var(--text); cursor: pointer; }
+.formula-copy:hover { border-color: var(--accent); color: var(--accent); }
+.formula-copy.ok { border-color: var(--ok); color: var(--ok); }
+
+/* ---------- UpSet Plot single-active accordion ---------- */
+.upset-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.upset-head .field { margin-bottom: 0; flex: 1; }
+.upset-tsv-box { margin-bottom: 12px; padding: 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.upset-tsv-box textarea { min-height: 84px; font-size: 12.5px; }
+.upset-acc { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.upset-item { border: 1px solid var(--line); border-radius: 10px; background: var(--field); overflow: hidden; }
+.upset-item.is-open { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.upset-bar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 5px 10px;
+  border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.upset-bar:hover { background: var(--hover); }
+.upset-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.upset-name-lbl { flex: 1; font-size: 13.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upset-pill { font-size: 11.5px; color: var(--muted); background: var(--bg); padding: 1px 7px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.upset-chev { font-size: 11px; color: var(--muted); transition: transform .15s ease; }
+.upset-item.is-open .upset-chev { transform: rotate(180deg); color: var(--accent); }
+.upset-body { padding: 4px 10px 10px; border-top: 1px solid var(--line); background: var(--bg); }
+.upset-body input { height: 32px; font-size: 13px; margin-bottom: 6px; }
+.upset-body .field { margin-bottom: 0; }
+.upset-body textarea { height: 96px; min-height: 96px; max-height: 150px; font-size: 12.5px; line-height: 1.4; }
