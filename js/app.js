@@ -176,20 +176,29 @@
   /**
    * The badges already found, 16px and in a row. Locked ones are not drawn at all: a line of dashed
    * circles advertises what the visitor has not done, which is noise on a page about tools.
+   *
+   * The badge library is not loaded on the home page - it arrives when the page goes idle - so the
+   * row starts empty and hidden, and fills itself when the library turns up. onReady lets the
+   * caller reveal the divider at the same moment, so a visitor with no badges sees neither.
    */
-  function badgeRow() {
-    const B = LK.badges;
-    if (!B || !B.emblem) return null;
-    const state = B.load();
-    const found = B.BADGES.filter((b) => state.earned[b.id]);
-    if (!found.length) return null;
-    return h("a", { class: "badge-row", href: "#/badges", "aria-label": found.length + " badges found" },
-      found.map((b) => {
+  function badgeRow(onReady) {
+    const row = h("a", { class: "badge-row", href: "#/badges", hidden: "", "aria-label": "Badges" });
+    withBadges((B) => {
+      if (!B || !B.emblem) return;
+      const state = B.load();
+      const found = B.BADGES.filter((b) => state.earned[b.id]);
+      if (!found.length) return;
+      for (const b of found) {
         const el = B.emblem(b, false);
         el.setAttribute("title", b.name + " \u2014 " + b.line + " (" + state.earned[b.id] + ")");
         el.removeAttribute("aria-hidden");
-        return el;
-      }));
+        row.appendChild(el);
+      }
+      row.setAttribute("aria-label", found.length + " badges found");
+      row.removeAttribute("hidden");
+      if (onReady) onReady();
+    });
+    return row;
   }
 
   function visitCount(opts) {
@@ -366,10 +375,10 @@
         h("div", { class: "hero-top" },
           h("h1", null, "Read the number. Get it right."),
           (() => {
-            const found = badgeRow();
-            return h("div", { class: "hero-status" }, found,
-              found ? h("span", { class: "status-div", "aria-hidden": "true" }) : null,
-              visitCount({ bare: true }));
+            const divider = h("span", { class: "status-div", "aria-hidden": "true", hidden: "" });
+            return h("div", { class: "hero-status" },
+              badgeRow(() => divider.removeAttribute("hidden")),
+              divider, visitCount({ bare: true }));
           })())),
       chips,
       sections.length ? sections : h("p", { class: "muted" }, "No tool matches “" + q + "”."),

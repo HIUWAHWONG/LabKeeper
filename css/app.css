@@ -150,15 +150,14 @@ code, .seq, kbd { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospa
 @media print { .hero-art { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .hero-art { animation: heroFade .6s ease both; } }
 @keyframes heroFade { from { opacity: 0; } }
-.hit-count { position: absolute; top: 6px; right: 0; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
-  padding: 5px 12px 5px 10px; border-radius: 999px; background: var(--hover); color: var(--muted);
+.hit-count { position: static; display: inline-flex; align-items: center; gap: 4px; color: var(--muted);
   font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; }
 .hit-count b { color: var(--text); font-weight: 600; font-size: 14px; letter-spacing: -.01em; }
 .hit-count svg { opacity: .7; flex: none; }
 .hit-count[hidden] { display: none; }
 /* Too narrow to float beside a heading that wraps: it sits above the title instead. */
 @media (max-width: 760px) {
-  .hit-count { position: static; align-self: flex-start; margin: 0 0 12px; padding: 4px 11px 4px 9px; font-size: 12px; }
+  .hit-count { font-size: 12px; }
   .hit-count b { font-size: 13px; }
   .hero { display: flex; flex-direction: column; align-items: flex-start; }
 }
@@ -779,16 +778,23 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
 .hero-top h1 { margin: 0; }
 
 /* iOS-style pill: barely there until you look at it. */
-.hero-status { display: inline-flex; align-items: center; gap: 9px; padding: 5px 11px; border-radius: 999px;
-  background: rgba(0, 0, 0, 0.03); border: 0.5px solid rgba(0, 0, 0, 0.08); }
+.hero-status { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px;
+  border-radius: 999px; background: rgba(0, 0, 0, 0.03); border: 0.5px solid rgba(0, 0, 0, 0.08);
+  white-space: nowrap; flex-shrink: 0; }
+.hero-status > * { position: static; float: none; }
 @media (prefers-color-scheme: dark) {
   .hero-status { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
 }
-.hero-status .hit-count { margin: 0; padding: 0; border: 0; background: none; gap: 5px; }
-.status-div { width: 1px; align-self: stretch; margin: 1px 0; background: rgba(0, 0, 0, 0.1); }
+.hero-status .hit-count { margin: 0; padding: 0; border: 0; background: none; }
+.status-div { flex: none; width: 1px; height: 12px; background: rgba(0, 0, 0, 0.1); }
 @media (prefers-color-scheme: dark) { .status-div { background: rgba(255, 255, 255, 0.14); } }
-.badge-row { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
-.badge-row .badge-emblem { width: 16px; height: 16px; }
+.badge-row { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+/* An explicit rule, because the display above would otherwise defeat the hidden attribute. */
+.badge-row[hidden], .status-div[hidden] { display: none; }
+.badge-row .badge-emblem { position: static; display: inline-flex; align-items: center; flex: none; }
+/* In the pill the disc goes: at 16px a filled circle and the glyph inside it occupy the same
+   pixels, so only the glyph is kept, in the badge's own ink. */
+.badge-row .badge-emblem { width: 16px; height: 16px; background: none; }
 .badge-row .badge-emblem svg { width: 16px; height: 16px; }
 .badge-row:hover .badge-emblem { opacity: .75; }
 

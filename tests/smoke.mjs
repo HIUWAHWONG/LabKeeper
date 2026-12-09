@@ -84,6 +84,23 @@ const linked = new Set(await page.locator('.tool-card').evaluateAll(
   (els) => els.map((a) => (a.getAttribute("href") || "").replace(/^#\//, ""))));
 const unreachable = ids.filter((id) => !linked.has(id));
 if (unreachable.length) note("index.html", `no card links to ${unreachable.join(", ")}`);
+// The status pill: a fresh browser has no badges and no visit figure, so it renders empty and
+// proves nothing. Seed both and check each part actually reaches the pill - the badge library is
+// not loaded on the home page by default, which once left the row permanently blank.
+await page.addInitScript(() => {
+  localStorage.setItem("lk-badges", JSON.stringify({ opens: 3, tools: { molarity: 1 }, categories: ["Solutions & buffers"],
+    dayList: ["2026-12-01"], days: 1, earned: { first: "2026-12-01" }, firstSeen: "2026-12-01" }));
+  localStorage.setItem("lk-visits", JSON.stringify({ n: 82, day: "2026-12-01" }));
+});
+await page.reload({ waitUntil: "networkidle" });
+// The library loads when the page goes idle, so wait rather than sampling once.
+try { await page.waitForSelector(".badge-row .badge-emblem", { timeout: 8000 }); }
+catch (e) { note("index.html", "the seeded badge did not reach the status pill"); }
+if (!(await page.locator(".hero-status .hit-count:visible").count())) note("index.html", "the seeded visit count did not reach the status pill");
+const stray = await page.locator(".hero-status > *").evaluateAll(
+  (els) => els.filter((el) => getComputedStyle(el).position !== "static").map((el) => el.className));
+if (stray.length) note("index.html", `a status-pill child is positioned, so it can escape the pill: ${stray.join(", ")}`);
+
 const quick = await page.locator(".cards-quick .tool-card").count();
 if (quick !== 9) note("index.html", `the quick-access grid holds ${quick} cards, expected 9`);
 if (cards !== ids.length + quick) note("index.html", `${ids.length} tools + ${quick} quick cards, but ${cards} cards on the page`);
