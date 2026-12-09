@@ -1,0 +1,159 @@
+/* The language scaffolding in scripts/build-pages.mjs.
+
+   While the site has one language most of this is quiet: there is no hreflang to check and the
+   sitemap is the plain list it has always been. That is exactly when a scaffold rots, so the second
+   half of this file builds the whole site twice in a temporary copy — once as it ships, once with a
+   second language bolted on — and checks what that second language produces. A language is cheap to
+   add only if adding one is known to work before anybody needs it. */
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+
+const ROOT = path.join(__dirname, "..");
+const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), "utf8");
+const site = JSON.parse(read("site.json"));
+const en = JSON.parse(read("i18n", "en.json"));
+
+// Every string the build asks for by name. Missing one from English is a crash at build time,
+// because English is what every other language falls back to.
+const REQUIRED = ["site.tagline", "home.title", "home.description", "home.h1", "home.allTools",
+  "tool.title", "tool.description", "tool.about", "tool.method", "tool.related", "tool.privacy",
+  "about.title", "about.description", "privacy.title", "privacy.description",
+  "manifest.name", "manifest.shortName"];
+
+test("English is complete, because it is what every other language falls back to", () => {
+  assert.strictEqual(en.code, "en");
+  for (const k of REQUIRED) assert.ok(en.strings[k], `i18n/en.json has no "${k}"`);
+});
+
+test("a string's placeholders are ones the build fills in", () => {
+  // The build passes {count} to home.description, {title} to the tool strings and {category} to
+  // tool.related. A placeholder it does not pass would survive into the page as literal braces.
+  const allowed = { "home.description": ["count"], "tool.title": ["title"], "tool.about": ["title"],
+    "tool.description": ["summary"], "tool.related": ["category"] };
+  for (const [k, v] of Object.entries(en.strings)) {
+    for (const m of v.matchAll(/{(\w+)}/g)) {
+      assert.ok((allowed[k] || []).includes(m[1]), `i18n/en.json "${k}" uses {${m[1]}}, which the build does not pass`);
+    }
+  }
+});
+
+test("every language site.json lists has a file that agrees about its own code", () => {
+  for (const code of site.locales || []) {
+    const f = path.join(ROOT, "i18n", code + ".json");
+    assert.ok(fs.existsSync(f), `site.json lists "${code}" but i18n/${code}.json is missing`);
+    assert.strictEqual(JSON.parse(fs.readFileSync(f, "utf8")).code, code);
+  }
+});
+
+test("a language code cannot collide with a page at the root", () => {
+  // /ja/ and a tool called "ja" would want the same URL. Nothing stops someone adding one later.
+  const taken = new Set(fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")).map((f) => f.replace(/\.html$/, "")));
+  for (const code of site.locales || []) assert.ok(!taken.has(code), `language "${code}" collides with ${code}.html`);
+});
+
+/* ---------- the part that only bites once a second language exists ---------- */
+
+function buildWith(locales) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "xook-i18n-"));
+  for (const d of ["js", "css", "scripts", "seo", "i18n", "icons"]) {
+    fs.cpSync(path.join(ROOT, d), path.join(dir, d), { recursive: true });
+  }
+  for (const f of ["site.json", "favicon.svg"]) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+  if (locales.length) {
+    const s = JSON.parse(fs.readFileSync(path.join(dir, "site.json"), "utf8"));
+    s.locales = locales.map((l) => l.code);
+    fs.writeFileSync(path.join(dir, "site.json"), JSON.stringify(s, null, 2));
+    for (const l of locales) fs.writeFileSync(path.join(dir, "i18n", l.code + ".json"), JSON.stringify(l, null, 2));
+  }
+  execFileSync(process.execPath, [path.join(dir, "scripts", "build-pages.mjs")], { cwd: dir, stdio: "pipe" });
+  return dir;
+}
+
+// Deliberately partial: it translates some strings, overrides one tool's title, and leaves
+// tool.related alone, so the fallback to English is exercised rather than assumed.
+const PARTIAL = {
+  code: "xx", name: "Test", htmlLang: "xx",
+  strings: { "home.title": "XX home", "tool.title": "{title} XX", "tool.about": "XX {title}" },
+  tools: { oligo: { title: "XX oligo" } },
+};
+
+test("a second language gets a complete set of pages, and the first keeps its own paths", () => {
+  const dir = buildWith([PARTIAL]);
+  const atRoot = fs.readdirSync(dir).filter((f) => f.endsWith(".html")).sort();
+  const atXx = fs.readdirSync(path.join(dir, "xx")).filter((f) => f.endsWith(".html")).sort();
+  assert.deepStrictEqual(atXx, atRoot, "the second language is missing pages the first one has");
+  assert.ok(atRoot.includes("index.html") && atRoot.includes("oligo-calculator.html"));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("hreflang names every language on every page, in both directions", () => {
+  const dir = buildWith([PARTIAL]);
+  const expect = (p, self) => {
+    const html = fs.readFileSync(path.join(dir, p), "utf8");
+    const tags = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)]
+      .map((m) => [m[1], m[2]]);
+    const langs = tags.map((t) => t[0]).sort();
+    // Including the page's own language: a group that leaves out its own member is ignored wholesale.
+    assert.deepStrictEqual(langs, ["en", "x-default", "xx"], `${p} hreflang set is ${langs}`);
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)">/)[1];
+    assert.strictEqual(tags.find((t) => t[0] === self)[1], canonical, `${p} does not point at itself`);
+    assert.strictEqual(tags.find((t) => t[0] === "x-default")[1], tags.find((t) => t[0] === "en")[1],
+      `${p} x-default should be the English page`);
+  };
+  for (const p of ["index.html", "oligo-calculator.html", "about.html", "privacy.html"]) expect(p, "en");
+  for (const p of ["index.html", "oligo-calculator.html", "about.html", "privacy.html"]) expect("xx/" + p, "xx");
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("a page in a language directory still reaches the assets at the root", () => {
+  const dir = buildWith([PARTIAL]);
+  const html = fs.readFileSync(path.join(dir, "xx", "oligo-calculator.html"), "utf8");
+  for (const f of ["css/app.css", "js/app.js", "js/version.js", "manifest.webmanifest", "favicon.svg"]) {
+    assert.ok(html.includes(`"../${f}`), `xx/oligo-calculator.html does not reach ../${f}`);
+    assert.ok(!new RegExp(`"${f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(html),
+      `xx/oligo-calculator.html still has a root-relative "${f}"`);
+  }
+  // The app reads this to find the one service worker and the tool scripts at the root.
+  assert.match(html, /root:"\.\.\/"/);
+  assert.ok(!fs.readFileSync(path.join(dir, "oligo-calculator.html"), "utf8").includes("root:"),
+    "the root language should carry no root prefix at all");
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("what a language has not translated falls back to English rather than going blank", () => {
+  const dir = buildWith([PARTIAL]);
+  const html = fs.readFileSync(path.join(dir, "xx", "oligo-calculator.html"), "utf8");
+  assert.match(html, /<title>XX oligo XX<\/title>/, "the translated title and tool name should both be used");
+  assert.match(html, /<h2>More cloning &amp; pcr tools<\/h2>/, "an untranslated string should fall back to English");
+  assert.ok(!html.includes("{title}") && !html.includes("{category}"), "a placeholder reached the page");
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("the sitemap lists every language and annotates the alternates", () => {
+  const one = buildWith([]);
+  const plain = fs.readFileSync(path.join(one, "sitemap.xml"), "utf8");
+  assert.ok(!plain.includes("xhtml"), "with one language the sitemap should stay a plain list");
+  const n = (plain.match(/<loc>/g) || []).length;
+  fs.rmSync(one, { recursive: true, force: true });
+
+  const two = buildWith([PARTIAL]);
+  const map = fs.readFileSync(path.join(two, "sitemap.xml"), "utf8");
+  assert.strictEqual((map.match(/<loc>/g) || []).length, n * 2, "a second language should double the URLs");
+  assert.ok(map.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"'), "alternates need the xhtml namespace");
+  assert.ok(map.includes("<loc>https://xook.uk/xx/oligo-calculator</loc>"));
+  const first = map.slice(map.indexOf("<url>"), map.indexOf("</url>"));
+  for (const lang of ["en", "xx", "x-default"]) assert.ok(first.includes(`hreflang="${lang}"`), `no ${lang} alternate`);
+  fs.rmSync(two, { recursive: true, force: true });
+});
+
+test("the offline cache holds every language's pages, not only the first one's", () => {
+  const dir = buildWith([PARTIAL]);
+  const sw = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
+  assert.ok(sw.includes("xx/index.html"), "the second language's home page is not cached");
+  assert.ok(sw.includes("xx/oligo-calculator.html"), "the second language's tool pages are not cached");
+  fs.rmSync(dir, { recursive: true, force: true });
+});

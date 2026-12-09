@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0 (2026-12-09)
+
+* **The site can be built in more than one language.** Nothing is translated yet and nothing about the site changes today: English is still built at the root and the pages it produces are identical to yesterday's. What is new is that adding a language is now writing `i18n/<code>.json`, listing the code in `site.json` and rebuilding — the language's URL prefix, `hreflang`, the sitemap alternates, the `<html lang>`, the paths back up to the shared CSS and scripts, and the offline cache all follow from that list. `i18n/README.md` explains it.
+* A language only has to translate what it has translated. Any string, any tool title, and any of the written pages under `seo/` falls back to English when the language does not provide it, so a half-finished translation builds and reads sensibly instead of going blank.
+* `tests/i18n.test.js` builds the whole site twice in a temporary copy, once as it ships and once with a second language added, and checks what the second language produces: a complete set of pages, an `hreflang` group that names every language in both directions including its own, assets reached back at the root, untranslated strings falling back, and both languages in the sitemap and the offline cache. A scaffold nobody has used yet is exactly the kind that rots quietly.
+
 ## 2.3.1 (2026-12-08)
 
 * The repository is now `HIUWAHWONG/Xook`, so the links to it from the About and Privacy pages, the README, the contributing guide and the citation file point at the new name. GitHub redirects the old address, so nothing that already pointed at it breaks.

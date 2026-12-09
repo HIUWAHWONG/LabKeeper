@@ -15,6 +15,51 @@ const site = JSON.parse(read("site.json"));
 const SITE = site.url.replace(/\/$/, "");
 const check = process.argv.includes("--check");
 
+// ---------- languages ----------
+// English is the default and is built at the root (/oligo-calculator). Any other language is built
+// under a prefix of its own (/ja/oligo-calculator) from i18n/<code>.json, and may override the site
+// text, a tool's own title and summary, and the written pages under i18n/<code>/seo/. Anything it
+// does not translate falls back to English, so a half-finished language still builds.
+//
+// Adding a language is: write i18n/<code>.json, list the code in site.json "locales", rebuild.
+// Nothing below branches on which language is being built, and with one language the extra markup
+// (hreflang, per-language sitemap entries) is left out entirely rather than emitted pointing at
+// itself. tests/i18n.test.js checks that a second language produces a complete, reciprocal set.
+const DEFAULT_CODE = "en";
+const localeCodes = [DEFAULT_CODE, ...(site.locales || []).filter((c) => c !== DEFAULT_CODE)];
+const LOCALES = localeCodes.map((code) => {
+  const f = `i18n/${code}.json`;
+  if (!fs.existsSync(rel(f))) throw new Error(`site.json lists locale "${code}" but ${f} is missing`);
+  const data = JSON.parse(read(f));
+  if (data.code !== code) throw new Error(`${f} declares code "${data.code}" but is named for "${code}"`);
+  const dir = code === DEFAULT_CODE ? "" : code + "/";
+  return { code, dir, htmlLang: data.htmlLang || code, name: data.name || code,
+    // How deep the page sits, so a page under /ja/ can still reach /css/app.css. Relative paths keep
+    // the site working when the files are opened straight from disk, which an absolute /css/ would not.
+    up: dir ? "../".repeat(dir.split("/").filter(Boolean).length) : "",
+    strings: data.strings || {}, toolText: data.tools || {} };
+});
+const EN = LOCALES[0];
+const multilingual = LOCALES.length > 1;
+
+// A string in this language, falling back to English, with {placeholders} filled in.
+function S(locale, key, vars) {
+  let v = locale.strings[key];
+  if (v === undefined) v = EN.strings[key];
+  if (v === undefined) throw new Error(`No string "${key}" in i18n/${EN.code}.json`);
+  return vars ? v.replace(/{(\w+)}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : v;
+}
+// A tool's title and summary in this language; untranslated tools keep the English from js/tools/.
+const toolText = (locale, t) => ({ ...t, ...(locale.toolText[t.id] || {}) });
+// A written page or SEO file in this language, falling back to the English original.
+function localeRead(locale, file) {
+  const own = `i18n/${locale.code}/${file}`;
+  return read(fs.existsSync(rel(own)) ? own : file);
+}
+function localeExists(locale, file) {
+  return fs.existsSync(rel(`i18n/${locale.code}/${file}`)) || fs.existsSync(rel(file));
+}
+
 // ---------- load tool definitions without a browser ----------
 // Libraries only the figure tools need. They are fetched with the tool, not on every page.
 const LAZY_LIBS = { plot: "js/lib/plot.js", stats: "js/lib/stats.js", figui: "js/lib/figui.js",
@@ -59,13 +104,29 @@ for (const t of tools) {
   ids.add(t.id);
 }
 
-// Extra text per tool (how it works, FAQ) extracted from the tools: seo/tools.json
-const seoText = fs.existsSync(rel("seo/tools.json")) ? JSON.parse(read("seo/tools.json")) : {};
+// Extra text per tool (how it works, FAQ) lives in seo/tools.json, and in
+// i18n/<code>/seo/tools.json for a language that has translated it; the page loop loads it per language.
 
 // ---------- helpers ----------
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const pageUrl = (t) => (t ? `${SITE}/${t.id}-calculator` : `${SITE}/`);
-const scriptTags = (list) => list.map((f) => `  <script src="${assetUrl(f)}"></script>`).join("\n");
+// Where a page lives. `page` is a tool, or one of "", "about", "privacy".
+const pagePath = (page) => (page && page.id ? `${page.id}-calculator` : page || "");
+const pageUrl = (page, locale = EN) => `${SITE}/${locale.dir}${pagePath(page)}`;
+// Where a page writes to on disk; the root language keeps the paths it has always had.
+const pageFile = (page, locale = EN) => `${locale.dir}${page && page.id ? `${page.id}-calculator.html` : page ? page + ".html" : "index.html"}`;
+// An asset, reached from a page in this language. A page under /ja/ walks back up to the root,
+// so the site keeps working when the files are opened straight from disk.
+const localeAsset = (f, locale = EN) => locale.up + assetUrl(f);
+const scriptTags = (list, locale = EN) => list.map((f) => `  <script src="${localeAsset(f, locale)}"></script>`).join("\n");
+
+// hreflang. Left out entirely while the site has one language: a lone self-referencing tag says
+// nothing, and a set where A points at B without B pointing back is worse than none at all, so the
+// tags are generated from one list for every language at once and tests/i18n.test.js checks them.
+function hreflangTags(page) {
+  if (!multilingual) return "";
+  return LOCALES.map((l) => `  <link rel="alternate" hreflang="${l.htmlLang}" href="${pageUrl(page, l)}">`)
+    .concat(`  <link rel="alternate" hreflang="x-default" href="${pageUrl(page, EN)}">`).join("\n");
+}
 // Search Console's ownership tag. It lives in site.json so it survives a rebuild: pasted straight
 // into a generated page it would be wiped by the next build, and CI would fail the --check.
 // A site answering on more than one hostname is more than one property in Search Console, and
@@ -75,36 +136,48 @@ const verifyTag = verifyTokens
   .map((t) => `  <meta name="google-site-verification" content="${esc(t)}">`)
   .join("\n");
 
-const fingerprintHtml = (html) => html
-  .replace('href="css/app.css"', `href="${assetUrl("css/app.css")}"`)
-  .replace('src="js/app.js"', `src="${assetUrl("js/app.js")}"`);
+const ROOT_REFS = ["manifest.webmanifest", "favicon.svg", "icons/icon-192.png", "icons/og-image.png"];
+const fingerprintHtml = (html, locale = EN) => {
+  let out = html
+    .replace('href="css/app.css"', `href="${localeAsset("css/app.css", locale)}"`)
+    .replace('src="js/app.js"', `src="${localeAsset("js/app.js", locale)}"`);
+  // Everything else the templates name sits at the root and is shared between languages.
+  if (locale.up) for (const f of ROOT_REFS) out = out.split(`"${f}"`).join(`"${locale.up}${f}"`);
+  return out;
+};
 const template = read("scripts/page-template.html");
 
-function allToolsList(exceptId) {
+function allToolsList(locale, exceptId) {
   const cats = [];
   for (const t of tools) if (!cats.includes(t.category)) cats.push(t.category);
   return cats.map((c) => `<h3>${esc(c)}</h3>\n<p>` + tools.filter((t) => t.category === c && t.id !== exceptId)
-    .map((t) => `<a href="${t.id}-calculator">${esc(t.title)}</a>`).join(" · ") + "</p>").join("\n");
+    .map((t) => `<a href="${t.id}-calculator">${esc(toolText(locale, t).title)}</a>`).join(" · ") + "</p>").join("\n");
 }
 
-function render({ tool, title, description, info, jsonld }) {
+function render({ tool, locale = EN, title, description, info, jsonld }) {
+  const hreflang = hreflangTags(tool || "");
   return fingerprintHtml(template
     .replace("{{VERIFY}}\n", verifyTag ? verifyTag + "\n" : "")
+    .replace("{{HREFLANG}}\n", hreflang ? hreflang + "\n" : "")
+    .replace(/{{HTML_LANG}}/g, locale.htmlLang)
     .replace(/{{TITLE}}/g, esc(title))
     .replace(/{{DESCRIPTION}}/g, esc(description))
-    .replace(/{{CANONICAL}}/g, pageUrl(tool))
+    .replace(/{{CANONICAL}}/g, pageUrl(tool || "", locale))
     .replace(/{{SITE}}/g, SITE)
     .replace(/{{ADSENSE}}/g, site.adsenseClient)
     .replace("{{AD_SLOTS}}", JSON.stringify(site.adSlots || {}))
+    // The app registers the service worker and resolves tool scripts against this, so a page in a
+    // language sub-directory still reaches the one copy at the root.
+    .replace("{{LK_EXTRA}}", locale.up ? `,root:${JSON.stringify(locale.up)}` : "")
     .replace("{{JSONLD}}", JSON.stringify(jsonld).replace(/</g, "\\u003c"))
     .replace("{{HEAD_EXTRA}}", tool ? `  <script>if(!location.hash)history.replaceState(null,"","#/${tool.id}");</script>` : "")
     .replace("{{TOOL_ID}}", tool ? tool.id : "")
     .replace("{{PAGE_INFO}}", info.split("\n").map((l) => "    " + l).join("\n"))
-    .replace("{{CORE_SCRIPTS}}", scriptTags(coreScripts))
+    .replace("{{CORE_SCRIPTS}}", scriptTags(coreScripts, locale))
     // Tools load on demand (js/app.js). A tool's own page loads it up front so it is ready immediately.
     .replace("{{TOOL_SCRIPTS}}", tool
-      ? scriptTags([...(tool.needs || []).map((n) => LAZY_LIBS[n]).filter(Boolean), "js/tools/" + tool.id + ".js"])
-      : ""));
+      ? scriptTags([...(tool.needs || []).map((n) => LAZY_LIBS[n]).filter(Boolean), "js/tools/" + tool.id + ".js"], locale)
+      : ""), locale);
 }
 
 // ---------- pages ----------
@@ -115,79 +188,101 @@ out["js/tools-manifest.js"] = "/* GENERATED by scripts/build-pages.mjs. What the
     summary: t.summary, keywords: t.keywords || "", remember: t.remember !== false,
     needs: t.needs && t.needs.length ? t.needs : undefined, src: "js/tools/" + t.id + ".js" })), null, 2).replace(/\n/g, "\n  ") +
   ";\n})(typeof globalThis !== \"undefined\" ? globalThis : this);\n";
-out["index.html"] = render({
-  tool: null,
-  title: "Xook · Free lab calculators and tools for biology and chemistry",
-  description: `${tools.length} free, private lab tools: molarity and dilutions, primer Tm, DNA/RNA quantity, qPCR ΔΔCt, cloning, cell seeding, plate layouts, freezer boxes and more. Runs entirely in your browser.`,
-  info: '<h1 class="seo-h1">Xook &middot; Free lab calculators and tools for biology and chemistry</h1>\n'
-    + read("seo/home.html").trim() + "\n<h2>All tools</h2>\n" + allToolsList(),
-  jsonld: { "@context": "https://schema.org", "@type": "WebSite", name: "Xook", url: SITE + "/",
-    description: "Free, private calculators and tools for the lab bench." },
-});
-for (const t of tools) {
-  const extra = seoText[t.id] || {};
-  // The page's one <h1>, in the HTML rather than drawn by a script, so a crawler that does not run
-  // JavaScript still sees what the page is about. The app removes it when it mounts: its own header
-  // already carries the title, and two <h1>s on one screen would be one too many.
-  const info = [`<h1 class="seo-h1">${extra.h1 || esc(t.title)}</h1>`,
-    `<h2>About the ${esc(t.title)} tool</h2>`, `<p>${esc(t.summary)}</p>`];
-  // Tools that compute something explain the formula; the organisation tools (boxes, plate layouts,
-  // labels) have no formula to show, so they name their own heading instead.
-  if (extra.method) info.push(`<h3>${esc(extra.methodTitle || "How it's calculated")}</h3>`, extra.method);
-  for (const [q, a] of extra.faq || []) info.push(`<h3>${esc(q)}</h3>`, `<p>${a}</p>`);
-  info.push("<p>Runs entirely in your browser: nothing you enter is uploaded. Always double-check values that matter for an experiment.</p>");
-  info.push(`<h2>More ${esc(t.category.toLowerCase())} tools</h2>`, "<p>" + tools.filter((x) => x.category === t.category && x.id !== t.id)
-    .map((x) => `<a href="${x.id}-calculator">${esc(x.title)}</a>`).join(" · ") + "</p>");
-  out[`${t.id}-calculator.html`] = render({
-    tool: t,
-    title: `${t.title} – free online tool | Xook`,
-    description: `${t.summary} Free, no sign-up, runs in your browser.`.slice(0, 300),
-    info: info.join("\n"),
-    jsonld: [
-      { "@context": "https://schema.org", "@type": "WebApplication", name: t.title + " (Xook)", url: pageUrl(t),
-        description: t.summary, applicationCategory: "UtilitiesApplication", operatingSystem: "Web Browser",
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, isPartOf: { "@type": "WebSite", name: "Xook", url: SITE + "/" } },
-      // The questions on the page, marked up as questions. Google has limited FAQ rich results to a
-      // few kinds of site, so this is unlikely to change how the result looks; it costs nothing and
-      // it states plainly what the page holds.
-      ...(extra.faq && extra.faq.length ? [{ "@context": "https://schema.org", "@type": "FAQPage",
-        mainEntity: extra.faq.map(([q, a]) => ({ "@type": "Question", name: q,
-          acceptedAnswer: { "@type": "Answer", text: a } })) }] : []),
-    ],
+for (const locale of LOCALES) {
+  const seoText = JSON.parse(localeExists(locale, "seo/tools.json") ? localeRead(locale, "seo/tools.json") : "{}");
+
+  out[pageFile("", locale)] = render({
+    tool: null, locale,
+    title: S(locale, "home.title"),
+    description: S(locale, "home.description", { count: tools.length }),
+    info: `<h1 class="seo-h1">${S(locale, "home.h1")}</h1>\n`
+      + localeRead(locale, "seo/home.html").trim()
+      + `\n<h2>${esc(S(locale, "home.allTools"))}</h2>\n` + allToolsList(locale),
+    jsonld: { "@context": "https://schema.org", "@type": "WebSite", name: "Xook", url: SITE + "/",
+      description: S(locale, "site.tagline") },
   });
+
+  for (const tool of tools) {
+    const t = toolText(locale, tool);
+    const extra = seoText[t.id] || {};
+    // The page's one <h1>, in the HTML rather than drawn by a script, so a crawler that does not run
+    // JavaScript still sees what the page is about. The app removes it when it mounts: its own header
+    // already carries the title, and two <h1>s on one screen would be one too many.
+    const info = [`<h1 class="seo-h1">${extra.h1 || esc(t.title)}</h1>`,
+      `<h2>${esc(S(locale, "tool.about", { title: t.title }))}</h2>`, `<p>${esc(t.summary)}</p>`];
+    // Tools that compute something explain the formula; the organisation tools (boxes, plate layouts,
+    // labels) have no formula to show, so they name their own heading instead.
+    if (extra.method) info.push(`<h3>${esc(extra.methodTitle || S(locale, "tool.method"))}</h3>`, extra.method);
+    for (const [q, a] of extra.faq || []) info.push(`<h3>${esc(q)}</h3>`, `<p>${a}</p>`);
+    info.push(`<p>${esc(S(locale, "tool.privacy"))}</p>`);
+    info.push(`<h2>${esc(S(locale, "tool.related", { category: t.category.toLowerCase() }))}</h2>`,
+      "<p>" + tools.filter((x) => x.category === tool.category && x.id !== tool.id)
+        .map((x) => `<a href="${x.id}-calculator">${esc(toolText(locale, x).title)}</a>`).join(" · ") + "</p>");
+    out[pageFile(tool, locale)] = render({
+      tool, locale,
+      title: S(locale, "tool.title", { title: t.title }),
+      description: S(locale, "tool.description", { summary: t.summary }).slice(0, 300),
+      info: info.join("\n"),
+      jsonld: [
+        { "@context": "https://schema.org", "@type": "WebApplication", name: t.title + " (Xook)", url: pageUrl(tool, locale),
+          description: t.summary, applicationCategory: "UtilitiesApplication", operatingSystem: "Web Browser",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, isPartOf: { "@type": "WebSite", name: "Xook", url: SITE + "/" } },
+        // The questions on the page, marked up as questions. Google has limited FAQ rich results to a
+        // few kinds of site, so this is unlikely to change how the result looks; it costs nothing and
+        // it states plainly what the page holds.
+        ...(extra.faq && extra.faq.length ? [{ "@context": "https://schema.org", "@type": "FAQPage",
+          mainEntity: extra.faq.map(([q, a]) => ({ "@type": "Question", name: q,
+            acceptedAnswer: { "@type": "Answer", text: a } })) }] : []),
+      ],
+    });
+  }
 }
 
 // ---------- static pages (about, privacy) ----------
 const staticTemplate = read("scripts/static-template.html");
-const STATIC = {
-  "about.html": { title: "About Xook – free, private lab tools", source: "about.html",
-    description: "Why Xook exists, how it is built and tested, how to use it offline, and how to suggest a tool." },
-  "privacy.html": { title: "Privacy – Xook", source: "privacy.html",
-    description: "What Xook stores on your device, what never leaves your computer, and how the advertising on the site works." },
-};
-for (const [file, meta] of Object.entries(STATIC)) {
-  out[file] = fingerprintHtml(staticTemplate
-    .replace("{{VERIFY}}\n", verifyTag ? verifyTag + "\n" : "")
-    .replace(/{{TITLE}}/g, esc(meta.title))
-    .replace(/{{DESCRIPTION}}/g, esc(meta.description))
-    .replace(/{{CANONICAL}}/g, `${SITE}/${file.replace(/\.html$/, "")}`)
-    .replace(/{{SOURCE}}/g, meta.source)
-    .replace("{{CONTENT}}", read("seo/" + meta.source).trim().split("\n").map((l) => "      " + l).join("\n")));
+const STATIC = ["about", "privacy"];
+for (const locale of LOCALES) {
+  for (const name of STATIC) {
+    const source = name + ".html";
+    const hreflang = hreflangTags(name);
+    out[pageFile(name, locale)] = fingerprintHtml(staticTemplate
+      .replace("{{VERIFY}}\n", verifyTag ? verifyTag + "\n" : "")
+      .replace("{{HREFLANG}}\n", hreflang ? hreflang + "\n" : "")
+      .replace(/{{HTML_LANG}}/g, locale.htmlLang)
+      .replace(/{{TITLE}}/g, esc(S(locale, name + ".title")))
+      .replace(/{{DESCRIPTION}}/g, esc(S(locale, name + ".description")))
+      .replace(/{{CANONICAL}}/g, pageUrl(name, locale))
+      .replace(/{{SOURCE}}/g, source)
+      .replace("{{CONTENT}}", localeRead(locale, "seo/" + source).trim().split("\n").map((l) => "      " + l).join("\n")), locale);
+  }
 }
 
-const urls = [`${SITE}/`, ...tools.map(pageUrl), `${SITE}/about`, `${SITE}/privacy`];
-out["sitemap.xml"] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  urls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n") + "\n</urlset>\n";
+// The sitemap lists every page in every language. While there is one language it stays the plain
+// list it has always been; a second language adds the alternates, which have to name every language
+// including the page's own or Google ignores the group.
+const sitemapEntries = [];
+for (const locale of LOCALES) {
+  for (const page of ["", ...tools, ...STATIC]) {
+    sitemapEntries.push({ page, loc: pageUrl(page, locale) });
+  }
+}
+const alternates = (page) => (!multilingual ? "" : LOCALES
+  .map((l) => `\n    <xhtml:link rel="alternate" hreflang="${l.htmlLang}" href="${pageUrl(page, l)}"/>`)
+  .join("") + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(page, EN)}"/>\n  `);
+const urls = sitemapEntries.map((e) => e.loc);
+out["sitemap.xml"] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"' +
+  (multilingual ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : "") + ">\n" +
+  sitemapEntries.map((e) => `  <url><loc>${e.loc}</loc>${alternates(e.page)}</url>`).join("\n") + "\n</urlset>\n";
 out["robots.txt"] = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
 out["manifest.webmanifest"] = JSON.stringify({
-  name: "Xook – lab tools", short_name: "Xook", description: "Free, private calculators and tools for the lab bench.",
+  name: S(EN, "manifest.name"), short_name: S(EN, "manifest.shortName"), description: S(EN, "site.tagline"),
   start_url: "./", scope: "./", display: "standalone", background_color: "#f5f5f7", theme_color: "#0a66ff",
   icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
     { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }],
 }, null, 2) + "\n";
 
 // Offline cache: the app shell plus every script; the cache name changes whenever any of them changes.
-const assets = ["./", "index.html", ...Object.keys(out).filter((f) => f.endsWith("-calculator.html")), "css/app.css", "favicon.svg", "manifest.webmanifest", "icons/icon-192.png",
+const assets = ["./", ...Object.keys(out).filter((f) => f.endsWith(".html") && !f.startsWith("seo/")), "css/app.css", "favicon.svg", "manifest.webmanifest", "icons/icon-192.png",
   ...coreScripts, ...libFiles.filter((f) => lazyLibFiles.has(f)), ...toolFiles, ...fs.readdirSync(rel("js")).filter((f) => f.startsWith("vendor")).flatMap((d) =>
     fs.statSync(rel("js", d)).isDirectory() ? fs.readdirSync(rel("js", d)).map((f) => `js/${d}/${f}`) : []), "js/app.js"]
   .map(assetUrl);
@@ -206,11 +301,18 @@ for (const [f, content] of Object.entries(out)) {
   const p = rel(f);
   const old = fs.existsSync(p) ? fs.readFileSync(p, "utf8") : null;
   if (old === content) continue;
-  if (check) stale.push(f); else fs.writeFileSync(p, content);
+  if (check) stale.push(f);
+  else { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, content); }
 }
 // Remove pages of tools that no longer exist
-for (const f of fs.readdirSync(ROOT).filter((f) => f.endsWith("-calculator.html"))) {
-  if (!out[f]) { if (check) stale.push(f + " (obsolete)"); else fs.unlinkSync(rel(f)); }
+for (const locale of LOCALES) {
+  const dir = locale.dir ? rel(locale.dir) : ROOT;
+  if (!fs.existsSync(dir)) continue;
+  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith("-calculator.html"))) {
+    const f = locale.dir + name;
+    if (!out[f]) { if (check) stale.push(f + " (obsolete)"); else fs.unlinkSync(rel(f)); }
+  }
 }
 if (check && stale.length) { console.error("Generated files are out of date: " + stale.join(", ") + "\nRun: node scripts/build-pages.mjs"); process.exit(1); }
-console.log(`${check ? "Checked" : "Built"} ${tools.length} tool pages, index, sitemap (${urls.length} URLs), manifest and sw.js (cache ${version}).`);
+const langs = multilingual ? ` in ${LOCALES.length} languages (${LOCALES.map((l) => l.code).join(", ")})` : "";
+console.log(`${check ? "Checked" : "Built"} ${tools.length} tool pages, index, sitemap (${urls.length} URLs), manifest and sw.js (cache ${version})${langs}.`);
