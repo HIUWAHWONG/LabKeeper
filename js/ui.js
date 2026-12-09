@@ -155,7 +155,9 @@
       r.table.rows.forEach((row) => lines.push(row.map(cell).join("\t")));
     }
     if (r.steps) el.appendChild(h("ol", { class: "steps" }, r.steps.map((s) => h("li", null, s))));
-    if (r.note) el.appendChild(h("p", { class: "note" }, r.note));
+    const aEl = benchAlerts(r.alerts); if (aEl) el.appendChild(aEl);
+    const fEl = formulaBar(r.formula); if (fEl) { el.appendChild(fEl); lines.push("Formula: " + r.formula); }
+    if (r.note) el.appendChild(h("p", { class: "note" }, r.note));    
     el.appendChild(copyButton(() => lines.concat(r.steps || []).join("\n")));
   }
 
