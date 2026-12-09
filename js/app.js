@@ -148,8 +148,9 @@
    * nothing else; a visit is counted once a day per browser. If the endpoint is not there — running
    * from a file, or before the counter is set up — nothing is shown.
    */
+  let visitPosted = false;      // one session adds at most one, whatever happens to localStorage
   function visitCount() {
-    const el = h("div", { class: "hit-count", hidden: "" });
+    const el = h("div", { class: "hit-count", hidden: "", title: "Visits to LabKeeper" });
     const show = (n) => {
       if (!(n >= 0)) return;
       el.textContent = n.toLocaleString() + (n === 1 ? " visit" : " visits");
@@ -159,15 +160,18 @@
     try { cached = JSON.parse(localStorage.getItem("lk-visits") || "null"); } catch (e) { /* private mode */ }
     if (cached && cached.n) show(cached.n);                       // last known figure, straight away
     const today = new Date().toISOString().slice(0, 10);
-    const counted = cached && cached.day === today;
-    fetch("/api/hits", { method: counted ? "GET" : "POST", headers: { accept: "application/json" } })
+    const counted = visitPosted || (cached && cached.day === today);
+    const method = counted ? "GET" : "POST";
+    if (method === "POST") visitPosted = true;
+    const ask = (retry) => fetch("/api/hits", { method, headers: { accept: "application/json" }, cache: "no-store" })
       .then((r) => (r.ok && r.status !== 204 ? r.json() : null))
       .then((d) => {
         if (!d || typeof d.visits !== "number") return;
         show(d.visits);
         try { localStorage.setItem("lk-visits", JSON.stringify({ n: d.visits, day: today })); } catch (e) { /* ignore */ }
       })
-      .catch(() => { /* offline, or no counter set up */ });
+      .catch(() => { if (retry) setTimeout(() => ask(false), 1500); });  // one retry: a cold start can be slow
+    ask(true);
     return el;
   }
 

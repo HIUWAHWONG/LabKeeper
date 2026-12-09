@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 (2026-12-08)
+
+* The visit counter asks again once if the first request fails (a function waking up from cold can take a moment), never sends more than one increment per session whatever happens to local storage, and bypasses the HTTP cache.
+
 ## 1.7.0 (2026-12-08)
 
 * **Tables are a spreadsheet now, not a wall of text.** Every tool that takes a matrix — DE analysis, heatmap, PCA, bar plot, standard curve, dose-response — shows a grid with a header row, numbered rows and right-aligned numbers, instead of a monospace blob in a text box. Cells are editable, Tab and Enter move between them, columns and rows can be added or removed, and **a block pasted from Excel fills the cells it needs** rather than landing as one lump of text. Pasting into the corner replaces the whole table. A matrix too large to edit (past about 4000 cells) is shown as a preview of the first 60 rows and kept whole underneath, so a 20 000-gene matrix still loads.
