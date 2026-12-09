@@ -11,29 +11,19 @@
     summary: "Draw publication-ready circular plasmid maps with directional gene features, promoters, and scale ticks.",
     keywords: "plasmid map vector diagram circular cloning promoter resistance png maker",
     render(root) {
-      const css = h("style", {}, `
-        .pm-w{display:flex;flex-direction:column;gap:1rem;font-family:system-ui,-apple-system,sans-serif}
-        .pm-c{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:1rem;background:rgba(128,128,128,.03)}
-        .pm-r{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-bottom:.75rem}
-        .pm-f{display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:140px}
-        .pm-f label{font-size:.8rem;font-weight:600;opacity:.85}
-        .pm-in,.pm-ta{padding:.45rem .6rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:.86rem}
-        .pm-ta{width:100%;min-height:115px;font-family:monospace;font-size:.8rem;box-sizing:border-box}
-        .pm-b{padding:.48rem .85rem;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:rgba(128,128,128,.12);color:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
-        .pm-bp{background:#0f62fe;color:#fff;border-color:#0f62fe}
-        .pm-cv{max-width:100%;border-radius:8px;border:1px solid rgba(128,128,128,.2);background:#fff}
-      `);
-
-      const nameIn = h("input", { class: "pm-in", value: "pLV-CMV-EGFP-Puro", oninput: () => draw() });
-      const sizeIn = h("input", { class: "pm-in", type: "number", value: "7450", min: "500", oninput: () => draw() });
+      const T = LK.ui.theme();
+      const nameIn = h("input", { value: "pLV-CMV-EGFP-Puro", oninput: () => draw() });
+      const sizeIn = h("input", { type: "number", value: "7450", min: "500", oninput: () => draw() });
       const featBox = h("textarea", {
-        class: "pm-ta",
+        class: "tk-ta",
         placeholder: "Format: Name, Start_bp, End_bp, Strand(+ or -), Color_Hex",
-        value: "CMV Promoter, 220, 810, +, #0f62fe\nEGFP, 860, 1580, +, #198038\nWPRE, 1650, 2240, +, #8a3ffc\nPGK Promoter, 2320, 2820, +, #0072c3\nPuroR, 2850, 3450, +, #fa4d56\n3' LTR, 3600, 4230, +, #525252\npUC Ori, 4650, 5320, -, #d97706\nAmpR, 5480, 6340, -, #d93025\n5' LTR, 6650, 7280, +, #525252",
+        // Written out rather than taken from the theme: this is text in a box the user edits, and
+        // a colour is only a colour here once it is a value they can change.
+        value: "CMV Promoter, 220, 810, +, #0a66ff\nEGFP, 860, 1580, +, #1f9d63\nWPRE, 1650, 2240, +, #7a3ff2\nPGK Promoter, 2320, 2820, +, #0e8fa8\nPuroR, 2850, 3450, +, #d12f2f\n3' LTR, 3600, 4230, +, #6e6e73\npUC Ori, 4650, 5320, -, #e07a10\nAmpR, 5480, 6340, -, #d12f2f\n5' LTR, 6650, 7280, +, #6e6e73",
         oninput: () => draw()
       });
 
-      const cv = h("canvas", { class: "pm-cv", width: 640, height: 520 });
+      const cv = h("canvas", { class: "tk-cv", width: 640, height: 520 });
 
       function draw() {
         const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
@@ -42,20 +32,20 @@
         const total = Math.max(500, parseInt(sizeIn.value, 10) || 5000);
         const cx = W / 2, cy = H / 2 + 10, R = 155;
 
-        ctx.strokeStyle = "#374151";
+        ctx.strokeStyle = T.ink;
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(cx, cy, R, 0, Math.PI * 2);
         ctx.stroke();
 
         const step = total <= 3000 ? 500 : total <= 10000 ? 1000 : 2000;
-        ctx.fillStyle = "#6b7280";
+        ctx.fillStyle = T.muted;
         ctx.font = "11px sans-serif";
         for (let bp = 0; bp < total; bp += step) {
           const ang = (bp / total) * Math.PI * 2 - Math.PI / 2;
           const x1 = cx + Math.cos(ang) * (R - 5), y1 = cy + Math.sin(ang) * (R - 5);
           const x2 = cx + Math.cos(ang) * (R + 5), y2 = cy + Math.sin(ang) * (R + 5);
-          ctx.strokeStyle = "#6b7280"; ctx.lineWidth = 1.2;
+          ctx.strokeStyle = T.muted; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
 
           const lx = cx + Math.cos(ang) * (R - 22), ly = cy + Math.sin(ang) * (R - 22);
@@ -64,7 +54,7 @@
         }
 
         const lines = featBox.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        const palette = ["#0f62fe", "#198038", "#d93025", "#8a3ffc", "#d97706", "#0072c3"];
+        const palette = [T.accent, T.good, T.bad, T.series[3], T.warn, T.series[4]];
 
         lines.forEach((line, idx) => {
           const parts = line.split(",").map(s => s.trim());
@@ -104,32 +94,32 @@
           const rightSide = Math.cos(mid) >= 0;
           const p3x = p2x + (rightSide ? 16 : -16);
 
-          ctx.strokeStyle = "#9ca3af"; ctx.lineWidth = 1;
+          ctx.strokeStyle = T.muted; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.lineTo(p3x, p2y); ctx.stroke();
 
-          ctx.fillStyle = "#111827";
+          ctx.fillStyle = T.ink;
           ctx.font = "bold 11px sans-serif";
           ctx.textAlign = rightSide ? "left" : "right";
           ctx.textBaseline = "middle";
           ctx.fillText(`${label} (${Math.round(start)}..${Math.round(end)})`, p3x + (rightSide ? 4 : -4), p2y);
         });
 
-        ctx.fillStyle = "#111827";
+        ctx.fillStyle = T.ink;
         ctx.font = "bold 15px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(nameIn.value || "Plasmid", cx, cy - 8);
-        ctx.fillStyle = "#4b5563";
+        ctx.fillStyle = T.muted;
         ctx.font = "12px sans-serif";
         ctx.fillText(`${total.toLocaleString()} bp`, cx, cy + 12);
       }
 
-      root.append(css, h("div", { class: "pm-w" }, [
-        h("div", { class: "pm-c" }, [
-          h("div", { class: "pm-r" }, [
-            h("div", { class: "pm-f" }, [h("label", {}, "Plasmid Name"), nameIn]),
-            h("div", { class: "pm-f" }, [h("label", {}, "Total Length (bp)"), sizeIn]),
-            h("button", { class: "pm-b pm-bp", type: "button", onclick: () => draw() }, "Redraw Map"),
-            h("button", { class: "pm-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = `${nameIn.value || "Plasmid"}_Map.png`; a.click(); } }, "Download PNG")
+      root.append(h("div", { class: "tk-w" }, [
+        h("div", { class: "card" }, [
+          h("div", { class: "tk-r" }, [
+            h("div", { class: "field" }, [h("label", {}, "Plasmid Name"), nameIn]),
+            h("div", { class: "field" }, [h("label", {}, "Total Length (bp)"), sizeIn]),
+            h("button", { class: "btn btn btn-primary", type: "button", onclick: () => draw() }, "Redraw Map"),
+            h("button", { class: "btn", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = `${nameIn.value || "Plasmid"}_Map.png`; a.click(); } }, "Download PNG")
           ]),
           h("label", { style: "font-size:.8rem;font-weight:600;display:block;margin-bottom:.3rem" }, "Features (Name, Start, End, Strand +/-, Color)"),
           featBox,

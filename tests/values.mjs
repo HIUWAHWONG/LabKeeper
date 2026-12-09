@@ -62,7 +62,7 @@ const tiles = (page, sel) => page.$$eval(sel, (els) => Object.fromEntries(els.ma
   await page.goto(`${base}/protein-mw-calculator.html`, { waitUntil: "networkidle" });
   await page.fill("textarea", seq);
   await page.waitForTimeout(250);
-  const t = await tiles(page, ".pr-box");
+  const t = await tiles(page, ".tk-box");
   near("protein MW (Da)", num(t["Molecular Weight"].match(/\(([\d.]+)/)[1]), 14313.004, 0.05);
   near("protein pI", num(t["Theoretical pI"]), 9.32, 0.01);
   near("protein ε reduced", num(t["Extinction Coeff. (Reduced)"]), 37470, 0);
@@ -80,14 +80,15 @@ const tiles = (page, sel) => page.$$eval(sel, (els) => Object.fromEntries(els.ma
 {
   const page = await ctx.newPage();
   await page.goto(`${base}/qpcr-calculator.html`, { waitUntil: "networkidle" });
-  const ins = page.locator(".qp-in");
-  await ins.nth(0).fill("25.10, 25.22, 25.18");
-  await ins.nth(1).fill("18.05, 18.11, 18.02");
-  await ins.nth(2).fill("21.30, 21.42, 21.25");
-  await ins.nth(3).fill("18.10, 18.08, 18.15");
+  // Addressed by name rather than by position: a field that moves in the layout should not
+  // silently start feeding the wrong number into a figure this test is here to protect.
+  await page.fill('input[name="ct-control-target"]', "25.10, 25.22, 25.18");
+  await page.fill('input[name="ct-control-reference"]', "18.05, 18.11, 18.02");
+  await page.fill('input[name="ct-treated-target"]', "21.30, 21.42, 21.25");
+  await page.fill('input[name="ct-treated-reference"]', "18.10, 18.08, 18.15");
   await page.getByRole("button", { name: /Calculate Fold Change/i }).click();   // this panel is not live
   await page.waitForTimeout(250);
-  const t = await tiles(page, ".qp-box");
+  const t = await tiles(page, ".tk-box");
   near("qPCR control ΔCt", num(t["Control ΔCt"]), 7.1067, 0.005);
   near("qPCR treated ΔCt", num(t["Treatment ΔCt"]), 3.2133, 0.005);
   near("qPCR ΔΔCt", num(t["ΔΔCt"]), -3.8933, 0.005);
@@ -96,7 +97,7 @@ const tiles = (page, sel) => page.$$eval(sel, (els) => Object.fromEntries(els.ma
   // slope -3.32 -> 100.07%; slope -3.58 -> 90.3%
   await page.fill('input[type="number"]', "-3.32");
   await page.waitForTimeout(200);
-  const eff = await page.innerText(".qp-w");
+  const eff = await page.innerText(".tk-w");
   near("qPCR efficiency at slope -3.32 (%)", num((eff.match(/([\d.]+)\s*%/) || [])[1]), 100.07, 0.3);
   await page.close();
 }

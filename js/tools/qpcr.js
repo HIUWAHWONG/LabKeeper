@@ -22,26 +22,14 @@
     summary: "Calculate relative gene expression fold change (2^-ΔΔCt) with SD and check qPCR primer efficiency from slope.",
     keywords: "qpcr rt-pcr ddct fold change ct threshold cycle primer efficiency slope",
     render(root) {
-      const css = h("style", {}, `
-        .qp-w{display:flex;flex-direction:column;gap:1rem;font-family:system-ui,-apple-system,sans-serif}
-        .qp-c{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:1rem;background:rgba(128,128,128,.03)}
-        .qp-r{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-bottom:.75rem}
-        .qp-f{display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:170px}
-        .qp-f label{font-size:.8rem;font-weight:600;opacity:.85}
-        .qp-in{padding:.45rem .6rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:.88rem}
-        .qp-b{padding:.48rem .85rem;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:rgba(128,128,128,.12);color:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
-        .qp-bp{background:#0f62fe;color:#fff;border-color:#0f62fe}
-        .qp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem;margin-top:.75rem}
-        .qp-box{padding:.65rem;border-radius:8px;border:1px solid rgba(128,128,128,.2);text-align:center}
-      `);
+      const T = LK.ui.theme();
+      const cTarg = h("input", { name: "ct-control-target", value: "24.12, 24.25, 24.08" });
+      const cRef = h("input", { name: "ct-control-reference", value: "18.05, 18.12, 18.01" });
+      const tTarg = h("input", { name: "ct-treated-target", value: "21.30, 21.42, 21.25" });
+      const tRef = h("input", { name: "ct-treated-reference", value: "18.10, 18.08, 18.15" });
 
-      const cTarg = h("input", { class: "qp-in", value: "24.12, 24.25, 24.08" });
-      const cRef = h("input", { class: "qp-in", value: "18.05, 18.12, 18.01" });
-      const tTarg = h("input", { class: "qp-in", value: "21.30, 21.42, 21.25" });
-      const tRef = h("input", { class: "qp-in", value: "18.10, 18.08, 18.15" });
-
-      const ddOut = h("div", { class: "qp-grid" });
-      const ddErr = h("div", { style: "font-size:.84rem;color:#d93025" }, "");
+      const ddOut = h("div", { class: "tk-grid" });
+      const ddErr = h("div", { class: "fig-error" }, "");
 
       function runDDCT() {
         ddErr.textContent = "";
@@ -69,10 +57,10 @@
           ["Treatment ΔCt", dCtTreat.toFixed(2)],
           ["ΔΔCt", ddCt.toFixed(2)],
           ["Relative Fold Change", `${fold.toFixed(2)}× (${foldLow.toFixed(2)}–${foldHigh.toFixed(2)})`]
-        ].map(([k, v]) => `<div class="qp-box"><div style="font-size:1.1rem;font-weight:700">${v}</div><div style="font-size:.76rem;opacity:.75">${k}</div></div>`).join("");
+        ].map(([k, v]) => `<div class="tk-box"><div style="font-size:1.1rem;font-weight:700">${v}</div><div style="font-size:.76rem;opacity:.75">${k}</div></div>`).join("");
       }
 
-      const slopeIn = h("input", { class: "qp-in", type: "number", step: "0.01", value: "-3.32", oninput: () => runEff() });
+      const slopeIn = h("input", { type: "number", step: "0.01", value: "-3.32", oninput: () => runEff() });
       const effOut = h("div", { style: "font-size:.92rem;font-weight:600;margin-top:.5rem" }, "");
 
       function runEff() {
@@ -83,28 +71,28 @@
         }
         const eff = (Math.pow(10, -1 / sl) - 1) * 100;
         const status = eff >= 90 && eff <= 110 ? "Optimal (90%–110%)" : "Outside ideal 90%–110% range";
-        effOut.innerHTML = `Amplification Efficiency: <span style="color:${eff >= 90 && eff <= 110 ? "#198038" : "#d93025"}">${eff.toFixed(1)}%</span> (${status})`;
+        effOut.innerHTML = `Amplification Efficiency: <span style="color:${eff >= 90 && eff <= 110 ? T.good : T.bad}">${eff.toFixed(1)}%</span> (${status})`;
       }
 
-      root.append(css, h("div", { class: "qp-w" }, [
-        h("div", { class: "qp-c" }, [
+      root.append(h("div", { class: "tk-w" }, [
+        h("div", { class: "card" }, [
           h("strong", { style: "display:block;margin-bottom:.6rem" }, "1. Relative Gene Expression (Livak 2⁻ᐩᐩᶜᵗ Method)"),
-          h("div", { class: "qp-r" }, [
-            h("div", { class: "qp-f" }, [h("label", {}, "Control — Target Gene Ct (replicates)"), cTarg]),
-            h("div", { class: "qp-f" }, [h("label", {}, "Control — Reference Gene Ct"), cRef])
+          h("div", { class: "tk-r" }, [
+            h("div", { class: "field" }, [h("label", {}, "Control — Target Gene Ct (replicates)"), cTarg]),
+            h("div", { class: "field" }, [h("label", {}, "Control — Reference Gene Ct"), cRef])
           ]),
-          h("div", { class: "qp-r" }, [
-            h("div", { class: "qp-f" }, [h("label", {}, "Treatment — Target Gene Ct (replicates)"), tTarg]),
-            h("div", { class: "qp-f" }, [h("label", {}, "Treatment — Reference Gene Ct"), tRef]),
-            h("button", { class: "qp-b qp-bp", type: "button", onclick: () => runDDCT() }, "Calculate Fold Change")
+          h("div", { class: "tk-r" }, [
+            h("div", { class: "field" }, [h("label", {}, "Treatment — Target Gene Ct (replicates)"), tTarg]),
+            h("div", { class: "field" }, [h("label", {}, "Treatment — Reference Gene Ct"), tRef]),
+            h("button", { class: "btn btn btn-primary", type: "button", onclick: () => runDDCT() }, "Calculate Fold Change")
           ]),
           ddErr,
           ddOut
         ]),
-        h("div", { class: "qp-c" }, [
+        h("div", { class: "card" }, [
           h("strong", { style: "display:block;margin-bottom:.6rem" }, "2. Primer Amplification Efficiency (from Standard Curve Slope)"),
-          h("div", { class: "qp-r" }, [
-            h("div", { class: "qp-f" }, [h("label", {}, "Standard Curve Slope (Ct vs Log10 Copy/Dilution)"), slopeIn])
+          h("div", { class: "tk-r" }, [
+            h("div", { class: "field" }, [h("label", {}, "Standard Curve Slope (Ct vs Log10 Copy/Dilution)"), slopeIn])
           ]),
           effOut
         ])

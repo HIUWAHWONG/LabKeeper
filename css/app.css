@@ -588,6 +588,29 @@ body.static { background: var(--bg); }
 .fig-slider.is-off { opacity: .4; }
 .fig-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .chart-switch { margin-bottom: 10px; }
+/* ---------- the older tools' shared furniture ----------
+   Thirteen tools were each built with a small stylesheet of their own, injected at render time:
+   the same dozen rules under a different two-letter prefix each time, in a blue that belongs to
+   another design system and with no dark mode. They share these classes now, written in the site's
+   own tokens, so they follow the theme and the type scale like everything else. The names are kept
+   short because they are a compatibility layer, not a vocabulary worth growing: anything new should
+   use .card, .btn and .field directly. */
+.tk-w { display: flex; flex-direction: column; gap: 16px; }
+.tk-r { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+.tk-r:last-child { margin-bottom: 0; }
+.tk-r > .field { flex: 1; min-width: 150px; margin-bottom: 0; }
+.tk-ta { width: 100%; min-height: 110px; box-sizing: border-box; }
+/* A canvas or an SVG the tool draws into: it carries its own white page, because a figure that is
+   exported or printed is a figure on paper whatever the screen is set to. */
+.tk-cv { max-width: 100%; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+.tk-tb { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tk-box { background: var(--soft-gray); border-radius: 10px; padding: 12px 14px; }
+.tk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tk-out, .tk-res { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 13px;
+  background: var(--soft-gray); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; word-break: break-all; }
+.tk-list { margin: 0; padding-left: 18px; font-size: 14px; }
+.tk-lbl { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; }
+
 /* Primer table: the sequence is the thing being read, so it gets the monospace and the room, and a
    rule between pairs rather than between every row keeps a forward and its reverse together. */
 .pd-table td { vertical-align: middle; }

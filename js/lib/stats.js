@@ -234,6 +234,29 @@
     return { F, df1, df2, p: fP(F, df1, df2), test: "One-way ANOVA" };
   }
 
+  /**
+   * Benjamini-Hochberg: the adjusted p values that control the false discovery rate, matching
+   * scipy.stats.false_discovery_control and p.adjust(method = "BH") in R.
+   *
+   * Sort the p values, scale each by n/rank, then sweep down from the largest enforcing that the
+   * list never rises — the step that keeps the answer monotonic and is the easiest to leave out.
+   * Holm, above, controls the chance of any false positive at all and is far stricter; this one
+   * accepts a known share of the hits being wrong, which is what a list of thousands of genes wants.
+   */
+  function benjaminiHochberg(ps) {
+    const n = ps.length;
+    if (!n) return [];
+    const order = ps.map((p, i) => i).sort((i, j) => ps[i] - ps[j]);
+    const adj = new Array(n);
+    let running = 1;
+    for (let rank = n; rank >= 1; rank--) {
+      const idx = order[rank - 1];
+      running = Math.min(running, (ps[idx] * n) / rank);
+      adj[idx] = Math.min(1, running);
+    }
+    return adj;
+  }
+
   /** Holm-Bonferroni adjusted p values, in the order given. */
   function holm(ps) {
     const n = ps.length;
@@ -440,6 +463,100 @@
   }
 
   /**
+   * Eigenvalues and eigenvectors of a real symmetric matrix, by cyclic Jacobi rotation.
+   *
+   * Returned largest eigenvalue first, each vector normalised and signed so its largest component
+   * is positive — eigenvectors are only defined up to a sign, and fixing one here means the same
+   * data draws the same way round every time instead of flipping between runs.
+   *
+   * Jacobi rather than power iteration with deflation: it gives every component at once to machine
+   * precision, where deflation loses accuracy on the second and later components as the error in
+   * the first is subtracted back in.
+   */
+  function jacobiEigen(matrix, opts) {
+    const n = matrix.length;
+    const a = matrix.map((r) => r.slice());
+    let v = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    const sweeps = (opts && opts.sweeps) || 100;
+    const eps = (opts && opts.tol) || 1e-14;
+    for (let sweep = 0; sweep < sweeps; sweep++) {
+      let off = 0;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += a[i][j] * a[i][j];
+      if (Math.sqrt(2 * off) < eps) break;
+      for (let p0 = 0; p0 < n - 1; p0++) {
+        for (let q = p0 + 1; q < n; q++) {
+          if (Math.abs(a[p0][q]) < 1e-300) continue;
+          const theta = (a[q][q] - a[p0][p0]) / (2 * a[p0][q]);
+          const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+          const c = 1 / Math.sqrt(t * t + 1), sn = t * c;
+          for (let k = 0; k < n; k++) {
+            const akp = a[k][p0], akq = a[k][q];
+            a[k][p0] = c * akp - sn * akq; a[k][q] = sn * akp + c * akq;
+          }
+          for (let k = 0; k < n; k++) {
+            const apk = a[p0][k], aqk = a[q][k];
+            a[p0][k] = c * apk - sn * aqk; a[q][k] = sn * apk + c * aqk;
+          }
+          for (let k = 0; k < n; k++) {
+            const vkp = v[k][p0], vkq = v[k][q];
+            v[k][p0] = c * vkp - sn * vkq; v[k][q] = sn * vkp + c * vkq;
+          }
+        }
+      }
+    }
+    const order = Array.from({ length: n }, (_, i) => i).sort((i, j) => a[j][j] - a[i][i]);
+    return order.map((idx) => {
+      let vec = v.map((row) => row[idx]);
+      const norm = Math.sqrt(vec.reduce((t, x) => t + x * x, 0)) || 1;
+      vec = vec.map((x) => x / norm);
+      let big = 0;
+      for (let i = 1; i < vec.length; i++) if (Math.abs(vec[i]) > Math.abs(vec[big])) big = i;
+      if (vec[big] < 0) vec = vec.map((x) => -x);
+      return { value: a[idx][idx], vector: vec };
+    });
+  }
+
+  /**
+   * Principal components of a features-by-samples matrix: one row per feature, one column per
+   * sample, which is how expression data arrives. Each feature is centred across the samples, the
+   * sample-by-sample Gram matrix is decomposed, and the coordinates returned are the ones to plot.
+   *
+   * Scores are eigenvector * sqrt(eigenvalue), so distances between samples in the plot are the
+   * distances in the data; the share of variance each component carries is its eigenvalue over
+   * their total. This matches numpy.linalg.eigh on the same Gram matrix, and sklearn's PCA on the
+   * transpose up to the sign of each component.
+   */
+  function pca(rows, opts) {
+    const o = Object.assign({ components: 2, center: true }, opts || {});
+    if (!rows.length) throw new Error("PCA needs at least one feature row");
+    const nS = rows[0].length;
+    if (nS < 2) throw new Error("PCA needs at least two samples");
+    if (rows.some((r) => r.length !== nS)) throw new Error("Every feature must have a value for every sample");
+
+    const centred = o.center ? rows.map((r) => { const m = mean(r); return r.map((x) => x - m); }) : rows.map((r) => r.slice());
+    const K = Array.from({ length: nS }, () => new Array(nS).fill(0));
+    for (const f of centred) {
+      for (let i = 0; i < nS; i++) for (let j = i; j < nS; j++) K[i][j] += f[i] * f[j];
+    }
+    for (let i = 0; i < nS; i++) for (let j = 0; j < i; j++) K[i][j] = K[j][i];
+
+    const eig = jacobiEigen(K);
+    const total = eig.reduce((t, e) => t + Math.max(0, e.value), 0) || 1;
+    const k = Math.min(o.components, nS);
+    const comps = eig.slice(0, k).map((e) => {
+      const value = Math.max(0, e.value);
+      return { eigenvalue: value, explained: (value / total) * 100,
+        scores: e.vector.map((x) => x * Math.sqrt(value)), loadings: e.vector };
+    });
+    return {
+      components: comps, eigenvalues: eig.map((e) => Math.max(0, e.value)), total, samples: nS,
+      features: centred.length,
+      /** One [PC1, PC2, ...] point per sample, which is what gets plotted. */
+      points: Array.from({ length: nS }, (_, i) => comps.map((c) => c.scores[i])),
+    };
+  }
+
+  /**
    * Michaelis-Menten: v = Vmax * S / (Km + S), fitted to the readings themselves.
    *
    * The Lineweaver-Burk line is used only to start the search. As an answer it is a poor one: taking
@@ -522,5 +639,5 @@
   }
 
   LK.stats = { sum, mean, variance, sd, sem, median, describe, lgamma, gammp, erf, ibeta, tP, fP, normCDF, normInv, nctCDF, tCrit,
-    tTest, mannWhitney, anova, holm, pairwise, stars, linfit, nelderMead, inverse, fit4PL, fitMM };
+    tTest, mannWhitney, anova, holm, benjaminiHochberg, pairwise, stars, linfit, nelderMead, inverse, jacobiEigen, pca, fit4PL, fitMM };
 })(typeof globalThis !== "undefined" ? globalThis : this);

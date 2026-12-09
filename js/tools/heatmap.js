@@ -25,40 +25,28 @@
     summary: "Generate row-scaled Z-score expression heatmaps from CSV/TSV matrices locally in your browser.",
     keywords: "heatmap z-score gene expression rna-seq clustering visualization png",
     render(root) {
+      const T = LK.ui.theme();
       let headers = [], rows = [];
-      const css = h("style", {}, `
-        .hm-w{display:flex;flex-direction:column;gap:1rem;font-family:system-ui,-apple-system,sans-serif}
-        .hm-c{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:1rem;background:rgba(128,128,128,.03)}
-        .hm-r{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-bottom:.75rem}
-        .hm-f{display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:150px}
-        .hm-f label{font-size:.8rem;font-weight:600;opacity:.85}
-        .hm-in,.hm-ta{padding:.45rem .6rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:.88rem}
-        .hm-ta{width:100%;min-height:90px;font-family:monospace;font-size:.78rem;box-sizing:border-box}
-        .hm-b{padding:.48rem .85rem;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:rgba(128,128,128,.12);color:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
-        .hm-bp{background:#0f62fe;color:#fff;border-color:#0f62fe}
-        .hm-cv{max-width:100%;border-radius:8px;border:1px solid rgba(128,128,128,.2);background:#fff}
-      `);
-
       const fileIn = h("input", { type: "file", accept: ".csv,.tsv,.txt", style: "display:none", onchange: e => {
         const f = e.target.files[0]; if (!f) return;
         const rd = new FileReader(); rd.onload = ev => { box.value = ev.target.result; draw(); }; rd.readAsText(f);
       }});
       // A spreadsheet rather than a wall of text; the same CSV goes in and out through box.value.
       const box = LK.grid.create({ columns: ["Gene", "Sample_1", "Sample_2"], minRows: 6, onChange: draw });
-      const scaleSel = h("select", { class: "hm-in", onchange: () => draw() }, [
+      const scaleSel = h("select", { onchange: () => draw() }, [
         h("option", { value: "zscore" }, "Row Z-score (Standardized per gene)"),
         h("option", { value: "log2" }, "Log2(x + 1) raw intensity")
       ]);
-      const palSel = h("select", { class: "hm-in", onchange: () => draw() }, [
+      const palSel = h("select", { onchange: () => draw() }, [
         h("option", { value: "bwr" }, "Blue - White - Red (Classic)"),
         h("option", { value: "byg" }, "Blue - Yellow - Red (Viridis-like)")
       ]);
-      const err = h("div", { style: "font-size:.84rem;color:#d93025;margin-top:.4rem" }, "");
-      const cv = h("canvas", { class: "hm-cv", width: 680, height: 460 });
-      const outCard = h("div", { class: "hm-c", style: "display:none" }, [
-        h("div", { class: "hm-r", style: "justify-content:space-between" }, [
+      const err = h("div", { class: "fig-error" }, "");
+      const cv = h("canvas", { class: "tk-cv", width: 680, height: 460 });
+      const outCard = h("div", { class: "card", style: "display:none" }, [
+        h("div", { class: "tk-r", style: "justify-content:space-between" }, [
           h("strong", {}, "Gene Expression Heatmap"),
-          h("button", { class: "hm-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Heatmap.png"; a.click(); } }, "Download PNG")
+          h("button", { class: "btn", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Heatmap.png"; a.click(); } }, "Download PNG")
         ]),
         h("div", { style: "overflow-x:auto;text-align:center" }, [cv])
       ]);
@@ -159,18 +147,18 @@
         ctx.fillText(gMin.toFixed(1), legX + 18, legY + legH);
       }
 
-      root.append(css, h("div", { class: "hm-w" }, [
-        h("div", { class: "hm-c" }, [
-          h("div", { class: "hm-r" }, [
+      root.append(h("div", { class: "tk-w" }, [
+        h("div", { class: "card" }, [
+          h("div", { class: "tk-r" }, [
             fileIn,
-            h("button", { class: "hm-b", type: "button", onclick: () => fileIn.click() }, "Upload CSV/TSV"),
-            h("button", { class: "hm-b", type: "button", onclick: () => { box.value = demoHeatmapCSV(); draw(); } }, "Load Demo Matrix")
+            h("button", { class: "btn", type: "button", onclick: () => fileIn.click() }, "Upload CSV/TSV"),
+            h("button", { class: "btn", type: "button", onclick: () => { box.value = demoHeatmapCSV(); draw(); } }, "Load Demo Matrix")
           ]),
           box.el,
-          h("div", { class: "hm-r", style: "margin-top:.75rem" }, [
-            h("div", { class: "hm-f" }, [h("label", {}, "Scaling"), scaleSel]),
-            h("div", { class: "hm-f" }, [h("label", {}, "Color Palette"), palSel]),
-            h("button", { class: "hm-b hm-bp", type: "button", onclick: () => draw() }, "Plot Heatmap")
+          h("div", { class: "tk-r", style: "margin-top:.75rem" }, [
+            h("div", { class: "field" }, [h("label", {}, "Scaling"), scaleSel]),
+            h("div", { class: "field" }, [h("label", {}, "Color Palette"), palSel]),
+            h("button", { class: "btn btn btn-primary", type: "button", onclick: () => draw() }, "Plot Heatmap")
           ]),
           err
         ]),

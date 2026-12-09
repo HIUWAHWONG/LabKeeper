@@ -152,7 +152,30 @@
     try { showResult(resultEl, fn()); } catch (e) { showResult(resultEl, { error: e.message }); }
   }
 
-  LK.ui = { h, numberField, selectField, segmented, textArea, layout, showResult, compute, copyButton };
+  /**
+   * The colours a tool needs when it draws into a canvas or builds an SVG by hand, read from the
+   * stylesheet at the moment of drawing so the figure follows the theme instead of freezing one.
+   *
+   * `page` is deliberately white in both themes: a figure that will be exported, pasted into a
+   * protocol or printed is a figure on paper, and a dark one would arrive as a black rectangle.
+   * Everything drawn on it is therefore the light-theme ink whatever the screen is set to.
+   */
+  function theme() {
+    const cs = getComputedStyle(document.documentElement);
+    const v = (name, fallback) => (cs.getPropertyValue(name) || "").trim() || fallback;
+    return {
+      page: "#fff",
+      ink: "#1d1d1f", muted: "#6e6e73", line: "#d2d2d7", faint: "#e8e8ed",
+      accent: v("--sol", "#0a66ff"),
+      good: v("--cell", "#1f9d63"),
+      warn: v("--eq", "#e07a10"),
+      bad: "#d12f2f",
+      series: [v("--sol", "#0a66ff"), v("--lab", "#e05a2b"), v("--cell", "#1f9d63"),
+        v("--clone", "#7a3ff2"), v("--data", "#0e8fa8"), v("--seq", "#c2378f"), v("--mol", "#5b4bdb")],
+    };
+  }
+
+  LK.ui = { theme, h, numberField, selectField, segmented, textArea, layout, showResult, compute, copyButton };
   LK.tools = LK.tools || [];
   // app.js replaces this once the shell is running (it also resolves anything waiting on the file).
   LK.registerTool = (def) => LK.tools.push(def);

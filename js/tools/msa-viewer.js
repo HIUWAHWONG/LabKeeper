@@ -33,30 +33,19 @@
     summary: "Visualize aligned FASTA sequences with color-coded bases, mismatch highlighting, and consensus PNG export.",
     keywords: "sequence alignment msa fasta consensus mutation highlight sanger sequencing plot",
     render(root) {
-      const css = h("style", {}, `
-        .al-w{display:flex;flex-direction:column;gap:1rem;font-family:system-ui,-apple-system,sans-serif}
-        .al-c{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:1rem;background:rgba(128,128,128,.03)}
-        .al-ta{width:100%;min-height:110px;padding:.5rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-family:monospace;font-size:.8rem;box-sizing:border-box}
-        .al-r{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin:.65rem 0}
-        .al-in{padding:.45rem .6rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:.86rem}
-        .al-b{padding:.48rem .85rem;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:rgba(128,128,128,.12);color:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
-        .al-bp{background:#0f62fe;color:#fff;border-color:#0f62fe}
-        .al-cv{max-width:100%;border-radius:8px;border:1px solid rgba(128,128,128,.2);background:#fff}
-      `);
-
       const fastaBox = h("textarea", {
-        class: "al-ta",
+        class: "tk-ta",
         placeholder: "Paste aligned FASTA sequences...",
         value: ">WildType_Ref\nATGGTGAGCAAGGGCGAGGAGCTGTTCACCGGGGTGGTGCCCATCCTGGTCGAGCTGGACGGCGACGTAAAC\n>Clone_1_Sanger\nATGGTGAGCAAGGGCGAGGAGCTGTTCACCGGGGTGGTGCCCATCCTGGTCGAGCTGGACGGCGACGTAAAC\n>Clone_2_Mutant\nATGGTGAGCAAGGGCGAGGAGCTGTTCACCGGAGTGGTGCCCATCCTGGTCGAGCTGGACGGCGACGTAAAC\n>Clone_3_Del\nATGGTGAGCAAGGGCGAGGAGCTGTTCACCGGGGTGGTGCCCATCCTGG---AGCTGGACGGCGACGTAAAC",
         oninput: () => draw()
       });
 
-      const modeSel = h("select", { class: "al-in", onchange: () => draw() }, [
+      const modeSel = h("select", { onchange: () => draw() }, [
         h("option", { value: "diff" }, "Highlight mismatches vs 1st sequence"),
         h("option", { value: "all" }, "Color all bases (A / T / C / G)")
       ]);
 
-      const cv = h("canvas", { class: "al-cv", width: 680, height: 220 });
+      const cv = h("canvas", { class: "tk-cv", width: 680, height: 220 });
 
       function draw() {
         const seqs = parseFasta(fastaBox.value);
@@ -131,13 +120,13 @@
         }
       }
 
-      root.append(css, h("div", { class: "al-w" }, [
-        h("div", { class: "al-c" }, [
+      root.append(h("div", { class: "tk-w" }, [
+        h("div", { class: "card" }, [
           fastaBox,
-          h("div", { class: "al-r" }, [
+          h("div", { class: "tk-r" }, [
             modeSel,
-            h("button", { class: "al-b al-bp", type: "button", onclick: () => draw() }, "Plot Alignment"),
-            h("button", { class: "al-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Alignment.png"; a.click(); } }, "Download PNG")
+            h("button", { class: "btn btn btn-primary", type: "button", onclick: () => draw() }, "Plot Alignment"),
+            h("button", { class: "btn", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Alignment.png"; a.click(); } }, "Download PNG")
           ]),
           h("div", { style: "overflow-x:auto" }, [cv])
         ])

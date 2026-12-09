@@ -22,38 +22,23 @@
     summary: "Compare 2 or 3 gene lists to find intersections, unique genes, and export publication-ready Venn diagrams.",
     keywords: "venn diagram gene list overlap intersection unique rna-seq deg compare",
     render(root) {
-      const css = h("style", {}, `
-        .vn-w{display:flex;flex-direction:column;gap:1rem;font-family:system-ui,-apple-system,sans-serif}
-        .vn-c{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:1rem;background:rgba(128,128,128,.03)}
-        .vn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-bottom:.75rem}
-        .vn-box{display:flex;flex-direction:column;gap:.3rem}
-        .vn-in,.vn-ta{padding:.45rem .6rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:.86rem}
-        .vn-ta{min-height:110px;font-family:monospace;font-size:.8rem;resize:vertical}
-        .vn-r{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
-        .vn-b{padding:.48rem .85rem;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:rgba(128,128,128,.12);color:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
-        .vn-bp{background:#0f62fe;color:#fff;border-color:#0f62fe}
-        .vn-cv{max-width:100%;border-radius:8px;border:1px solid rgba(128,128,128,.2);background:#fff}
-        .vn-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;margin-top:.75rem}
-        .vn-card{border:1px solid rgba(128,128,128,.2);border-radius:8px;padding:.65rem;font-size:.82rem}
-        .vn-list{max-height:120px;overflow-y:auto;font-family:monospace;font-size:.78rem;margin-top:.35rem;word-break:break-all;opacity:.9}
-      `);
+      const T = LK.ui.theme();
+      const nA = h("input", { value: "RNA-seq Up" });
+      const nB = h("input", { value: "ChIP-seq Targets" });
+      const nC = h("input", { value: "Pathway Genes (Optional)" });
 
-      const nA = h("input", { class: "vn-in", value: "RNA-seq Up" });
-      const nB = h("input", { class: "vn-in", value: "ChIP-seq Targets" });
-      const nC = h("input", { class: "vn-in", value: "Pathway Genes (Optional)" });
-
-      const tA = h("textarea", { class: "vn-ta", placeholder: "Paste gene list A..." });
-      const tB = h("textarea", { class: "vn-ta", placeholder: "Paste gene list B..." });
-      const tC = h("textarea", { class: "vn-ta", placeholder: "Paste gene list C (leave empty for 2-set Venn)..." });
+      const tA = h("textarea", { class: "tk-ta", placeholder: "Paste gene list A..." });
+      const tB = h("textarea", { class: "tk-ta", placeholder: "Paste gene list B..." });
+      const tC = h("textarea", { class: "tk-ta", placeholder: "Paste gene list C (leave empty for 2-set Venn)..." });
 
       const caseChk = h("input", { type: "checkbox", checked: true });
-      const cv = h("canvas", { class: "vn-cv", width: 560, height: 380 });
-      const resGrid = h("div", { class: "vn-res" });
+      const cv = h("canvas", { class: "tk-cv", width: 560, height: 380 });
+      const resGrid = h("div", { class: "tk-res" });
 
-      const outCard = h("div", { class: "vn-c", style: "display:none" }, [
-        h("div", { class: "vn-r", style: "justify-content:space-between;margin-bottom:.75rem" }, [
+      const outCard = h("div", { class: "card", style: "display:none" }, [
+        h("div", { class: "tk-r", style: "justify-content:space-between;margin-bottom:.75rem" }, [
           h("strong", {}, "Overlap & Venn Diagram"),
-          h("button", { class: "vn-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Venn.png"; a.click(); } }, "Download PNG")
+          h("button", { class: "btn", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Venn.png"; a.click(); } }, "Download PNG")
         ]),
         h("div", { style: "text-align:center" }, [cv]),
         resGrid
@@ -94,8 +79,8 @@
           const onlyB = [...mB.keys()].filter(k => !mA.has(k)).map(k => mB.get(k));
 
           ctx.globalAlpha = 0.42;
-          ctx.fillStyle = "#0f62fe"; ctx.beginPath(); ctx.arc(220, 200, 115, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#d93025"; ctx.beginPath(); ctx.arc(340, 200, 115, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = T.accent; ctx.beginPath(); ctx.arc(220, 200, 115, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = T.bad; ctx.beginPath(); ctx.arc(340, 200, 115, 0, Math.PI * 2); ctx.fill();
           ctx.globalAlpha = 1;
 
           ctx.fillStyle = "#111"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center";
@@ -117,9 +102,9 @@
           const onlyC = [...mC.keys()].filter(k => !mA.has(k) && !mB.has(k)).map(k => mC.get(k));
 
           ctx.globalAlpha = 0.38;
-          ctx.fillStyle = "#0f62fe"; ctx.beginPath(); ctx.arc(230, 165, 95, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#d93025"; ctx.beginPath(); ctx.arc(330, 165, 95, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#198038"; ctx.beginPath(); ctx.arc(280, 245, 95, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = T.accent; ctx.beginPath(); ctx.arc(230, 165, 95, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = T.bad; ctx.beginPath(); ctx.arc(330, 165, 95, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = T.good; ctx.beginPath(); ctx.arc(280, 245, 95, 0, Math.PI * 2); ctx.fill();
           ctx.globalAlpha = 1;
 
           ctx.fillStyle = "#111"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
@@ -150,34 +135,34 @@
         resGrid.innerHTML = "";
         sections.forEach(([title, list]) => {
           const copyBtn = h("button", {
-            class: "vn-b",
+            class: "btn",
             style: "padding:2px 6px;font-size:.72rem",
             type: "button",
             onclick: () => navigator.clipboard.writeText(list.join("\n"))
           }, "Copy");
           resGrid.appendChild(
-            h("div", { class: "vn-card" }, [
+            h("div", { class: "card" }, [
               h("div", { style: "display:flex;justify-content:space-between;align-items:center" }, [
                 h("strong", {}, `${title} (${list.length})`),
                 copyBtn
               ]),
-              h("div", { class: "vn-list" }, list.length ? list.join(", ") : "None")
+              h("div", { class: "tk-list" }, list.length ? list.join(",") : "None")
             ])
           );
         });
       }
 
-      root.append(css, h("div", { class: "vn-w" }, [
-        h("div", { class: "vn-c" }, [
-          h("div", { class: "vn-grid" }, [
-            h("div", { class: "vn-box" }, [nA, tA]),
-            h("div", { class: "vn-box" }, [nB, tB]),
-            h("div", { class: "vn-box" }, [nC, tC])
+      root.append(h("div", { class: "tk-w" }, [
+        h("div", { class: "card" }, [
+          h("div", { class: "tk-grid" }, [
+            h("div", { class: "tk-box" }, [nA, tA]),
+            h("div", { class: "tk-box" }, [nB, tB]),
+            h("div", { class: "tk-box" }, [nC, tC])
           ]),
-          h("div", { class: "vn-r" }, [
+          h("div", { class: "tk-r" }, [
             h("label", { style: "font-size:.84rem;display:flex;align-items:center;gap:.35rem" }, [caseChk, "Case-insensitive matching"]),
-            h("button", { class: "vn-b", type: "button", onclick: () => loadDemo() }, "Load Demo Gene Lists"),
-            h("button", { class: "vn-b vn-bp", type: "button", onclick: () => run() }, "Generate Venn Diagram")
+            h("button", { class: "btn", type: "button", onclick: () => loadDemo() }, "Load Demo Gene Lists"),
+            h("button", { class: "btn btn btn-primary", type: "button", onclick: () => run() }, "Generate Venn Diagram")
           ])
         ]),
         outCard

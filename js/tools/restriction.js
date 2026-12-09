@@ -18,28 +18,17 @@
     summary: "Find common restriction enzyme cut sites and predict linear or circular plasmid fragment sizes (bp).",
     keywords: "restriction enzyme digest cloning ecori bamhi hindiii xhoi bsai plasmid map fragments",
     render(root) {
-      const css = h("style", {}, `
-        .re-w{display:flex;flex-direction:column;gap:1rem;font-family:system-ui,-apple-system,sans-serif}
-        .re-c{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:1rem;background:rgba(128,128,128,.03)}
-        .re-ta{width:100%;min-height:90px;padding:.5rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-family:monospace;font-size:.82rem;box-sizing:border-box}
-        .re-r{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin:.65rem 0}
-        .re-in{padding:.45rem .6rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:.86rem}
-        .re-b{padding:.48rem .85rem;border-radius:6px;border:1px solid #0f62fe;background:#0f62fe;color:#fff;font-size:.84rem;font-weight:600;cursor:pointer}
-        .re-tb{width:100%;border-collapse:collapse;font-size:.83rem;text-align:left;margin-top:.5rem}
-        .re-tb th,.re-tb td{padding:.45rem .6rem;border-bottom:1px solid rgba(128,128,128,.15)}
-      `);
-
       const seqBox = h("textarea", {
-        class: "re-ta",
+        class: "tk-ta",
         placeholder: "Paste plasmid or insert DNA sequence (FASTA supported)...",
         value: "GCTAGCGAATTCATGGTGAGCAAGGGCGAGGAGCTGTTCACCGGATCCGCGGCCGCTAACTCGAG",
         oninput: () => run()
       });
-      const topoSel = h("select", { class: "re-in", onchange: () => run() }, [
+      const topoSel = h("select", { onchange: () => run() }, [
         h("option", { value: "circular" }, "Circular DNA (Plasmid)"),
         h("option", { value: "linear" }, "Linear DNA (PCR Product / Insert)")
       ]);
-      const filterSel = h("select", { class: "re-in", onchange: () => run() }, [
+      const filterSel = h("select", { onchange: () => run() }, [
         h("option", { value: "all" }, "Show all 16 common enzymes"),
         h("option", { value: "single" }, "Single cutters only (1 site)"),
         h("option", { value: "non" }, "Non-cutters only (0 sites)")
@@ -80,19 +69,19 @@
             for (let i = 0; i < pts.length - 1; i++) if (pts[i + 1] - pts[i] > 0) frags.push(pts[i + 1] - pts[i]);
           }
           frags.sort((a, b) => b - a);
-          rows.push({ name, motif, count: sites.length, sites: sites.join(", ") || "-", frags: frags.join(", ") + " bp" });
+          rows.push({ name, motif, count: sites.length, sites: sites.join(",") || "-", frags: frags.join(",") + " bp" });
         }
 
         tblArea.innerHTML = `<div style="font-size:.85rem;font-weight:600;margin-bottom:.4rem">Sequence Length: ${seq.length} bp (${isCirc ? "Circular" : "Linear"})</div>` +
-          `<table class="re-tb"><thead><tr><th>Enzyme</th><th>Site</th><th>Cuts</th><th>Positions (1-based)</th><th>Fragment Sizes</th></tr></thead><tbody>` +
+          `<table class="tk-tb"><thead><tr><th>Enzyme</th><th>Site</th><th>Cuts</th><th>Positions (1-based)</th><th>Fragment Sizes</th></tr></thead><tbody>` +
           rows.map(r => `<tr><td><b>${r.name}</b></td><td><code>${r.motif}</code></td><td>${r.count}</td><td>${r.sites}</td><td>${r.frags}</td></tr>`).join("") +
           `</tbody></table>`;
       }
 
-      root.append(css, h("div", { class: "re-w" }, [
-        h("div", { class: "re-c" }, [
+      root.append(h("div", { class: "tk-w" }, [
+        h("div", { class: "card" }, [
           seqBox,
-          h("div", { class: "re-r" }, [topoSel, filterSel, h("button", { class: "re-b", type: "button", onclick: () => run() }, "Scan Sites")]),
+          h("div", { class: "tk-r" }, [topoSel, filterSel, h("button", { class: "btn", type: "button", onclick: () => run() }, "Scan Sites")]),
           tblArea
         ])
       ]));

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.0 (2026-12-09)
+
+* **Thirteen tools looked like they came from a different website, and now they do not.** Each one carried a small stylesheet of its own, injected when it rendered: the same dozen rules under a different two-letter prefix each time, in a blue borrowed from another design system, with no dark mode at all. They share one set of classes now, written in the site's own tokens, so they follow the theme, the type scale and the focus rings like everything else. The tools: plasmid map, PCA, DE & volcano, heatmap, Venn, qPCR, CRISPR, Gibson, codon optimiser, sequence tools, restriction map, alignment viewer and protein MW.
+* Colours a tool draws with — into a canvas or a hand-built SVG, where a stylesheet cannot reach — now come from `LK.ui.theme()`, read at the moment of drawing. The page a figure is drawn on stays white in both themes on purpose: a figure that will be exported, pasted into a protocol or printed is a figure on paper, and a dark one arrives as a black rectangle.
+* **The volcano tool and PCA no longer carry their own statistics.** Welch's t test, the Benjamini-Hochberg correction and the eigen decomposition move into `js/lib/stats.js` as `benjaminiHochberg`, `pca` and `jacobiEigen`, checked against `scipy.stats.false_discovery_control` and `numpy.linalg.eigh`. On each tool's own demo data nothing visible changes: the same 21 genes pass at FDR 0.05, and PCA reports the same 88.1% and 10.4%.
+* What did change is accuracy, in the direction you would want. The volcano's p values move by at most 1.5 × 10⁻⁸, the library's incomplete beta being tighter than the copy that was in the tool. PCA's components were found by power iteration with deflation, which loses ground on the second component as the error in the first is subtracted back in; by Jacobi rotation every component arrives at once, and agreement with NumPy goes from 1.2 × 10⁻⁷ to 2.8 × 10⁻¹⁴.
+* The qPCR fields the value test drives are addressed by name rather than by position now, so a field that moves in the layout cannot quietly start feeding the wrong number into a figure that test exists to protect.
+
 ## 2.8.0 (2026-12-09)
 
 * **New tool: PCR & qPCR primer designer.** Paste a template, pick Standard PCR or qPCR, and get five pairs with their melting temperatures, composition, dimer risk and a diagram of where they land on the template. Each 3' end is used once across the five, so they are five designs rather than one shifted five times.

@@ -55,21 +55,13 @@
     summary: "Calculate protein molecular weight (kDa), theoretical isoelectric point (pI), and A280 extinction coefficient.",
     keywords: "protein molecular weight kda isoelectric point pi extinction coefficient a280 amino acid",
     render(root) {
-      const css = h("style", {}, `
-        .pr-w{display:flex;flex-direction:column;gap:1rem;font-family:system-ui,-apple-system,sans-serif}
-        .pr-c{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:1rem;background:rgba(128,128,128,.03)}
-        .pr-ta{width:100%;min-height:95px;padding:.5rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-family:monospace;font-size:.82rem;box-sizing:border-box}
-        .pr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.65rem;margin-top:.85rem}
-        .pr-box{padding:.7rem;border-radius:8px;border:1px solid rgba(128,128,128,.2);text-align:center}
-      `);
-
       const seqBox = h("textarea", {
-        class: "pr-ta",
+        class: "tk-ta",
         placeholder: "Paste single-letter amino acid sequence (FASTA supported)...",
         value: ">EGFP_Demo\nMVSKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDATYGKLTLKFICTTGKLPVPWPTLVTTLTYGVQCFSRYPDHMKQHDFFKSAMPEGYVQERTIFFKDDGNYKTRAEVKFEGDTLVNRIELKGIDFKEDGNILGHKLEYNYNSHNVYIMADKQKNGIKVNFKIRHNIEDGSVQLADHYQQNTPIGDGPVLLPDNHYLSTQSALSKDPNEKRDHMVLLEFVTAAGITLGMDELYK",
         oninput: () => run()
       });
-      const grid = h("div", { class: "pr-grid" });
+      const grid = h("div", { class: "tk-grid" });
 
       function run() {
         const seq = seqBox.value.replace(/^>.*$/gm, "").replace(/[^A-Za-z]/g, "").toUpperCase().replace(/\*+$/, "");
@@ -94,11 +86,11 @@
           ["Extinction Coeff. (Reduced)", `${extRed.toLocaleString()} M⁻¹cm⁻¹`],
           ["Extinction Coeff. (Cystines)", `${extOx.toLocaleString()} M⁻¹cm⁻¹`]
         ];
-        grid.innerHTML = cards.map(([k, v]) => `<div class="pr-box"><div style="font-size:1.08rem;font-weight:700">${v}</div><div style="font-size:.76rem;opacity:.75;margin-top:2px">${k}</div></div>`).join("");
+        grid.innerHTML = cards.map(([k, v]) => `<div class="tk-box"><div style="font-size:1.08rem;font-weight:700">${v}</div><div style="font-size:.76rem;opacity:.75;margin-top:2px">${k}</div></div>`).join("");
       }
 
-      root.append(css, h("div", { class: "pr-w" }, [
-        h("div", { class: "pr-c" }, [seqBox, grid])
+      root.append(h("div", { class: "tk-w" }, [
+        h("div", { class: "card" }, [seqBox, grid])
       ]));
       run();
     }

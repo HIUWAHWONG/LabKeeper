@@ -161,3 +161,80 @@ test("a fitted curve can be read in both directions", () => {
   close(f.substrateFor(f.vmax / 2), f.km, 1e-6, "the substrate giving half of Vmax is Km");
   assert.ok(isNaN(f.substrateFor(f.vmax * 1.5)), "no substrate gives a rate above Vmax");
 });
+
+/* Benjamini-Hochberg. Expected values from scipy.stats.false_discovery_control(method="bh"),
+   which is also what p.adjust(method = "BH") gives in R. */
+test("Benjamini-Hochberg matches scipy, ties and all", () => {
+  const ordinary = [0.001, 0.008, 0.039, 0.041, 0.042, 0.06, 0.074, 0.205, 0.212, 0.216, 0.222, 0.45, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+  const want = [0.018, 0.072, 0.1512, 0.1512, 0.1512, 0.18, 0.1902857142857143, 0.3632727272727273,
+    0.3632727272727273, 0.3632727272727273, 0.3632727272727273, 0.675, 0.6923076923076923,
+    0.7714285714285715, 0.84, 0.9, 0.9529411764705882, 1.0];
+  S.benjaminiHochberg(ordinary).forEach((v, i) => close(v, want[i], 1e-12, "p " + ordinary[i]));
+
+  // Equal p values must come out equal, and the sweep must never let the list fall as p rises.
+  const ties = S.benjaminiHochberg([0.01, 0.01, 0.01, 0.04, 0.04, 0.2, 0.2, 0.9]);
+  [0.02666666666666667, 0.02666666666666667, 0.02666666666666667, 0.064, 0.064,
+    0.22857142857142856, 0.22857142857142856, 0.9].forEach((w, i) => close(ties[i], w, 1e-12, "tie " + i));
+  for (let i = 1; i < ties.length; i++) assert.ok(ties[i] >= ties[i - 1] - 1e-15, "never falls");
+
+  assert.deepStrictEqual(S.benjaminiHochberg([]), []);
+  assert.deepStrictEqual(S.benjaminiHochberg([1, 1, 1]), [1, 1, 1]);
+});
+
+test("Benjamini-Hochberg is kinder than Holm, which is the point of it", () => {
+  const ps = [0.001, 0.008, 0.039, 0.041, 0.042, 0.06];
+  const bh = S.benjaminiHochberg(ps), hb = S.holm(ps);
+  for (let i = 0; i < ps.length; i++) assert.ok(bh[i] <= hb[i] + 1e-12, "BH never exceeds Holm");
+  // Ten real effects among a hundred tests is the case the two were built for: Holm, guarding
+  // against a single false positive anywhere, gives up all ten; BH, accepting a known share of
+  // the hits being wrong, keeps them. Which is why a gene list uses this one.
+  const many = [...Array(10).fill(0.004), ...Array(90).fill(0.5)];
+  assert.strictEqual(S.benjaminiHochberg(many).filter((p) => p < 0.05).length, 10);
+  assert.strictEqual(S.holm(many).filter((p) => p < 0.05).length, 0);
+});
+
+/* PCA. Expected values from numpy.linalg.eigh on the same centred Gram matrix. */
+test("PCA matches numpy on the variance each component carries", () => {
+  const rows = [[1, 2, 3], [4, 5, 7], [2, 1, 0.5], [8, 8, 9.5]];
+  const r = S.pca(rows, { components: 2 });
+  close(r.components[0].explained, 95.9105719006516, 1e-10, "PC1 share");
+  close(r.components[1].explained, 4.089428099348409, 1e-10, "PC2 share");
+  assert.strictEqual(r.samples, 3);
+  assert.strictEqual(r.features, 4);
+  close(r.components[0].explained + r.components[1].explained, 100, 1e-9, "three samples have two components");
+  // Distances in the plot are distances in the data.
+  const d = Math.hypot(r.points[0][0] - r.points[2][0], r.points[0][1] - r.points[2][1]);
+  const centred = rows.map((x) => { const m = S.mean(x); return x.map((v) => v - m); });
+  const real = Math.sqrt(centred.reduce((t, f) => t + (f[0] - f[2]) ** 2, 0));
+  close(d, real, 1e-8, "the distance between two samples survives the projection");
+});
+
+test("the same data always draws the same way round", () => {
+  const rows = [[1, 2, 3, 4], [2, 1, 5, 3], [5, 3, 1, 2]];
+  const a = S.pca(rows), b = S.pca(rows.map((r) => r.slice()));
+  assert.deepStrictEqual(a.points, b.points);
+  for (const c of a.components) {
+    let big = 0;
+    c.loadings.forEach((v, i) => { if (Math.abs(v) > Math.abs(c.loadings[big])) big = i; });
+    assert.ok(c.loadings[big] > 0, "the largest loading of each component is positive");
+  }
+});
+
+test("Jacobi finds what we already know the answer to", () => {
+  const e = S.jacobiEigen([[2, 0, 0], [0, 3, 4], [0, 4, 9]]);          // eigenvalues 11, 2, 1
+  close(e[0].value, 11, 1e-12, "largest");
+  close(e[1].value, 2, 1e-12, "middle");
+  close(e[2].value, 1, 1e-12, "smallest");
+  // Av = λv for each pair
+  for (const { value, vector } of e) {
+    const A = [[2, 0, 0], [0, 3, 4], [0, 4, 9]];
+    const Av = A.map((row) => row.reduce((t, x, j) => t + x * vector[j], 0));
+    Av.forEach((v, i) => close(v, value * vector[i], 1e-10, "Av = λv"));
+  }
+});
+
+test("PCA says what it cannot do", () => {
+  assert.throws(() => S.pca([]), /at least one feature/);
+  assert.throws(() => S.pca([[1]]), /at least two samples/);
+  assert.throws(() => S.pca([[1, 2, 3], [1, 2]]), /value for every sample/);
+});
