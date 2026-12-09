@@ -4,7 +4,7 @@ Thanks for helping make everyday lab work easier!
 
 ## Suggest a tool or report a problem
 
-Open an [issue](https://github.com/HIUWAHWONG/LabKeeper/issues). For a wrong result, please give the inputs you used, the result Xook showed and the result you expected (with its source, e.g. a kit manual or paper).
+Open an [issue](https://github.com/HIUWAHWONG/Xook/issues). For a wrong result, please give the inputs you used, the result Xook showed and the result you expected (with its source, e.g. a kit manual or paper).
 
 ## Add a tool
 

@@ -3,7 +3,7 @@
 (function (LK) {
   "use strict";
   const { h } = LK.ui;
-  const REPO = "https://github.com/HIUWAHWONG/LabKeeper";
+  const REPO = "https://github.com/HIUWAHWONG/Xook";
 
   // ---------- categories ----------
   const CATEGORIES = [

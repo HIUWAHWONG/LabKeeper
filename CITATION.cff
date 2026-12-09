@@ -6,10 +6,10 @@ authors:
   - family-names: Huang
     given-names: Xiaohua
     orcid: "https://orcid.org/0009-0001-7972-2393"
-repository-code: "https://github.com/HIUWAHWONG/LabKeeper"
+repository-code: "https://github.com/HIUWAHWONG/Xook"
 url: "https://xook.uk/"
 license: MIT
-version: 2.3.0
+version: 2.3.1
 date-released: "2026-12-07"
 keywords:
   - laboratory

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1 (2026-12-08)
+
+* The repository is now `HIUWAHWONG/Xook`, so the links to it from the About and Privacy pages, the README, the contributing guide and the citation file point at the new name. GitHub redirects the old address, so nothing that already pointed at it breaks.
+
 ## 2.3.0 (2026-12-08)
 
 * **Every page now names itself in plain HTML.** Each page opens with an `<h1>` written into the file rather than drawn by a script, so a crawler that does not run JavaScript still sees what the page is for. The app takes the heading out when it starts, since its own header already carries the title; the twelve tools people search for by name carry a fuller heading, such as "Primer & Oligo Tm Calculator (SantaLucia 1998)".

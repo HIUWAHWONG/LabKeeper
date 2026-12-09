@@ -25,7 +25,7 @@ Every tool shows the formula it uses ("How it's calculated"). The figure tools d
 
 The statistics behind them — Welch's and Student's t tests, the Mann-Whitney U test, one-way ANOVA, the Holm correction, linear regression, four-parameter logistic fitting and power from the noncentral t distribution — are checked against SciPy in the test suite.
 
-Missing a tool you need every week? [Suggest one](https://github.com/HIUWAHWONG/LabKeeper/issues/new?template=tool_request.md).
+Missing a tool you need every week? [Suggest one](https://github.com/HIUWAHWONG/Xook/issues/new?template=tool_request.md).
 
 ## Search Console
 
