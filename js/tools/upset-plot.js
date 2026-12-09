@@ -45,66 +45,86 @@
         count: 5, caseInsensitive: true, sort: "size", topN: "20", includeEmpty: false, look: "accent",
       });
       const st = store.data;
-      let current = null, selected = null, parsed = [];
+           let current = null, selected = null, parsed = [], activeIdx = 0;
 
       const stage = h("div", { class: "fig-stage" });
       const detail = h("div", { class: "card" });
       const errorEl = h("p", { class: "fig-error" });
       const save = () => { store.touch(); run(); };
 
-      // ---- the lists ----
-      const listsWrap = h("div");
-      const fields = [];
+      const listsWrap = h("div", { class: "upset-acc" });
       function buildFields() {
-        listsWrap.innerHTML = ""; fields.length = 0;
+        listsWrap.innerHTML = "";
+        const T = LK.ui.theme();
+        if (activeIdx >= st.count) activeIdx = 0;
         for (let i = 0; i < st.count; i++) {
-          const name = h("input", { value: st.names[i] || "Set " + (i + 1), placeholder: "Set name" });
-          name.addEventListener("input", () => { st.names[i] = name.value; save(); });
-          const ta = textArea({ label: "", value: st.lists[i] || "", rows: 4,
-            placeholder: "Paste gene names — one per line, or comma separated",
-            onChange: () => { st.lists[i] = ta.value(); save(); } });
-          fields.push({ name, ta });
-          listsWrap.appendChild(h("div", { class: "field" }, name, ta.el));
+          const isOpen = i === activeIdx;
+          const color = T.series[i % T.series.length];
+          const setName = (st.names[i] || "").trim() || ("Set " + (i + 1));
+          const cnt = Sets.parseList(st.lists[i] || "", { caseInsensitive: st.caseInsensitive }).items.length;
+          const nameSpan = h("span", { class: "upset-name-lbl" }, setName);
+          const pillSpan = h("span", { class: "upset-pill" }, cnt + (cnt === 1 ? " item" : " items"));
+          const headerBtn = h("button", { type: "button", class: "upset-bar", "aria-expanded": String(isOpen) },
+            h("span", { class: "upset-dot", style: "background:" + color }), nameSpan, pillSpan, h("span", { class: "upset-chev" }, "\u25bc"));
+          headerBtn.addEventListener("click", () => { if (activeIdx !== i) { activeIdx = i; buildFields(); } });
+          const itemCard = h("div", { class: "upset-item" + (isOpen ? " is-open" : "") }, headerBtn);
+          if (isOpen) {
+            const nameInput = h("input", { type: "text", value: st.names[i] || "Set " + (i + 1), placeholder: "Set name" });
+            nameInput.addEventListener("input", () => { st.names[i] = nameInput.value; nameSpan.textContent = nameInput.value.trim() || ("Set " + (i + 1)); save(); });
+            const ta = textArea({ label: "", value: st.lists[i] || "", rows: 4, placeholder: "Paste gene names — one per line, or comma separated",
+              onChange: () => { st.lists[i] = ta.value(); pillSpan.textContent = Sets.parseList(st.lists[i], { caseInsensitive: st.caseInsensitive }).items.length + " items"; save(); } });
+            itemCard.appendChild(h("div", { class: "upset-body" }, nameInput, ta.el));
+          }
+          listsWrap.appendChild(itemCard);
         }
       }
 
-      const count = selectField({ label: "How many sets", value: String(st.count),
+       const count = selectField({ label: "Sets", value: String(st.count),
         options: [3, 4, 5, 6, 7, 8].map((n) => ({ value: String(n), label: n + " sets" })),
-        onChange: () => {
-          const n = parseInt(count.value(), 10);
-          for (let i = st.count; i < n; i++) { st.names[i] = st.names[i] || "Set " + (i + 1); st.lists[i] = st.lists[i] || ""; }
-          st.count = n; buildFields(); save();
-        } });
+        onChange: () => { const n = parseInt(count.value(), 10); for (let i = st.count; i < n; i++) { st.names[i] = st.names[i] || "Set " + (i + 1); st.lists[i] = st.lists[i] || ""; } st.count = n; buildFields(); save(); } });
 
-      const sampleBtn = h("button", { type: "button", class: "btn" }, "Load sample data");
-      sampleBtn.addEventListener("click", () => {
-        st.count = SAMPLE.length;
-        st.names = SAMPLE.map((s) => s.name); st.lists = SAMPLE.map((s) => s.items);
-        count.select.value = String(st.count); buildFields(); save();
+      const tsvWrap = h("div", { class: "upset-tsv-box is-hidden" });
+      const tsvArea = h("textarea", { rows: 4, spellcheck: "false", placeholder: "Paste multi-column TSV/CSV from Excel (first row = set names)..." });
+      const applyTsvBtn = h("button", { type: "button", class: "btn btn-primary" }, "Import columns");
+      const closeTsvBtn = h("button", { type: "button", class: "btn" }, "Cancel");
+      applyTsvBtn.addEventListener("click", () => {
+        const lines = tsvArea.value.split(/\r?\n/).map((l) => l.trimEnd()).filter(Boolean);
+        if (lines.length < 2) return;
+        const sep = lines[0].includes("\t") ? "\t" : ",";
+        const grid = lines.map((l) => l.split(sep).map((c) => c.trim()));
+        const cols = Math.min(8, Math.max(...grid.map((r) => r.length)));
+        if (cols < 3) return;
+        st.count = cols; st.names = []; st.lists = [];
+        for (let c = 0; c < cols; c++) { st.names.push(grid[0][c] || ("Set " + (c + 1))); st.lists.push(grid.slice(1).map((r) => r[c]).filter(Boolean).join("\n")); }
+        count.select.value = String(st.count); activeIdx = 0; tsvArea.value = ""; tsvWrap.classList.add("is-hidden"); buildFields(); save();
       });
+      closeTsvBtn.addEventListener("click", () => tsvWrap.classList.add("is-hidden"));
+      tsvWrap.appendChild(h("div", null, tsvArea, h("div", { class: "fig-actions", style: "margin-top:8px" }, applyTsvBtn, closeTsvBtn)));
 
-      const sort = segmented({ label: "", value: st.sort,
-        options: [{ value: "size", label: "By size" }, { value: "degree", label: "By degree" }],
-        onChange: (v) => { st.sort = v; selected = null; save(); } });
-      const topN = numberField({ label: "Show at most", value: st.topN, units: { "bars": 1 },
-        onChange: () => { st.topN = topN.raw(); selected = null; save(); } });
-      const look = selectField({ label: "Colour", value: st.look,
-        options: [{ value: "accent", label: "Accent" }, { value: "mono", label: "Black and white (journal)" }],
-        onChange: () => { st.look = look.value(); save(); } });
+      const pasteTsvBtn = h("button", { type: "button", class: "btn" }, "Paste TSV / table");
+      pasteTsvBtn.addEventListener("click", () => { tsvWrap.classList.toggle("is-hidden"); if (!tsvWrap.classList.contains("is-hidden")) tsvArea.focus(); });
+      const sampleBtn = h("button", { type: "button", class: "btn" }, "Load sample data");
+      sampleBtn.addEventListener("click", () => { st.count = SAMPLE.length; st.names = SAMPLE.map((s) => s.name); st.lists = SAMPLE.map((s) => s.items); count.select.value = String(st.count); activeIdx = 0; buildFields(); save(); });
+
+      const sort = segmented({ label: "", value: st.sort, options: [{ value: "size", label: "By size" }, { value: "degree", label: "By degree" }], onChange: (v) => { st.sort = v; selected = null; save(); } });
+      const topN = numberField({ label: "Show at most", value: st.topN, units: { "bars": 1 }, onChange: () => { st.topN = topN.raw(); selected = null; save(); } });
+      const look = selectField({ label: "Colour", value: st.look, options: [{ value: "accent", label: "Accent" }, { value: "mono", label: "Black and white (journal)" }], onChange: () => { st.look = look.value(); save(); } });
       const toggles = h("div", { class: "fig-checks" },
-        F.checkbox("Match regardless of case", st.caseInsensitive, (e) => { st.caseInsensitive = e.target.checked; selected = null; save(); }),
+        F.checkbox("Match regardless of case", st.caseInsensitive, (e) => { st.caseInsensitive = e.target.checked; selected = null; buildFields(); save(); }),
         F.checkbox("Keep empty combinations", st.includeEmpty, (e) => { st.includeEmpty = e.target.checked; selected = null; save(); }));
 
       buildFields();
       F.frame(root, {
         controls: [
-          h("section", { class: "card" }, count.el, listsWrap, h("div", { class: "fig-actions" }, sampleBtn)),
-          h("details", { class: "card fig-appearance" }, h("summary", null, "Display"),
-            h("div", { class: "fig-opts" }, sort.el, topN.el, look.el), toggles),
+          h("section", { class: "card" }, h("div", { class: "upset-head" }, count.el, pasteTsvBtn), tsvWrap, listsWrap, h("div", { class: "fig-actions" }, sampleBtn)),
+          h("details", { class: "card fig-appearance" }, h("summary", null, "Display"), h("div", { class: "fig-opts" }, sort.el, topN.el, look.el), toggles),
         ],
         stage: [stage, F.exportBar(() => stage.firstChild, "upset"), errorEl],
         below: detail,
       });
+         
+       
+
 
       // ---------- drawing ----------
       function draw(res) {
