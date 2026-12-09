@@ -4,7 +4,7 @@
 
 *Xook* (“shohk”) is Yucatec Maya for *to read* and *to count*.
 
-**Open Xook: https://labkeeper.dpdns.org/** — pronounced “shohk”
+**Open Xook: https://xook.uk/** — pronounced “shohk”
 
 No sign-up, no installation, nothing to upload: every calculation happens on your own computer, and nothing you type is sent anywhere. It works on phones and in dark mode, and it keeps working offline once downloaded.
 

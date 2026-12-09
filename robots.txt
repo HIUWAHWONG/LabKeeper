@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://labkeeper.dpdns.org/sitemap.xml
+Sitemap: https://xook.uk/sitemap.xml

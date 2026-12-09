@@ -18,10 +18,10 @@ permissions:
   issues: write
 
 env:
-  DOMAIN: labkeeper.dpdns.org
-  EXPIRES: "2027-12-09"        # update this after each renewal
+  DOMAIN: xook.uk
+  EXPIRES: "2029-12-08"        # update this after each renewal
   WARN_DAYS: "120"
-  REGISTRAR: https://dash.domain.digitalplat.org
+  REGISTRAR: https://dash.cloudflare.com/?to=/:account/domains
 
 jobs:
   watch:

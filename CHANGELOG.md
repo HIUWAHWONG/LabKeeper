@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 (2026-12-08)
+
+* **The site's address is now https://xook.uk.** Canonical links, the sitemap, the structured data, robots.txt and the documentation all point there. The domain watch follows it too, with the new expiry.
+* The forwarding from the old addresses is deliberately held back until the new one is answering: a redirect to a host that does not resolve would take the site down at the address people already have.
+
 ## 2.0.0 (2026-12-08) — LabKeeper is now Xook
 
 The old name was taken, several times over: a commercial lab-monitoring product sells under it, and four or five projects on GitHub carry it. It also said *lab*, and the tools are about to reach past the lab bench to the workshop one.

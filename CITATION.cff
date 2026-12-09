@@ -7,9 +7,9 @@ authors:
     given-names: Xiaohua
     orcid: "https://orcid.org/0009-0001-7972-2393"
 repository-code: "https://github.com/HIUWAHWONG/LabKeeper"
-url: "https://labkeeper.dpdns.org/"
+url: "https://xook.uk/"
 license: MIT
-version: 2.0.0
+version: 2.1.0
 date-released: "2026-12-07"
 keywords:
   - laboratory
