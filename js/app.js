@@ -173,14 +173,35 @@
    * from a file, or before the counter is set up — nothing is shown.
    */
   let visitPosted = false;      // one session adds at most one, whatever happens to localStorage
-  function visitCount() {
+  /**
+   * The badges already found, 16px and in a row. Locked ones are not drawn at all: a line of dashed
+   * circles advertises what the visitor has not done, which is noise on a page about tools.
+   */
+  function badgeRow() {
+    const B = LK.badges;
+    if (!B || !B.emblem) return null;
+    const state = B.load();
+    const found = B.BADGES.filter((b) => state.earned[b.id]);
+    if (!found.length) return null;
+    return h("a", { class: "badge-row", href: "#/badges", "aria-label": found.length + " badges found" },
+      found.map((b) => {
+        const el = B.emblem(b, false);
+        el.setAttribute("title", b.name + " \u2014 " + b.line + " (" + state.earned[b.id] + ")");
+        el.removeAttribute("aria-hidden");
+        return el;
+      }));
+  }
+
+  function visitCount(opts) {
+    const bare = !!(opts && opts.bare);
     const el = h("div", { class: "hit-count", hidden: "", title: "Visits to Xook" });
     const EYE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" '
       + 'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
       + '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>';
     const show = (n) => {
       if (!(n >= 0)) return;
-      el.innerHTML = EYE + "<b>" + n.toLocaleString() + "</b><span>" + (n === 1 ? "visit" : "visits") + "</span>";
+      el.innerHTML = EYE + "<b>" + n.toLocaleString() + "</b>"
+        + (bare ? "" : "<span>" + (n === 1 ? "visit" : "visits") + "</span>");
       el.removeAttribute("hidden");
     };
     let cached = null;
@@ -252,16 +273,19 @@
   LK.toast = toast;
 
   // ---------- sidebar ----------
-  const search = h("input", { type: "search", id: "search", placeholder: "Search " + tools.length + " tools… (/)", autocomplete: "off", "aria-label": "Search tools" });
-  const kbd = h("kbd", { class: "search-kbd", "aria-hidden": "true" }, /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K");
+  const search = h("input", { type: "search", id: "search", placeholder: "Search " + tools.length + " tools…", autocomplete: "off", "aria-label": "Search tools" });
+  const kbd = h("kbd", { class: "search-kbd", "aria-hidden": "true", title: "Press / to search" }, "/");
   const clear = h("button", { type: "button", class: "search-clear", "aria-label": "Clear search", title: "Clear" }, "×");
   const nav = h("nav", { class: "nav", "aria-label": "Tools" });
   const installBtn = h("button", { type: "button", class: "install-btn is-hidden" }, "Install app");
   const sidebar = h("aside", { class: "sidebar", id: "sidebar" },
-    h("a", { class: "brand", href: "#/" },
-      h("span", { class: "brand-mark", "aria-hidden": "true", html: ICON.mark }),
-      h("span", null, h("span", { class: "brand-name" }, "Xook"),
-        h("span", { class: "brand-sub" }, "\u201cshohk\u201d \u00b7 free bench tools"))),
+    h("div", { class: "brand-row" },
+      h("a", { class: "brand", href: "#/" },
+        h("span", { class: "brand-mark", "aria-hidden": "true", html: ICON.mark }),
+        h("span", null, h("span", { class: "brand-name" }, "Xook"),
+          h("span", { class: "brand-sub" }, "\u201cshohk\u201d \u00b7 free bench tools"))),
+      h("a", { class: "brand-out", href: "https://github.com/HIUWAHWONG/HPDFTool", target: "_blank",
+        rel: "noopener", title: "HPDFTool \u2014 a free offline Windows PDF toolkit" }, "HPDFTool \u2197")),
     h("div", { class: "search-box" }, search, kbd, clear),
     installBtn,
     nav,
@@ -339,12 +363,14 @@
     }
     return h("div", { class: "page home" },
       h("header", { class: "hero" },
-        heroArt(),
-        visitCount(),
-        h("h1", null, "Read the number. Get it right."),
-        h("p", { class: "lead" }, tools.length + " free tools. Everything stays in your browser.",
-          h("span", { class: "lead-sep", "aria-hidden": "true" }, " \u00b7 "),
-          h("a", { class: "lead-link", href: "#/badges" }, "Badges"))),
+        h("div", { class: "hero-top" },
+          h("h1", null, "Read the number. Get it right."),
+          (() => {
+            const found = badgeRow();
+            return h("div", { class: "hero-status" }, found,
+              found ? h("span", { class: "status-div", "aria-hidden": "true" }) : null,
+              visitCount({ bare: true }));
+          })())),
       chips,
       sections.length ? sections : h("p", { class: "muted" }, "No tool matches “" + q + "”."),
       LK.ads && LK.ads.slot("home"),

@@ -128,7 +128,7 @@ code, .seq, kbd { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospa
 .cat-lab { background: var(--lab); } .cat-other { background: var(--other); }
 
 /* ---------- home ---------- */
-.hero { padding: 2px 0 10px; position: relative; isolation: isolate; }
+.hero { padding: 6px 0 14px; position: relative; isolation: isolate; }
 /* The icons sit behind the words, fading out towards them. Decoration only: no pointer, no reader. */
 .hero-art { position: absolute; inset: -30px -10px -36px -10px; z-index: -1; overflow: hidden;
   pointer-events: none; opacity: .5;
@@ -767,13 +767,43 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
 .quick-list { margin: 0.5rem 0 1.25rem; padding-left: 1.1rem; }
 .quick-list li { margin: 0.3rem 0; }
 
-/* Badges sits on the subtitle line: discoverable without costing the hero another row. */
-.lead-sep { color: var(--line); }
-.lead-link { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
-.lead-link:hover { color: var(--text); border-bottom-color: var(--accent); }
 
 /* One muted row, separated by middots rather than by gaps. */
 .sidebar-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; font-size: 12px; color: var(--muted); }
 .sidebar-foot > a, .sidebar-foot > .version { color: inherit; text-decoration: none; }
 .sidebar-foot > a:hover { color: var(--text); }
 .sidebar-foot > * + *::before { content: "\00b7"; color: var(--line); margin: 0 7px; }
+
+/* The hero is one line: the sentence on the left, a single status pill on the right. */
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.hero-top h1 { margin: 0; }
+
+/* iOS-style pill: barely there until you look at it. */
+.hero-status { display: inline-flex; align-items: center; gap: 9px; padding: 5px 11px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.03); border: 0.5px solid rgba(0, 0, 0, 0.08); }
+@media (prefers-color-scheme: dark) {
+  .hero-status { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
+}
+.hero-status .hit-count { margin: 0; padding: 0; border: 0; background: none; gap: 5px; }
+.status-div { width: 1px; align-self: stretch; margin: 1px 0; background: rgba(0, 0, 0, 0.1); }
+@media (prefers-color-scheme: dark) { .status-div { background: rgba(255, 255, 255, 0.14); } }
+.badge-row { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.badge-row .badge-emblem { width: 16px; height: 16px; }
+.badge-row .badge-emblem svg { width: 16px; height: 16px; }
+.badge-row:hover .badge-emblem { opacity: .75; }
+
+/* The way out to the companion toolkit: present, never competing. */
+.brand-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.brand-out, .index-out { color: var(--muted); font-size: 11px; text-decoration: none; white-space: nowrap; }
+.brand-out { margin-top: 6px; }
+.brand-out:hover, .index-out:hover { color: var(--text); }
+.index-out { font-size: inherit; }
+
+/* The crawlable index at the foot of the page: a directory, not a page of blue links. */
+.tool-index p { line-height: 1.8; margin: 0 0 14px; }
+.tool-index a { color: var(--muted); text-decoration: none; }
+.tool-index a:hover { color: var(--text); text-decoration: underline; }
+
+/* One keycap, for the one shortcut worth advertising. */
+.search-kbd { font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; color: var(--muted);
+  background: var(--panel); border: 0.5px solid var(--line); border-radius: 5px; padding: 3px 6px; min-width: 18px; text-align: center; }

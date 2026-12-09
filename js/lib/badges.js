@@ -195,5 +195,5 @@
     return out;
   }
 
-  LK.badges = { BADGES, record, announce, page, load, save, merge };
+  LK.badges = { BADGES, record, announce, page, load, save, merge, emblem };
 })(typeof globalThis !== "undefined" ? globalThis : this);
