@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If LabKeeper helps your work, please cite it as below."
-title: "LabKeeper: free, open-source calculators for the lab bench"
+message: "If Xook helps your work, please cite it as below."
+title: "Xook: free, open-source calculators for the lab bench"
 type: software
 authors:
   - family-names: Huang
@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/HIUWAHWONG/LabKeeper"
 url: "https://labkeeper.dpdns.org/"
 license: MIT
-version: 1.12.1
+version: 2.0.0
 date-released: "2026-12-07"
 keywords:
   - laboratory

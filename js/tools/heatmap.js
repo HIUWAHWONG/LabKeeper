@@ -58,7 +58,7 @@
       const outCard = h("div", { class: "hm-c", style: "display:none" }, [
         h("div", { class: "hm-r", style: "justify-content:space-between" }, [
           h("strong", {}, "Gene Expression Heatmap"),
-          h("button", { class: "hm-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "LabKeeper_Heatmap.png"; a.click(); } }, "Download PNG")
+          h("button", { class: "hm-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Heatmap.png"; a.click(); } }, "Download PNG")
         ]),
         h("div", { style: "overflow-x:auto;text-align:center" }, [cv])
       ]);

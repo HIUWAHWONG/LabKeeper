@@ -37,7 +37,7 @@
     { id: "figure", name: "Ready for the paper", colour: "red", icon: "barplot",
       line: "Your first figure exported.", hint: "Export a figure as SVG or PNG.", won: (s) => s.figures >= 1 },
     { id: "offline", name: "No signal, no problem", colour: "teal", icon: "stdcurve",
-      line: "You used LabKeeper with the network down.", hint: "Use a tool while offline.", won: (s) => s.offline },
+      line: "You used Xook with the network down.", hint: "Use a tool while offline.", won: (s) => s.offline },
     { id: "founder", name: "Early days", colour: "orange", icon: "plasmid-map",
       line: "You were here in the first year.", hint: "", secret: true,
       won: (s) => s.firstSeen && s.firstSeen < "2027-12-09" },
@@ -142,7 +142,7 @@
     // There is no account, so a badge belongs to this browser on this machine. Moving to another
     // one means carrying the record across — the same way the lab tools carry their data.
     const saveBtn = h("button", { type: "button", class: "btn" }, "Save badges to a file");
-    saveBtn.addEventListener("click", () => LK.data.download("labkeeper-badges.json", JSON.stringify(load(), null, 2), "application/json"));
+    saveBtn.addEventListener("click", () => LK.data.download("xook-badges.json", JSON.stringify(load(), null, 2), "application/json"));
     const file = h("input", { type: "file", accept: ".json,application/json", hidden: "" });
     const loadBtn = h("button", { type: "button", class: "btn" }, "Restore from a file");
     loadBtn.addEventListener("click", () => file.click());

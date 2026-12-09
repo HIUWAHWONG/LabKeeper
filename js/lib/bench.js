@@ -1,4 +1,4 @@
-/* LabKeeper - everyday bench calculations: centrifuge speed, cell counting and seeding, PCR master mix. */
+/* Xook - everyday bench calculations: centrifuge speed, cell counting and seeding, PCR master mix. */
 (function (root) {
   "use strict";
 

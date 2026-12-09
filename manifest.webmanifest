@@ -1,6 +1,6 @@
 {
-  "name": "LabKeeper – lab tools",
-  "short_name": "LabKeeper",
+  "name": "Xook – lab tools",
+  "short_name": "Xook",
   "description": "Free, private calculators and tools for the lab bench.",
   "start_url": "./",
   "scope": "./",

@@ -1,4 +1,4 @@
-/* LabKeeper - solution calculations: molarity, dilution (C1V1 = C2V2), serial dilution.
+/* Xook - solution calculations: molarity, dilution (C1V1 = C2V2), serial dilution.
  * All functions take and return base units (g, L, mol/L) unless noted. */
 (function (root) {
   "use strict";

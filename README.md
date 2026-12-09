@@ -1,8 +1,10 @@
-# LabKeeper
+# Xook
 
-**Free, open-source calculators for the lab bench, running entirely in your browser.**
+**Free, open-source calculators for the bench, running entirely in your browser.**
 
-**Open LabKeeper: https://labkeeper.dpdns.org/**
+*Xook* (“shohk”) is Yucatec Maya for *to read* and *to count*.
+
+**Open Xook: https://labkeeper.dpdns.org/** — pronounced “shohk”
 
 No sign-up, no installation, nothing to upload: every calculation happens on your own computer, and nothing you type is sent anywhere. It works on phones and in dark mode, and it keeps working offline once downloaded.
 
@@ -44,7 +46,7 @@ the counter does not appear, so a fork or a local copy needs no setup.
 Calculators keep nothing. The **lab management** tools do keep records, and they keep them in two places you control:
 
 1. **This browser** — every change is saved locally, so a closed tab loses nothing.
-2. **Your own file** — open and save a `.labkeeper.json` file. Put that file on a lab shared drive and everyone works from the same records.
+2. **Your own file** — open and save a `.xook.json` file. Put that file on a lab shared drive and everyone works from the same records.
 
 Nothing is ever uploaded. Favorites and your last-used inputs are also stored only on your device.
 
@@ -58,7 +60,7 @@ Nothing is ever uploaded. Favorites and your last-used inputs are also stored on
 
 ## Install it / use it offline
 
-Chrome and Edge show an **Install** button in the sidebar; on iPhone and iPad use **Share → Add to Home Screen**. Installed, LabKeeper opens in its own window and works without a connection.
+Chrome and Edge show an **Install** button in the sidebar; on iPhone and iPad use **Share → Add to Home Screen**. Installed, Xook opens in its own window and works without a connection.
 
 You can also download the repository (**Code → Download ZIP**), unzip it and open `index.html` in any browser.
 
@@ -79,7 +81,7 @@ npm run build     # regenerate the per-tool pages, sitemap, manifest and offline
 
 ## Citation
 
-If LabKeeper helps your work, please cite it: see [CITATION.cff](CITATION.cff) or use **Cite this repository** on GitHub.
+If Xook helps your work, please cite it: see [CITATION.cff](CITATION.cff) or use **Cite this repository** on GitHub.
 
 ## License
 

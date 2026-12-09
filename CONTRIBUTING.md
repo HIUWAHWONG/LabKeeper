@@ -1,4 +1,4 @@
-# Contributing to LabKeeper
+# Contributing to Xook
 
 Thanks for helping make everyday lab work easier!
 

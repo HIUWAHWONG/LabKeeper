@@ -1,4 +1,4 @@
-/* LabKeeper - QR codes for labels. Byte mode, error correction level M, versions 1-16.
+/* Xook - QR codes for labels. Byte mode, error correction level M, versions 1-16.
  * Returns a square matrix of booleans (true = dark module) that the label tools draw as SVG.
  * Implemented here so labels work offline, with no external library. */
 (function (root) {

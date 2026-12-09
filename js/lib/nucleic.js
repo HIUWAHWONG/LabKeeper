@@ -1,4 +1,4 @@
-/* LabKeeper - nucleic acid calculations: sequence handling, oligo Tm / GC / MW, A260 quantification,
+/* Xook - nucleic acid calculations: sequence handling, oligo Tm / GC / MW, A260 quantification,
  * mass <-> moles <-> copies. */
 (function (root) {
   "use strict";

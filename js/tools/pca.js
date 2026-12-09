@@ -68,7 +68,7 @@
       const outCard = h("div", { class: "pc-c", style: "display:none" }, [
         h("div", { class: "pc-r", style: "justify-content:space-between" }, [
           h("strong", {}, "PCA Scatter Plot (PC1 vs PC2)"),
-          h("button", { class: "pc-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "LabKeeper_PCA.png"; a.click(); } }, "Download PNG")
+          h("button", { class: "pc-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_PCA.png"; a.click(); } }, "Download PNG")
         ]),
         h("div", { style: "overflow-x:auto;text-align:center" }, [cv])
       ]);

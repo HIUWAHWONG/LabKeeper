@@ -129,7 +129,7 @@
       function exportCSV() {
         const csv = "Sample,OD,Dilution,Conc_ug_uL,Sample_uL,LysisBuffer_uL,LoadingDye_uL,Status\n" +
           computedRows.map(d => `${d.name},${d.od},${d.dil},${d.stockConc.toFixed(3)},${d.vSmp.toFixed(2)},${d.vLysis.toFixed(2)},${d.vDye.toFixed(2)},${d.note}`).join("\n");
-        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "LabKeeper_WB_Loading.csv"; a.click();
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "Xook_WB_Loading.csv"; a.click();
       }
 
       root.append(css, h("div", { class: "wb-w" }, [

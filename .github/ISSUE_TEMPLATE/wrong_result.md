@@ -8,7 +8,7 @@ labels: bug
 
 **Inputs you entered:**
 
-**Result LabKeeper showed:**
+**Result Xook showed:**
 
 **Result you expected, and its source:**
 

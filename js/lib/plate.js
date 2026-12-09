@@ -1,4 +1,4 @@
-/* LabKeeper - microplate layouts: well names, rectangular selections, auto-numbering, CSV export. */
+/* Xook - microplate layouts: well names, rectangular selections, auto-numbering, CSV export. */
 (function (root) {
   "use strict";
 

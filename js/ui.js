@@ -1,4 +1,4 @@
-/* LabKeeper - small UI toolkit shared by all tools (no dependencies). */
+/* Xook - small UI toolkit shared by all tools (no dependencies). */
 (function (root) {
   "use strict";
   const LK = (root.LK = root.LK || {});

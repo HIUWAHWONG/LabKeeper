@@ -47,7 +47,7 @@
       function notify(t) {
         LK.toast(t.name + " is done");
         if ("Notification" in window && Notification.permission === "granted") {
-          try { new Notification("LabKeeper timer", { body: t.name + " is done", tag: "lk-" + t.id }); } catch (e) { /* ignore */ }
+          try { new Notification("Xook timer", { body: t.name + " is done", tag: "lk-" + t.id }); } catch (e) { /* ignore */ }
         }
       }
 

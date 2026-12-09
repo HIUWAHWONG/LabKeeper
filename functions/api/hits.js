@@ -1,5 +1,5 @@
 /**
- * A visit counter for LabKeeper, running on Cloudflare Pages Functions.
+ * A visit counter for Xook, running on Cloudflare Pages Functions.
  *
  * It stores one thing: an integer. No cookies, no IP addresses, no user agents, nothing about
  * who asked. GET reads the number; POST adds one and returns it. The page asks the browser to

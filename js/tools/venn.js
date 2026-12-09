@@ -53,7 +53,7 @@
       const outCard = h("div", { class: "vn-c", style: "display:none" }, [
         h("div", { class: "vn-r", style: "justify-content:space-between;margin-bottom:.75rem" }, [
           h("strong", {}, "Overlap & Venn Diagram"),
-          h("button", { class: "vn-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "LabKeeper_Venn.png"; a.click(); } }, "Download PNG")
+          h("button", { class: "vn-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Venn.png"; a.click(); } }, "Download PNG")
         ]),
         h("div", { style: "text-align:center" }, [cv]),
         resGrid

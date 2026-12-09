@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 (2026-12-08) — LabKeeper is now Xook
+
+The old name was taken, several times over: a commercial lab-monitoring product sells under it, and four or five projects on GitHub carry it. It also said *lab*, and the tools are about to reach past the lab bench to the workshop one.
+
+* **Xook**, pronounced *shohk*, is Yucatec Maya for *to read* and *to count* — in the phrase *xook k'iin*, the count of days. It is an everyday verb rather than a ceremonial term, which is why it was chosen over the name of a calendar or a deity, and the About page says where it comes from.
+* **A new mark**: a Maya bar-and-dot numeral, three dots over a bar. Plain geometry that also reads as a scale, and that belongs to no one discipline the way a flask did.
+* The heading is now "Read the number. Get it right."
+* Data files are written as `.xook.json`; a `.labkeeper.json` file written before today still opens, and is saved back under the name it already has. Nothing stored in your browser is touched by the rename — favourites, remembered inputs, lab records and badges all survive.
+* The address has not changed yet, and neither has the repository name.
+
 ## 1.12.1 (2026-12-08)
 
 * Badges can be saved to a file and restored on another computer; the two records are merged, so neither side loses anything. Without an account a badge belongs to one browser on one machine, and the page now says so plainly. The app also asks the browser for persistent storage once there is something worth keeping, so the record is less likely to be evicted when the device is short of space.

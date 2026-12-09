@@ -137,7 +137,7 @@
           h("div", { class: "al-r" }, [
             modeSel,
             h("button", { class: "al-b al-bp", type: "button", onclick: () => draw() }, "Plot Alignment"),
-            h("button", { class: "al-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "LabKeeper_Alignment.png"; a.click(); } }, "Download PNG")
+            h("button", { class: "al-b", type: "button", onclick: () => { const a = document.createElement("a"); a.href = cv.toDataURL(); a.download = "Xook_Alignment.png"; a.click(); } }, "Download PNG")
           ]),
           h("div", { style: "overflow-x:auto" }, [cv])
         ])

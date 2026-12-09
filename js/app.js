@@ -1,4 +1,4 @@
-/* LabKeeper - app shell: navigation, search, favorites, recent tools, remembered inputs, share links, routing.
+/* Xook - app shell: navigation, search, favorites, recent tools, remembered inputs, share links, routing.
  * Tools register themselves in js/tools/ (LK.registerTool). */
 (function (LK) {
   "use strict";
@@ -173,7 +173,7 @@
    */
   let visitPosted = false;      // one session adds at most one, whatever happens to localStorage
   function visitCount() {
-    const el = h("div", { class: "hit-count", hidden: "", title: "Visits to LabKeeper" });
+    const el = h("div", { class: "hit-count", hidden: "", title: "Visits to Xook" });
     const EYE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" '
       + 'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
       + '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>';
@@ -234,6 +234,10 @@
     reset: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     print: '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 9V3.5h10V9M7 17.5H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 9.5h14a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-2M7 14h10v6.5H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
     flask: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 3h6M10 3v6.2L4.6 18.4A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.2 15h9.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    // The mark is a Maya bar-and-dot numeral: three dots over a bar, which is eight. Drawn as plain
+    // geometry it also reads as a scale, which suits a page of measurements, and it belongs to no
+    // one discipline the way a flask did.
+    mark: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="7" cy="8.4" r="1.75"/><circle cx="12" cy="8.4" r="1.75"/><circle cx="17" cy="8.4" r="1.75"/><rect x="4.2" y="14" width="15.6" height="3.4" rx="1.7"/></svg>',
     chevron: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
 
@@ -254,8 +258,9 @@
   const installBtn = h("button", { type: "button", class: "install-btn is-hidden" }, "Install app");
   const sidebar = h("aside", { class: "sidebar", id: "sidebar" },
     h("a", { class: "brand", href: "#/" },
-      h("span", { class: "brand-mark", "aria-hidden": "true", html: ICON.flask }),
-      h("span", null, h("span", { class: "brand-name" }, "LabKeeper"), h("span", { class: "brand-sub" }, "Free lab tools"))),
+      h("span", { class: "brand-mark", "aria-hidden": "true", html: ICON.mark }),
+      h("span", null, h("span", { class: "brand-name" }, "Xook"),
+        h("span", { class: "brand-sub" }, "\u201cshohk\u201d \u00b7 free bench tools"))),
     h("div", { class: "search-box" }, search, kbd, clear),
     nav,
     h("div", { class: "sidebar-foot" },
@@ -333,7 +338,7 @@
       h("header", { class: "hero" },
         heroArt(),
         visitCount(),
-        h("h1", null, "Lab calculations, done right."),
+        h("h1", null, "Read the number. Get it right."),
         h("p", { class: "lead" }, tools.length + " free tools. Everything stays in your browser."),
         !favorites.length ? h("p", { class: "hint-line" }, "Tap ", h("span", { class: "inline-star", html: ICON.star }), " to pin a tool here.") : null),
       chips,
@@ -432,7 +437,7 @@
   function pageInfo(toolId) {
     if (!infoEl || infoFor !== (toolId || "")) return null;
     const wrap = h("details", { class: "info-wrap" },
-      h("summary", null, toolId ? "How it works, and common questions" : "About LabKeeper, and common questions"));
+      h("summary", null, toolId ? "How it works, and common questions" : "About Xook, and common questions"));
     if (window.innerWidth >= 900) wrap.setAttribute("open", "");
     wrap.appendChild(infoEl);
     return wrap;
@@ -440,7 +445,7 @@
 
   function footer() {
     return h("footer", { class: "site-footer page" },
-      h("span", null, "LabKeeper · free and open source (MIT) · © 2026 Xiaohua Huang"),
+      h("span", null, "Xook · free and open source (MIT) · © 2026 Xiaohua Huang"),
       h("nav", { "aria-label": "Site" },
         h("a", { href: "about.html" }, "About & contact"),
         h("a", { href: "privacy.html" }, "Privacy"),
@@ -468,7 +473,7 @@
       main.innerHTML = "";
       main.appendChild(badgePage());
       main.appendChild(footer());
-      document.title = "Badges · LabKeeper";
+      document.title = "Badges · Xook";
       document.body.classList.remove("nav-open");
       renderNav();
       window.scrollTo(0, 0);
@@ -479,7 +484,7 @@
     main.innerHTML = "";
     main.appendChild(t ? toolPage(t, shared) : homePage());
     main.appendChild(footer());
-    document.title = t ? t.title + " · LabKeeper" : "LabKeeper · Free lab calculators and tools";
+    document.title = t ? t.title + " · Xook" : "Xook · Free lab calculators and tools";
     document.body.classList.remove("nav-open");
     renderNav();
     if (t) {
@@ -529,7 +534,7 @@
   menuBtn.addEventListener("click", () => document.body.classList.toggle("nav-open"));
   const scrim = h("div", { class: "scrim", "aria-hidden": "true" });
   scrim.addEventListener("click", () => document.body.classList.remove("nav-open"));
-  const topbar = h("header", { class: "topbar" }, menuBtn, h("a", { class: "brand-name", href: "#/" }, "LabKeeper"));
+  const topbar = h("header", { class: "topbar" }, menuBtn, h("a", { class: "brand-name", href: "#/" }, "Xook"));
 
   document.getElementById("app").append(topbar, sidebar, scrim, main, toastEl);
   route();

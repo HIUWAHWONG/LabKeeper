@@ -1,8 +1,8 @@
-/* LabKeeper - lab data that lives on your own computer.
+/* Xook - lab data that lives on your own computer.
  *
  * Management tools (plates, freezer boxes, inventory...) keep their records here. Two layers:
  *   1. This browser: every change is saved to localStorage, so a closed tab loses nothing.
- *   2. Your own file: open a .labkeeper.json file, work on it, and save it back. Put that file on a
+ *   2. Your own file: open a .xook.json file, work on it, and save it back. Put that file on a
  *      shared drive and the whole lab can use the same records, one person at a time.
  * Nothing is ever sent to a server.
  */
@@ -11,7 +11,9 @@
   const LK = (root.LK = root.LK || {});
   const { h } = LK.ui;
   const hasFS = typeof window !== "undefined" && "showSaveFilePicker" in window;
-  const PICKER = { types: [{ description: "LabKeeper data", accept: { "application/json": [".json", ".labkeeper.json"] } }] };
+  // Files written before the rename end in .labkeeper.json; they still open, and are saved back
+  // under whatever name they already have.
+  const PICKER = { types: [{ description: "Xook data", accept: { "application/json": [".json", ".xook.json", ".labkeeper.json"] } }] };
 
   function now() { return new Date().toISOString(); }
   function fmtTime(iso) {
@@ -59,16 +61,16 @@
           text = await file.text(); fname = file.name;
         }
         const parsed = JSON.parse(text);
-        if (!parsed || typeof parsed !== "object") throw new Error("That file is not LabKeeper data.");
+        if (!parsed || typeof parsed !== "object") throw new Error("That file is not Xook data.");
         if (parsed.kind && parsed.kind !== name) throw new Error(`That file holds ${parsed.kind} data, not ${name}.`);
         api.fileName = fname; LK.prefs.set(key + ".file", fname);
         api.replace(parsed);
         return true;
       },
       async saveFile(saveAs) {
-        const payload = Object.assign({ kind: name, app: "LabKeeper", version: LK.version, updated: now() }, api.data);
+        const payload = Object.assign({ kind: name, app: "Xook", version: LK.version, updated: now() }, api.data);
         const text = JSON.stringify(payload, null, 2);
-        const suggested = (api.fileName || name + ".labkeeper.json");
+        const suggested = (api.fileName || name + ".xook.json");
         if (hasFS) {
           let handle = handles[name];
           if (!handle || saveAs) handle = await window.showSaveFilePicker(Object.assign({ suggestedName: suggested }, PICKER));

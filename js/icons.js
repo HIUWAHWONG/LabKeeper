@@ -1,4 +1,4 @@
-/* LabKeeper - one line icon per tool.
+/* Xook - one line icon per tool.
  * All drawn on the same 24 x 24 grid with a 1.7 stroke, round caps and joins, so the set reads as one family.
  * Paths use currentColor; the tile supplies the colour. */
 (function (root) {

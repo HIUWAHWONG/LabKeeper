@@ -1,4 +1,4 @@
-/* LabKeeper - unit tables and number formatting.
+/* Xook - unit tables and number formatting.
  * Plain script: works in the browser (window.LK.units) and in Node (require). */
 (function (root) {
   "use strict";

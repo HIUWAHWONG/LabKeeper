@@ -1,4 +1,4 @@
-/* LabKeeper - fixed advertising slots.
+/* Xook - fixed advertising slots.
  *
  * Slots sit below the content, never inside a tool, so nothing moves under the pointer
  * while someone is working and no ad can be clicked by accident.

@@ -1,7 +1,7 @@
 {
-  "name": "labkeeper",
-  "version": "1.12.1",
-  "description": "Free, open-source calculators for the lab bench, running entirely in your browser.",
+  "name": "xook",
+  "version": "2.0.0",
+  "description": "Free, open-source calculators and tools for the bench, running entirely in your browser.",
   "private": true,
   "license": "MIT",
   "scripts": {

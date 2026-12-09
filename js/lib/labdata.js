@@ -1,4 +1,4 @@
-/* LabKeeper - logic behind the lab management tools: storage boxes, inventory status, label sheets,
+/* Xook - logic behind the lab management tools: storage boxes, inventory status, label sheets,
  * maintenance schedules. Kept apart from the pages so it can be tested. */
 (function (root) {
   "use strict";
@@ -143,7 +143,7 @@
   function toICS(items, today) {
     const pad = (n) => String(n).padStart(2, "0");
     const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LabKeeper//Equipment//EN", "CALSCALE:GREGORIAN"];
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Xook//Equipment//EN", "CALSCALE:GREGORIAN"];
     let n = 0;
     for (const it of items) {
       const st = dueStatus(it, today);
