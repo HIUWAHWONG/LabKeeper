@@ -1,28 +1,4 @@
 /* Xook - small UI toolkit shared by all tools (no dependencies). */
-  function benchAlerts(checks) {
-    const list = (checks || []).filter(Boolean);
-    if (!list.length) return null;
-    return h("div", { class: "bench-alerts", role: "status" }, list.map((item) => {
-      const isErr = typeof item === "object" && item.level === "err";
-      const text = typeof item === "object" ? item.text : String(item);
-      return h("div", { class: "bench-alert" + (isErr ? " is-err" : "") },
-        h("span", { class: "bench-alert-dot", "aria-hidden": "true" }, "!"),
-        h("span", null, text));
-    }));
-  }
-
-  function formulaBar(formula) {
-    if (!formula) return null;
-    const btn = h("button", { type: "button", class: "formula-copy", title: "Copy formula for lab notebook" }, "Copy");
-    btn.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(formula); } catch (_) {}
-      btn.textContent = "Copied"; btn.classList.add("ok");
-      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("ok"); }, 1400);
-    });
-    return h("div", { class: "formula-bar" },
-      h("code", { class: "formula-text" }, formula), btn);
-  }
-
 (function (root) {
   "use strict";
   const LK = (root.LK = root.LK || {});
@@ -127,6 +103,29 @@
   }
 
   /** Render a result: {primary: {label, value}, rows: [[label, value]], table, note, error}. */
+  function benchAlerts(checks) {
+    const list = (checks || []).filter(Boolean);
+    if (!list.length) return null;
+    return h("div", { class: "bench-alerts", role: "status" }, list.map((item) => {
+      const isErr = typeof item === "object" && item.level === "err";
+      const text = typeof item === "object" ? item.text : String(item);
+      return h("div", { class: "bench-alert" + (isErr ? " is-err" : "") },
+        h("span", { class: "bench-alert-dot", "aria-hidden": "true" }, "!"),
+        h("span", null, text));
+    }));
+  }
+
+  function formulaBar(formula) {
+    if (!formula) return null;
+    const btn = h("button", { type: "button", class: "formula-copy", title: "Copy formula for lab notebook" }, "Copy");
+    btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(formula); } catch (_) {}
+      btn.textContent = "Copied"; btn.classList.add("ok");
+      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("ok"); }, 1400);
+    });
+    return h("div", { class: "formula-bar" },
+      h("code", { class: "formula-text" }, formula), btn);
+  }
   function showResult(el, r) {
     el.innerHTML = "";
     if (!r || r.empty) {
