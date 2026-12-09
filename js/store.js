@@ -97,6 +97,7 @@
   }
 
   function download(filename, content, type) {
+    if (LK.noteBadge) LK.noteBadge({ exported: true });
     const blob = content instanceof Blob ? content : new Blob([content], { type: type || "text/plain;charset=utf-8" });
     const a = h("a", { href: URL.createObjectURL(blob), download: filename });
     document.body.appendChild(a); a.click();

@@ -361,10 +361,12 @@
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(copy);
   }
   function saveSVG(svg, filename) {
+    if (LK.noteBadge) LK.noteBadge({ figure: true });
     LK.data.download(filename || "figure.svg", toSVGString(svg), "image/svg+xml;charset=utf-8");
   }
   /** PNG at a chosen pixel scale (3 ≈ 300 dpi for a figure sized in millimetres at 96 dpi). */
   async function savePNG(svg, filename, scale) {
+    if (LK.noteBadge) LK.noteBadge({ figure: true });
     scale = scale || 3;
     const w = parseFloat(svg.getAttribute("width")), h = parseFloat(svg.getAttribute("height"));
     const url = URL.createObjectURL(new Blob([toSVGString(svg)], { type: "image/svg+xml;charset=utf-8" }));

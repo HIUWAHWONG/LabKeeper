@@ -48,7 +48,8 @@
 
   // Tools and the libraries they need are fetched when they are first opened. A tool's own page
   // loads them up front instead, so it is ready without a second round trip.
-  const LIBS = { plot: "js/lib/plot.js", stats: "js/lib/stats.js", figui: "js/lib/figui.js", grid: "js/lib/grid.js" };
+  const LIBS = { plot: "js/lib/plot.js", stats: "js/lib/stats.js", figui: "js/lib/figui.js", grid: "js/lib/grid.js",
+    badges: "js/lib/badges.js" };
   const scripts = {};
   function loadScript(src) {
     if (scripts[src]) return scripts[src];
@@ -200,6 +201,25 @@
     return el;
   }
 
+  // Badges are a small aside: the library loads only when the page is idle, and a failure to load
+  // it must never matter. LK.data.download and the figure exports are the two places worth noting
+  // besides opening a tool, and both are single choke points.
+  let badgeLib = null;
+  function withBadges(fn) {
+    if (badgeLib) return badgeLib.then(fn).catch(() => {});
+    const start = () => { badgeLib = loadScript(LIBS.badges).then(() => LK.badges); badgeLib.then(fn).catch(() => {}); };
+    if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 4000 });
+    else setTimeout(start, 1200);
+  }
+  function noteBadge(event) {
+    withBadges((b) => {
+      if (!b) return;
+      const { state, fresh } = b.record(event);
+      if (!state.off) fresh.forEach((badge, i) => setTimeout(() => b.announce(badge), 400 + i * 900));
+    });
+  }
+  LK.noteBadge = noteBadge;
+
   function tile(t, cls) {
     const art = (LK.icons || {})[t.id];
     const el = h("span", { class: "tile " + catInfo(t.category).cls + (cls ? " " + cls : ""), "aria-hidden": "true" });
@@ -240,6 +260,7 @@
     nav,
     h("div", { class: "sidebar-foot" },
       installBtn,
+      h("a", { href: "#/badges" }, "Badges"),
       h("a", { href: REPO + "/issues/new?template=tool_request.md", target: "_blank", rel: "noopener" }, "Suggest a tool"),
       h("a", { href: REPO, target: "_blank", rel: "noopener" }, "GitHub"),
       h("span", { class: "version" }, "v" + LK.version)));
@@ -434,8 +455,25 @@
     const params = new URLSearchParams(query || "");
     return { id: decodeURIComponent(path), shared: params.get("s") ? decodeState(params.get("s")) : null };
   }
+  function badgePage() {
+    const page = h("div", { class: "page" }, h("p", { class: "muted loading" }, "Loading\u2026"));
+    withBadges((b) => { if (b) { page.innerHTML = ""; page.appendChild(b.page()); } });
+    return page;
+  }
+
   function route() {
     const { id, shared } = parseHash();
+    if (id === "badges") {
+      current = null;
+      main.innerHTML = "";
+      main.appendChild(badgePage());
+      main.appendChild(footer());
+      document.title = "Badges · LabKeeper";
+      document.body.classList.remove("nav-open");
+      renderNav();
+      window.scrollTo(0, 0);
+      return;
+    }
     const t = byId(id);
     current = t ? t.id : null;
     main.innerHTML = "";
@@ -445,6 +483,7 @@
     document.body.classList.remove("nav-open");
     renderNav();
     if (t) {
+      noteBadge({ tool: t.id, category: t.category });
       recent = [t.id].concat(recent.filter((x) => x !== t.id)).slice(0, 8);
       prefs.set("recent", recent);
       window.scrollTo(0, 0);

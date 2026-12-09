@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.0 (2026-12-08)
+
+* **Badges.** Twelve small things worth noticing — ten different tools used, a calculation between midnight and five, a single tool reached for twenty-five times — with a quiet note in the corner when one turns up and a page of its own at **Badges** in the sidebar. They are kept in this browser like everything else: no account, no server, nothing sent anywhere, and the note can be switched off on that page. A day at the bench is mostly not interesting; this is a small aside, and it changes nothing about what the tools do.
+
 ## 1.11.0 (2026-12-08)
 
 * **Protein MW and pI now agree with ExPASy ProtParam.** The pI used an older pKa set and came out a few tenths away from the value ProtParam gives for the same sequence; it now uses the Bjellqvist values ProtParam uses, including the shift each terminus takes depending on its residue. The mass table subtracted the monoisotopic water from average amino-acid masses, which cost about 0.6 Da over a 130-residue protein. Checked against Biopython: mass within 0.004 Da, pI and both extinction coefficients exact.
