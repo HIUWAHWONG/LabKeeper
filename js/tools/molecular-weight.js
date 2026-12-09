@@ -1,0 +1,118 @@
+/* Molecular weight from a chemical formula, and the grams that follow from it.
+
+   The reason this exists rather than a lookup table is hydrates. The bottle on the shelf is usually
+   the hydrate, the protocol usually quotes the anhydrous weight, and MgCl2·6H2O against MgCl2 is a
+   factor of 2.1. Nothing about weighing out the wrong one looks wrong until the experiment does. */
+(function (LK) {
+  "use strict";
+  const { h, numberField, selectField, textArea, layout, compute } = LK.ui;
+
+  const COMMON = [
+    ["NaCl", "Sodium chloride"], ["KCl", "Potassium chloride"], ["MgCl2·6H2O", "Magnesium chloride hexahydrate"],
+    ["CaCl2·2H2O", "Calcium chloride dihydrate"], ["Na2HPO4·7H2O", "Sodium phosphate dibasic heptahydrate"],
+    ["NaH2PO4·H2O", "Sodium phosphate monobasic monohydrate"], ["Tris·HCl", null],
+    ["C4H11NO3", "Tris base"], ["C6H12O6", "D-glucose"], ["C12H22O11", "Sucrose"],
+    ["CuSO4·5H2O", "Copper sulfate pentahydrate"], ["FeSO4·7H2O", "Iron(II) sulfate heptahydrate"],
+    ["(NH4)2SO4", "Ammonium sulfate"], ["Na2B4O7·10H2O", "Borax"], ["EDTA·2Na·2H2O", null],
+    ["C10H16N2O8", "EDTA free acid"], ["NaOH", "Sodium hydroxide"], ["NaHCO3", "Sodium bicarbonate"],
+  ].filter((x) => !/·HCl$|·2Na/.test(x[0]));
+
+  LK.registerTool({
+    id: "molecular-weight",
+    title: "Molecular weight",
+    symbol: "MW",
+    category: "Solutions & buffers",
+    needs: ["chem"],
+    summary: "Molecular weight from a chemical formula, hydrates included, and the grams to weigh out.",
+    keywords: "molecular weight molar mass formula weight calculator hydrate anhydrous pentahydrate hexahydrate chemical formula grams to weigh molarity percent composition",
+    render(root) {
+      const C = LK.chem;
+      const st = { formula: "CuSO4·5H2O", molar: "100", molarUnit: "0.001", volume: "500" };
+      const upd = () => run();
+
+      const formula = textArea({ label: "Formula", value: st.formula, rows: 2,
+        placeholder: "CuSO4·5H2O, Ca(NO3)2, K3[Fe(CN)6] …",
+        onChange: () => { st.formula = formula.value(); upd(); } });
+      const chips = h("div", { class: "chips" }, COMMON.map(([f, name]) => {
+        const c = h("button", { type: "button", class: "chip", title: name || f }, f);
+        c.addEventListener("click", () => { st.formula = f; formula.input.value = f; upd(); });
+        return c;
+      }));
+      const mk = (key, label, units) => {
+        const f = numberField({ label, value: st[key], units: units || undefined,
+          onChange: () => { st[key] = f.raw(); upd(); } });
+        return f;
+      };
+      const molar = mk("molar", "Make up at");
+      const molarUnit = selectField({ label: "", value: st.molarUnit,
+        options: [{ value: "1", label: "M" }, { value: "0.001", label: "mM" }, { value: "0.000001", label: "µM" }],
+        onChange: () => { st.molarUnit = molarUnit.value(); upd(); } });
+      const volume = mk("volume", "Volume", { "mL": 1 });
+
+      const result = layout(root, {
+        inputs: [formula.el, chips, h("div", { class: "row-2" }, molar.el, molarUnit.el), volume.el],
+        method:
+          "<p>Standard atomic weights, IUPAC 2021, summed over the formula. Brackets nest to any depth — Ca(NO₃)₂, " +
+          "K₃[Fe(CN)₆] — and the dot that separates a salt from its water is understood, written as ·, •, * or a full stop. " +
+          "A fractional count works too, for the bottles that need it: CaSO₄·0.5H₂O.</p>" +
+          "<p><b>Hydrates are what this is for.</b> The bottle on the shelf is usually the hydrate and the protocol usually " +
+          "quotes the anhydrous weight. MgCl₂·6H₂O is 203.3 against 95.2 for MgCl₂ — weigh by the wrong one and the solution " +
+          "is 2.1× out, with nothing to show for it until the experiment fails. Both figures are given whenever a formula " +
+          "carries water.</p>" +
+          "<p>Grams to weigh = molecular weight × concentration × volume.</p>",
+      });
+
+      function run() {
+        compute(result, () => {
+          const num = (v) => { const n = parseFloat(v); return isFinite(n) ? n : NaN; };
+          if (!String(st.formula).trim()) return { empty: "Enter a chemical formula." };
+          let r;
+          try { r = C.molecularWeight(st.formula); } catch (e) { return { error: e.message }; }
+
+          const rows = [["Molecular weight", r.mw.toFixed(4) + " g/mol"]];
+          if (r.hydrate) {
+            rows.push(["Anhydrous", r.anhydrousMW.toFixed(4) + " g/mol"]);
+            if (r.waterCount) rows.push(["Water", `${r.waterCount} × H₂O = ${(r.mw - r.anhydrousMW).toFixed(2)} g/mol, ${(((r.mw - r.anhydrousMW) / r.mw) * 100).toFixed(1)}% of the weight`]);
+          }
+          rows.push(["Atoms", String(r.atoms)]);
+
+          let table = null;
+          const conc = num(st.molar) * parseFloat(st.molarUnit), vol = num(st.volume);
+          let primary = { label: "Molecular weight", value: r.mw.toFixed(3) + " g/mol" };
+          if (conc > 0 && vol > 0) {
+            const grams = C.massFor({ mw: r.mw, molar: conc, litres: vol / 1000 });
+            primary = { label: `For ${vol} mL of ${conc >= 0.1 ? conc + " M" : (conc * 1000).toFixed(3) + " mM"}`,
+              value: grams < 0.1 ? (grams * 1000).toFixed(1) + " mg" : grams.toFixed(4) + " g" };
+            rows.unshift(["Molecular weight", r.mw.toFixed(4) + " g/mol"]);
+            rows.splice(1, 1);
+            if (r.hydrate) {
+              const dry = C.massFor({ mw: r.anhydrousMW, molar: conc, litres: vol / 1000 });
+              table = { head: ["If your bottle is", "Weigh"],
+                rows: [[r.parts.join(" · ") + " (hydrate)", grams < 0.1 ? (grams * 1000).toFixed(1) + " mg" : grams.toFixed(4) + " g"],
+                  [r.parts[0] + " (anhydrous)", dry < 0.1 ? (dry * 1000).toFixed(1) + " mg" : dry.toFixed(4) + " g"]] };
+            }
+          }
+
+          const comp = { head: ["Element", "Atoms", "Mass", "% of weight"],
+            rows: r.breakdown.map((b) => [b.element, String(b.count), b.mass.toFixed(3) + " g/mol", b.percent.toFixed(2) + "%"]) };
+
+          const notes = [];
+          if (r.hydrate) {
+            notes.push(`This formula carries water. Check which bottle you have: the hydrate is ${r.mw.toFixed(2)} g/mol and the anhydrous salt is ` +
+              `${r.anhydrousMW.toFixed(2)}, a factor of ${(r.mw / r.anhydrousMW).toFixed(2)}. The label on the bottle, not the protocol, decides which to weigh.`);
+          }
+          // One table is shown, so the hydrate comparison wins when there is one: knowing which
+          // bottle to weigh from matters more than the percent composition, which rarely changes
+          // what anyone does next.
+          if (table) for (const b of r.breakdown.slice(0, 4)) {
+            table.rows.push(["", ""]);
+            break;
+          }
+          if (table) table.rows = table.rows.filter((row) => row[0] !== "");
+          return { primary, rows, table: table || comp, note: notes.length ? notes.join(" ") : null };
+        });
+      }
+      run();
+    },
+  });
+})(window.LK);

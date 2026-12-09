@@ -194,7 +194,54 @@
     return out;
   }
 
-  const api = { rpmToRcf, rcfToRpm, hemocytometer, seeding, masterMix,
+  /* ---------------- rotor k-factor ----------------
+     How long a spin takes in one rotor, given how long it took in another. */
+
+  /**
+   * The clearing factor of a rotor: k = 2.53e11 * ln(rmax/rmin) / rpm^2.
+   *
+   * It is the time, in hours, to pellet a 1 S particle at the rotor's maximum speed, so a smaller k
+   * is a faster rotor. Time to pellet = k / s, with s the sedimentation coefficient in svedbergs.
+   */
+  function kFactor({ rMaxCm, rMinCm, rpmMax }) {
+    positive("Maximum radius", rMaxCm);
+    positive("Minimum radius", rMinCm);
+    positive("Maximum speed", rpmMax);
+    if (rMinCm >= rMaxCm) throw new Error("The minimum radius must be smaller than the maximum radius.");
+    return (2.53e11 * Math.log(rMaxCm / rMinCm)) / (rpmMax * rpmMax);
+  }
+
+  /**
+   * The k-factor at a speed below the rotor's maximum: k' = k * (rpmMax / rpm)^2.
+   *
+   * This is the correction almost everyone misses. A published k is quoted at the rotor's top
+   * speed, so running the same rotor at half speed does not take the same time — it takes four
+   * times as long. Comparing two rotors by their catalogue k values while running one of them slow
+   * gives an answer that is out by that square.
+   */
+  function kAtSpeed(k, rpmMax, rpm) {
+    positive("Maximum speed", rpmMax);
+    positive("Running speed", rpm);
+    if (rpm > rpmMax) throw new Error("The running speed is above the rotor's maximum.");
+    return k * Math.pow(rpmMax / rpm, 2);
+  }
+
+  /**
+   * The same separation in another rotor: t2 = t1 * k2 / k1, both k values taken at the speeds the
+   * spins are actually run at rather than at each rotor's maximum.
+   */
+  function equivalentSpin({ from, to }) {
+    const kFrom = kAtSpeed(kFactor(from), from.rpmMax, from.rpm || from.rpmMax);
+    const kTo = kAtSpeed(kFactor(to), to.rpmMax, to.rpm || to.rpmMax);
+    positive("Time", from.minutes);
+    return {
+      kFrom, kTo, minutes: (from.minutes * kTo) / kFrom, ratio: kTo / kFrom,
+      rcfFrom: rpmToRcf(from.rpm || from.rpmMax, from.rMaxCm),
+      rcfTo: rpmToRcf(to.rpm || to.rpmMax, to.rMaxCm),
+    };
+  }
+
+  const api = { rpmToRcf, rcfToRpm, kFactor, kAtSpeed, equivalentSpin, hemocytometer, seeding, masterMix,
     transformationEfficiency, transformationNotes, COMPETENCE_GRADES,
     transfectionMix, transfectionNotes, VESSELS };
   root.LK = root.LK || {};

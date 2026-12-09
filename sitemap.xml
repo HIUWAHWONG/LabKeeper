@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://xook.uk/</loc></url>
+  <url><loc>https://xook.uk/antibiotics-calculator</loc></url>
   <url><loc>https://xook.uk/antibody-calculator</loc></url>
   <url><loc>https://xook.uk/barplot-calculator</loc></url>
   <url><loc>https://xook.uk/protein-wb-calculator</loc></url>
   <url><loc>https://xook.uk/timers-calculator</loc></url>
+  <url><loc>https://xook.uk/buffer-ph-calculator</loc></url>
   <url><loc>https://xook.uk/buffers-calculator</loc></url>
   <url><loc>https://xook.uk/cells-calculator</loc></url>
   <url><loc>https://xook.uk/centrifuge-calculator</loc></url>
@@ -25,6 +27,7 @@
   <url><loc>https://xook.uk/venn-calculator</loc></url>
   <url><loc>https://xook.uk/gibson-calculator</loc></url>
   <url><loc>https://xook.uk/molarity-calculator</loc></url>
+  <url><loc>https://xook.uk/molecular-weight-calculator</loc></url>
   <url><loc>https://xook.uk/pca-calculator</loc></url>
   <url><loc>https://xook.uk/primer-designer-calculator</loc></url>
   <url><loc>https://xook.uk/pcr-mix-calculator</loc></url>
@@ -37,6 +40,7 @@
   <url><loc>https://xook.uk/qpcr-calculator</loc></url>
   <url><loc>https://xook.uk/inventory-calculator</loc></url>
   <url><loc>https://xook.uk/restriction-calculator</loc></url>
+  <url><loc>https://xook.uk/rotor-k-calculator</loc></url>
   <url><loc>https://xook.uk/power-calculator</loc></url>
   <url><loc>https://xook.uk/msa-viewer-calculator</loc></url>
   <url><loc>https://xook.uk/serial-dilution-calculator</loc></url>

@@ -6,6 +6,8 @@ const U = require("../js/lib/units.js");
 const S = require("../js/lib/solutions.js");
 const N = require("../js/lib/nucleic.js");
 const B = require("../js/lib/bench.js");
+const Chem = require("../js/lib/chem.js");
+const LD = require("../js/lib/labdata.js");
 
 const close = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ""} expected ${b}, got ${a}`);
 
@@ -274,4 +276,159 @@ test("every vessel preset is a sane starting point", () => {
     const perCm2 = v.dnaUg / v.areaCm2;
     assert.ok(perCm2 > 0.1 && perCm2 < 0.4, `${v.id} is ${perCm2.toFixed(2)} ug/cm2, outside the usual 0.1-0.4`);
   }
+});
+
+/* ---------- chemical formulas ---------- */
+
+test("molecular weights match the published values", () => {
+  const cases = [["NaCl", 58.44], ["C6H12O6", 180.156], ["CuSO4", 159.602], ["CuSO4·5H2O", 249.677],
+    ["MgCl2·6H2O", 203.295], ["Ca(NO3)2", 164.086], ["K3[Fe(CN)6]", 329.247], ["Na2B4O7·10H2O", 381.363],
+    ["(NH4)2SO4", 132.14], ["CaSO4·0.5H2O", 145.142], ["C4H11NO3", 121.136]];
+  for (const [f, want] of cases) {
+    const got = Chem.molecularWeight(f).mw;
+    assert.ok(Math.abs(got - want) < 0.01, `${f}: got ${got}, expected ${want}`);
+  }
+});
+
+test("a hydrate is read as a hydrate however the dot is typed", () => {
+  for (const f of ["CuSO4·5H2O", "CuSO4.5H2O", "CuSO4*5H2O", "CuSO4•5H2O"]) {
+    const r = Chem.molecularWeight(f);
+    assert.ok(Math.abs(r.mw - 249.677) < 0.01, f);
+    assert.equal(r.hydrate, true, f + " is a hydrate");
+    assert.equal(r.waterCount, 5, f);
+    assert.ok(Math.abs(r.anhydrousMW - 159.602) < 0.01, f + " anhydrous");
+  }
+  // A full stop between digits is a decimal when a real hydrate dot is present.
+  assert.equal(Chem.molecularWeight("CaSO4·0.5H2O").waterCount, 0.5);
+  // And ambiguous input is refused rather than quietly weighed wrong.
+  assert.throws(() => Chem.molecularWeight("CaSO4.0.5H2O"), /number with no formula/);
+});
+
+test("the hydrate is the difference between right and 2x wrong", () => {
+  const wet = Chem.molecularWeight("MgCl2·6H2O");
+  assert.ok(Math.abs(wet.mw / wet.anhydrousMW - 2.135) < 0.01, "the factor people get wrong");
+});
+
+test("brackets nest, and bad formulas say what is wrong", () => {
+  assert.ok(Math.abs(Chem.molecularWeight("K3[Fe(CN)6]").counts.C - 6) < 1e-9);
+  assert.equal(Chem.molecularWeight("Ca(NO3)2").counts.O, 6);
+  assert.throws(() => Chem.molecularWeight("Ca(NO3"), /never closed/);
+  assert.throws(() => Chem.molecularWeight("NO3)2"), /never opened/);
+  assert.throws(() => Chem.molecularWeight("Xx2O"), /not an element/);
+  assert.throws(() => Chem.molecularWeight("nacl"), /begin with a capital letter/);
+  assert.throws(() => Chem.molecularWeight(""), /Enter a chemical formula/);
+});
+
+test("percent composition adds to 100", () => {
+  for (const f of ["CuSO4·5H2O", "C6H12O6", "K3[Fe(CN)6]"]) {
+    const r = Chem.molecularWeight(f);
+    assert.ok(Math.abs(r.breakdown.reduce((t, b) => t + b.percent, 0) - 100) < 1e-9, f);
+    for (let i = 1; i < r.breakdown.length; i++) assert.ok(r.breakdown[i].mass <= r.breakdown[i - 1].mass, "heaviest first");
+  }
+});
+
+test("grams to weigh out", () => {
+  assert.ok(Math.abs(Chem.massFor({ mw: 58.44, molar: 1, litres: 1 }) - 58.44) < 1e-9);
+  assert.ok(Math.abs(Chem.massFor({ mw: 249.677, molar: 0.1, litres: 0.5 }) - 12.48385) < 1e-5);
+  assert.throws(() => Chem.massFor({ mw: 0, molar: 1, litres: 1 }), /Molecular weight/);
+});
+
+/* ---------- buffer pH ---------- */
+
+test("Henderson-Hasselbalch gives the masses, and the two run in a circle", () => {
+  const tris = S.BUFFERS.find((b) => b.id === "tris");
+  const r = S.bufferRecipe({ buffer: tris, pH: 8.0, totalMolar: 0.05, volumeML: 1000, prepTempC: 25 });
+  // At 50 mM in 1 L there are 0.05 moles between the two forms, whatever the pH.
+  assert.ok(Math.abs(r.base.moles + r.acid.moles - 0.05) < 1e-12);
+  // pH 8.0 just below a pKa of 8.06 means slightly less base than acid.
+  assert.ok(r.fracBase < 0.5 && r.fracBase > 0.45, "fraction in the base form");
+  const back = S.bufferPH({ buffer: tris, molesAcid: r.acid.moles, molesBase: r.base.moles, tempC: 25 });
+  assert.ok(Math.abs(back - 8.0) < 1e-9, "the recipe and the pH agree");
+});
+
+test("Tris drifts with temperature and phosphate does not", () => {
+  const tris = S.BUFFERS.find((b) => b.id === "tris");
+  const r = S.bufferRecipe({ buffer: tris, pH: 8.0, totalMolar: 0.05, volumeML: 1000, prepTempC: 22, useTempC: 4 });
+  // -0.028 per degree over 18 degrees is +0.504
+  assert.ok(Math.abs(r.pHAtUse - 8.504) < 0.005, `Tris at 4 C: ${r.pHAtUse}`);
+  const warm = S.bufferRecipe({ buffer: tris, pH: 8.0, totalMolar: 0.05, volumeML: 1000, prepTempC: 22, useTempC: 37 });
+  assert.ok(Math.abs(warm.pHAtUse - 7.58) < 0.01, `Tris at 37 C: ${warm.pHAtUse}`);
+
+  const pho = S.BUFFERS.find((b) => b.id === "phosphate");
+  const p = S.bufferRecipe({ buffer: pho, pH: 7.4, totalMolar: 0.1, volumeML: 1000, prepTempC: 25, useTempC: 37 });
+  assert.ok(Math.abs(p.pHAtUse - 7.4) < 0.05, "phosphate barely moves");
+});
+
+test("buffer capacity peaks at the pKa", () => {
+  const hepes = S.BUFFERS.find((b) => b.id === "hepes");
+  const at = (pH) => S.bufferRecipe({ buffer: hepes, pH, totalMolar: 0.05, volumeML: 100 }).capacity;
+  const peak = at(7.48);
+  assert.ok(peak > at(6.48) && peak > at(8.48), "highest at the pKa");
+  assert.ok(at(6.48) < peak / 2, "and well down a unit away");
+  // Van Slyke maximum is 0.576 x C at the pKa.
+  assert.ok(Math.abs(peak - 0.576 * 0.05) < 1e-3, `peak capacity ${peak}`);
+});
+
+test("buffer inputs are checked", () => {
+  const tris = S.BUFFERS.find((b) => b.id === "tris");
+  assert.throws(() => S.bufferRecipe({ buffer: tris, pH: 15, totalMolar: 0.05, volumeML: 100 }), /between 0 and 14/);
+  assert.throws(() => S.bufferRecipe({ buffer: tris, pH: 8, totalMolar: 0, volumeML: 100 }), /concentration/);
+  assert.throws(() => S.bufferPH({ buffer: tris, molesAcid: 0, molesBase: 1 }), /must be present/);
+});
+
+test("every buffer entry is consistent with its own table", () => {
+  for (const b of S.BUFFERS) {
+    const i = b.useIndex || 0;
+    assert.ok(b.pKa.length === b.dpKadT.length, b.id + " has a slope for every pKa");
+    assert.ok(b.pKa[i] >= b.range[0] && b.pKa[i] <= b.range[1], `${b.id}: pKa ${b.pKa[i]} outside its own range`);
+    assert.ok(b.acid.mw > 0 && b.base.mw > 0, b.id + " has both molecular weights");
+    const r = S.bufferRecipe({ buffer: b, pH: b.pKa[i], totalMolar: 0.05, volumeML: 100 });
+    assert.ok(Math.abs(r.fracBase - 0.5) < 1e-9, `${b.id}: at its pKa the two forms should be equal`);
+  }
+});
+
+/* ---------- antibiotics ---------- */
+
+test("every antibiotic entry is usable", () => {
+  for (const a of LD.ANTIBIOTICS) {
+    assert.ok(a.stockMgML > 0, a.id + " has a stock concentration");
+    assert.ok(a.solvent && a.storage, a.id + " says what dissolves it and how to keep it");
+    const working = Object.values(a.working);
+    assert.ok(working.length && working.every((w) => w > 0), a.id + " has a working concentration");
+    for (const w of working) {
+      const fold = (a.stockMgML * 1000) / w;
+      assert.ok(fold >= 10 && fold <= 100000, `${a.id}: a 1 in ${fold} dilution is not a real protocol`);
+    }
+  }
+  // The ones whose failure mode is worth saying out loud all say it.
+  for (const id of ["amp", "cam", "tet", "g418", "puro", "blast"]) {
+    assert.ok(LD.ANTIBIOTICS.find((a) => a.id === id).note, id + " should carry its warning");
+  }
+});
+
+/* ---------- rotor k-factor ---------- */
+
+test("k-factor and the speed correction", () => {
+  const k = B.kFactor({ rMaxCm: 8.0, rMinCm: 3.3, rpmMax: 100000 });
+  // 2.53e11 * ln(8/3.3) / 1e10
+  assert.ok(Math.abs(k - 22.41) < 0.02, `k = ${k}`);
+  // Half the speed is four times the k, which is the correction people leave out.
+  assert.ok(Math.abs(B.kAtSpeed(k, 100000, 50000) - 4 * k) < 1e-9);
+  assert.ok(Math.abs(B.kAtSpeed(k, 100000, 100000) - k) < 1e-12);
+  assert.throws(() => B.kAtSpeed(k, 100000, 120000), /above the rotor's maximum/);
+  assert.throws(() => B.kFactor({ rMaxCm: 3, rMinCm: 8, rpmMax: 40000 }), /smaller than the maximum/);
+});
+
+test("an equivalent spin scales with the ratio of the k factors", () => {
+  const from = { rMaxCm: 15.33, rMinCm: 6.72, rpmMax: 41000, rpm: 41000, minutes: 60 };
+  const to = { rMaxCm: 10.38, rMinCm: 3.57, rpmMax: 45000, rpm: 45000 };
+  const r = B.equivalentSpin({ from, to });
+  assert.ok(Math.abs(r.minutes - (60 * r.kTo) / r.kFrom) < 1e-9);
+  // The same rotor at the same speed is the same spin.
+  const same = B.equivalentSpin({ from, to: { ...from } });
+  assert.ok(Math.abs(same.minutes - 60) < 1e-9);
+  assert.ok(Math.abs(same.ratio - 1) < 1e-12);
+  // Running the destination at half speed quadruples the time.
+  const half = B.equivalentSpin({ from, to: { ...to, rpm: to.rpmMax / 2 } });
+  assert.ok(Math.abs(half.minutes / r.minutes - 4) < 1e-9);
 });

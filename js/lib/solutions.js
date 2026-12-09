@@ -144,8 +144,108 @@
     { id: "h2o2", name: "Hydrogen peroxide, 30%", formula: "H2O2", mw: 34.01, percent: 30, kind: "ww", density: 1.11, hazard: null },
   ];
 
+  /* ---------------- buffer pH ----------------
+     Henderson-Hasselbalch, and the thing it leaves out: a buffer's pKa moves with temperature, so
+     the pH you meter at the bench is not the pH in the cold room or the incubator. */
+
+  /**
+   * Buffering species. `pKa` is at 25 degrees; `dpKadT` is how far it moves per degree.
+   *
+   * Tris is the one that matters: -0.028 per degree means a Tris buffer titrated to 8.0 on the
+   * bench is 8.6 at 4 degrees and 7.7 at 37. HEPES moves half as much and phosphate barely moves,
+   * which is most of the reason phosphate and HEPES are used where temperature changes.
+   */
+  const BUFFERS = [
+    { id: "tris", name: "Tris", pKa: [8.06], dpKadT: [-0.028], range: [7.0, 9.2],
+      acid: { name: "Tris-HCl", mw: 157.60 }, base: { name: "Tris base", mw: 121.14 } },
+    { id: "hepes", name: "HEPES", pKa: [7.48], dpKadT: [-0.014], range: [6.8, 8.2],
+      acid: { name: "HEPES free acid", mw: 238.30 }, base: { name: "HEPES sodium salt", mw: 260.29 } },
+    { id: "mes", name: "MES", pKa: [6.15], dpKadT: [-0.011], range: [5.5, 6.7],
+      acid: { name: "MES free acid", mw: 195.24 }, base: { name: "MES sodium salt", mw: 217.22 } },
+    { id: "mops", name: "MOPS", pKa: [7.20], dpKadT: [-0.013], range: [6.5, 7.9],
+      acid: { name: "MOPS free acid", mw: 209.26 }, base: { name: "MOPS sodium salt", mw: 231.25 } },
+    { id: "pipes", name: "PIPES", pKa: [6.76], dpKadT: [-0.0085], range: [6.1, 7.5],
+      acid: { name: "PIPES free acid", mw: 302.37 }, base: { name: "PIPES disodium salt", mw: 346.33 } },
+    { id: "tricine", name: "Tricine", pKa: [8.15], dpKadT: [-0.021], range: [7.4, 8.8],
+      acid: { name: "Tricine free acid", mw: 179.17 }, base: { name: "Tricine sodium salt", mw: 201.15 } },
+    { id: "bicine", name: "Bicine", pKa: [8.35], dpKadT: [-0.018], range: [7.6, 9.0],
+      acid: { name: "Bicine free acid", mw: 163.17 }, base: { name: "Bicine sodium salt", mw: 185.15 } },
+    { id: "caps", name: "CAPS", pKa: [10.40], dpKadT: [-0.018], range: [9.7, 11.1],
+      acid: { name: "CAPS free acid", mw: 221.32 }, base: { name: "CAPS sodium salt", mw: 243.30 } },
+    { id: "imidazole", name: "Imidazole", pKa: [6.95], dpKadT: [-0.020], range: [6.2, 7.8],
+      acid: { name: "Imidazole-HCl", mw: 104.54 }, base: { name: "Imidazole", mw: 68.08 } },
+    { id: "phosphate", name: "Phosphate", pKa: [2.15, 7.20, 12.35], dpKadT: [-0.005, -0.0028, -0.026], range: [5.8, 8.0],
+      acid: { name: "NaH2PO4 (monobasic)", mw: 119.98 }, base: { name: "Na2HPO4 (dibasic)", mw: 141.96 }, useIndex: 1 },
+    { id: "acetate", name: "Acetate", pKa: [4.76], dpKadT: [0.0002], range: [3.8, 5.8],
+      acid: { name: "Acetic acid", mw: 60.05 }, base: { name: "Sodium acetate", mw: 82.03 } },
+    { id: "citrate", name: "Citrate", pKa: [3.13, 4.76, 6.40], dpKadT: [-0.0024, -0.0018, 0.0], range: [3.0, 6.2],
+      acid: { name: "Citric acid", mw: 192.12 }, base: { name: "Trisodium citrate", mw: 258.07 }, useIndex: 1 },
+    { id: "carbonate", name: "Carbonate", pKa: [6.35, 10.33], dpKadT: [-0.0055, -0.009], range: [9.2, 10.8],
+      acid: { name: "NaHCO3 (bicarbonate)", mw: 84.01 }, base: { name: "Na2CO3 (carbonate)", mw: 105.99 }, useIndex: 1 },
+    { id: "glycine", name: "Glycine", pKa: [2.35, 9.78], dpKadT: [-0.002, -0.025], range: [8.8, 10.6],
+      acid: { name: "Glycine", mw: 75.07 }, base: { name: "Glycine sodium salt", mw: 97.05 }, useIndex: 1 },
+    { id: "borate", name: "Borate", pKa: [9.24], dpKadT: [-0.008], range: [8.5, 10.2],
+      acid: { name: "Boric acid", mw: 61.83 }, base: { name: "Sodium tetraborate (as borate)", mw: 81.81 } },
+  ];
+
+  /** The pKa this buffer works at, and how it sits at a given temperature. */
+  function pKaAt(buffer, tempC) {
+    const i = buffer.useIndex || 0;
+    return buffer.pKa[i] + (buffer.dpKadT[i] || 0) * ((tempC === undefined ? 25 : tempC) - 25);
+  }
+
+  /**
+   * What to weigh out for a buffer of a given pH, and what that pH becomes at another temperature.
+   *
+   * Henderson-Hasselbalch gives the ratio: [base]/[acid] = 10^(pH - pKa). Once the two solids are
+   * weighed that ratio is fixed, so when the buffer is used at a different temperature only the
+   * pKa moves and the pH follows it one for one. Titrating to pH 8.0 with a meter at 22 degrees and
+   * then running a Tris column in a 4 degree cold room gives a buffer at pH 8.5, which is a
+   * different experiment from the one written down.
+   */
+  function bufferRecipe({ buffer, pH, totalMolar, volumeML, prepTempC, useTempC }) {
+    positive("Total buffer concentration", totalMolar);
+    positive("Volume", volumeML);
+    if (!(pH > 0) || pH > 14) throw new Error("Enter a pH between 0 and 14.");
+    const prepT = prepTempC === undefined || isNaN(prepTempC) ? 25 : prepTempC;
+    const useT = useTempC === undefined || isNaN(useTempC) ? prepT : useTempC;
+
+    const pKaPrep = pKaAt(buffer, prepT);
+    const ratio = Math.pow(10, pH - pKaPrep);            // base over acid
+    const fracBase = ratio / (1 + ratio);
+    const litres = volumeML / 1000;
+    const molesTotal = totalMolar * litres;
+    const molesBase = molesTotal * fracBase;
+    const molesAcid = molesTotal - molesBase;
+
+    // The ratio is fixed by what was weighed, so the pH moves exactly as the pKa does.
+    const pKaUse = pKaAt(buffer, useT);
+    const pHAtUse = pH + (pKaUse - pKaPrep);
+
+    // Van Slyke buffer capacity, in moles of strong base per litre per pH unit.
+    const ka = Math.pow(10, -pKaPrep);
+    const hPlus = Math.pow(10, -pH);
+    const capacity = 2.303 * totalMolar * ((ka * hPlus) / Math.pow(ka + hPlus, 2));
+
+    return {
+      buffer, pH, pKaPrep, pKaUse, pHAtUse, prepTempC: prepT, useTempC: useT,
+      ratio, fracBase, totalMolar, volumeML,
+      base: { ...buffer.base, moles: molesBase, grams: molesBase * buffer.base.mw, molar: molesBase / litres },
+      acid: { ...buffer.acid, moles: molesAcid, grams: molesAcid * buffer.acid.mw, molar: molesAcid / litres },
+      capacity,
+      /** How far the wanted pH sits from the pKa; past about 1 unit the buffer barely buffers. */
+      distanceFromPKa: Math.abs(pH - pKaPrep),
+    };
+  }
+
+  /** The pH a mixture of the two forms gives, which is the same equation run the other way. */
+  function bufferPH({ buffer, molesAcid, molesBase, tempC }) {
+    if (!(molesAcid > 0) || !(molesBase > 0)) throw new Error("Both the acid and the base form must be present.");
+    return pKaAt(buffer, tempC === undefined ? 25 : tempC) + Math.log10(molesBase / molesAcid);
+  }
+
   const api = { molarity, dilution, serialDilution, percentToGramsPerLitre, percentToMolar,
-    molarToPercent, fromStock, REAGENTS };
+    molarToPercent, fromStock, REAGENTS, BUFFERS, pKaAt, bufferRecipe, bufferPH };
   root.LK = root.LK || {};
   root.LK.solutions = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

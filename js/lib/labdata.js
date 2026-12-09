@@ -166,7 +166,40 @@
   }
   function ics(s) { return String(s || "").replace(/[\\;,]/g, (m) => "\\" + m).replace(/\r?\n/g, "\\n"); }
 
-  const api = { ROWS, BOX_FORMATS, posName, parsePos, boxGrid, nextFree, findVials,
+  /* ---------------- antibiotics ----------------
+     Stock concentrations, what dissolves them, and the working concentrations in use. Figures are
+     the common ones; a resistance marker on a high-copy plasmid tolerates less than a genomic one,
+     and a cell line's kill curve beats any table here. `note` carries the thing that goes wrong. */
+  const ANTIBIOTICS = [
+    { id: "amp", name: "Ampicillin", stockMgML: 100, solvent: "water", working: { ecoli: 100 }, storage: "-20 °C",
+      note: "Beta-lactamase secreted by resistant cells destroys ampicillin in the plate around them, so satellite colonies appear after about 16 hours. Pick early, or use carbenicillin." },
+    { id: "carb", name: "Carbenicillin", stockMgML: 50, solvent: "water", working: { ecoli: 50 }, storage: "-20 °C",
+      note: "The same resistance marker as ampicillin but far more stable in the plate: no satellites, and plates keep for weeks." },
+    { id: "kan", name: "Kanamycin", stockMgML: 50, solvent: "water", working: { ecoli: 50 }, storage: "-20 °C", note: null },
+    { id: "cam", name: "Chloramphenicol", stockMgML: 34, solvent: "ethanol", working: { ecoli: 34 }, storage: "-20 °C",
+      note: "Dissolved in ethanol. Added to agar hotter than about 55 °C it can come out of solution as the ethanol flashes off, leaving a plate with no antibiotic in it." },
+    { id: "tet", name: "Tetracycline", stockMgML: 12.5, solvent: "70% ethanol", working: { ecoli: 12.5 }, storage: "-20 °C, dark",
+      note: "Light-sensitive, in the bottle and in the plate. Wrap the stock in foil and keep the plates in the dark; a plate left on the bench loses its selection in days." },
+    { id: "strep", name: "Streptomycin", stockMgML: 50, solvent: "water", working: { ecoli: 50 }, storage: "-20 °C", note: null },
+    { id: "spec", name: "Spectinomycin", stockMgML: 50, solvent: "water", working: { ecoli: 50 }, storage: "-20 °C", note: null },
+    { id: "gent", name: "Gentamicin", stockMgML: 10, solvent: "water", working: { ecoli: 10, mammalian: 50 }, storage: "4 °C", note: null },
+    { id: "rif", name: "Rifampicin", stockMgML: 50, solvent: "methanol or DMSO", working: { ecoli: 100 }, storage: "-20 °C, dark",
+      note: "Light-sensitive and poorly soluble in water. Resistance arises by point mutation in rpoB at a high enough rate to appear on an ordinary plate, so a rifampicin plate is not a clean selection." },
+    { id: "ery", name: "Erythromycin", stockMgML: 100, solvent: "ethanol", working: { ecoli: 100 }, storage: "-20 °C",
+      note: "For Gram-positive work; Gram-negative cells are intrinsically resistant at these concentrations." },
+    { id: "g418", name: "G418 / Geneticin", stockMgML: 50, solvent: "water", working: { mammalian: 400 }, storage: "-20 °C",
+      note: "Sold by weight of powder, but only part of that is active: the potency printed on the lot (around 700-800 ug of base per mg) is what the working concentration refers to. Weighing by powder instead of by base is the usual reason a selection does not kill, and it differs by lot." },
+    { id: "puro", name: "Puromycin", stockMgML: 10, solvent: "water", working: { mammalian: 2 }, storage: "-20 °C",
+      note: "Fast: untransduced cells are gone in 2-3 days. Run a kill curve on the parental line first; the right concentration ranges from under 1 to over 10 ug/mL between cell lines." },
+    { id: "hygro", name: "Hygromycin B", stockMgML: 50, solvent: "supplied in PBS", working: { mammalian: 200 }, storage: "4 °C",
+      note: "Slow: allow 7-10 days for selection to finish, and keep feeding the plate." },
+    { id: "blast", name: "Blasticidin", stockMgML: 10, solvent: "water", working: { mammalian: 10 }, storage: "-20 °C, few freeze-thaws",
+      note: "Loses activity over freeze-thaw cycles more than most. Aliquot it once, and expect a dead selection from a tube that has been opened a dozen times." },
+    { id: "zeo", name: "Zeocin", stockMgML: 100, solvent: "supplied in water", working: { ecoli: 25, mammalian: 200 }, storage: "-20 °C, dark",
+      note: "Needs low-salt medium to work in bacteria, and is light-sensitive everywhere." },
+  ];
+
+  const api = { ANTIBIOTICS, ROWS, BOX_FORMATS, posName, parsePos, boxGrid, nextFree, findVials,
     daysUntil, itemStatus, inventorySummary, LABEL_SHEETS, expandLabels, INTERVALS, dueStatus, toICS };
   root.LK = root.LK || {};
   root.LK.labdata = api;

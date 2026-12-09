@@ -15,6 +15,10 @@
     "Can I make any buffer at any strength?",
     "No &mdash; the tool blocks strengths where components would not dissolve or would precipitate (for example TBE above 10X)."
    ]
+  ],
+  "related": [
+   "buffer-ph",
+   "antibiotics"
   ]
  },
  "cells": {
@@ -38,7 +42,10 @@
     "On the rotor itself or in its manual &mdash; measured from the centre of rotation to the bottom of the tube. Microcentrifuge rotors are usually 7&ndash;9 cm."
    ]
   ],
-  "h1": "RCF &harr; RPM Centrifuge Speed Converter"
+  "h1": "RCF &harr; RPM Centrifuge Speed Converter",
+  "related": [
+   "rotor-k"
+  ]
  },
  "copy-number": {
   "method": "<p><b>Copies = [Mass (g) × 6.022 × 10<sup>23</sup>] ÷ [Length (bp) × Avg. MW per base]</b></p><p>Standard average molecular weights: dsDNA = 660 g/mol/bp, ssDNA = 330 g/mol/nt, ssRNA = 340 g/mol/nt.</p>",
@@ -85,7 +92,9 @@
   ],
   "h1": "Molarity &amp; Solution Mass Calculator",
   "related": [
-   "percent-molarity"
+   "percent-molarity",
+   "buffer-ph",
+   "molecular-weight"
   ]
  },
  "nucleic-acid": {
@@ -647,7 +656,8 @@
   ],
   "related": [
    "molarity",
-   "dilution"
+   "dilution",
+   "molecular-weight"
   ]
  },
  "transformation-efficiency": {
@@ -674,7 +684,8 @@
   ],
   "related": [
    "ligation",
-   "gibson"
+   "gibson",
+   "antibiotics"
   ]
  },
  "transfection-mix": {
@@ -729,6 +740,113 @@
   "related": [
    "venn",
    "de-analysis"
+  ]
+ },
+ "buffer-ph": {
+  "h1": "Buffer pH Calculator (Henderson-Hasselbalch, with temperature)",
+  "methodTitle": "The equation, and what it leaves out",
+  "method": "<p>pH = pK<sub>a</sub> + log<sub>10</sub>([base] / [acid]). Rearranged, the fraction in the base form is 10^(pH&minus;pK<sub>a</sub>) / (1 + 10^(pH&minus;pK<sub>a</sub>)), and the two masses follow from the total concentration and the volume.</p><p><b>Temperature is the part the equation leaves out, and it is not small.</b> A buffer's pK<sub>a</sub> moves with temperature, and once the two solids are weighed the ratio between them is fixed &mdash; so when the buffer is used somewhere colder or warmer, only the pK<sub>a</sub> moves and the pH follows it exactly. Tris moves &minus;0.028 per degree: titrated to pH 8.0 at 22&nbsp;&deg;C it is <b>8.50 in a 4&nbsp;&deg;C cold room</b> and 7.58 at 37&nbsp;&deg;C. HEPES moves half as much and phosphate barely moves, which is much of why they are chosen where temperature changes.</p><p>The capacity shown is the Van Slyke value, &beta; = 2.303 &times; C &times; K<sub>a</sub>[H&#8314;] / (K<sub>a</sub> + [H&#8314;])&sup2;, in moles of strong base per litre per pH unit. It peaks at the pK<sub>a</sub> at 0.576 &times; C and falls away fast: more than a unit from the pK<sub>a</sub>, a buffer is mostly just a salt.</p>",
+  "faq": [
+   [
+    "Why is my Tris buffer the wrong pH in the cold room?",
+    "Because it is not the wrong pH &mdash; it is the pH that recipe gives at that temperature. Tris has one of the largest temperature coefficients of the common buffers, &minus;0.028 per degree. A buffer titrated to 8.0 on a 22&nbsp;&deg;C bench is 8.5 at 4&nbsp;&deg;C. Either titrate it at the temperature you will use it, or titrate to 7.5 at the bench to land on 8.0 in the cold. The tool does that arithmetic for you."
+   ],
+   [
+    "Should I adjust the pH before or after diluting?",
+    "After, and at the final concentration. Diluting a concentrated buffer changes the activity coefficients and the pH with them, typically by 0.1&ndash;0.2 of a unit for a tenfold dilution. A 10&times; stock titrated to 8.0 is not a 1&times; buffer at 8.0."
+   ],
+   [
+    "Which buffer should I pick for my pH?",
+    "The one whose pK<sub>a</sub> is nearest. Capacity peaks at the pK<sub>a</sub> and is already halved about 0.5 units away, so a buffer used more than a unit from its pK<sub>a</sub> is barely buffering. The list here shows each pK<sub>a</sub> and its useful range, and the tool says so when the pH you asked for is too far out."
+   ],
+   [
+    "Do I weigh both forms, or titrate with acid?",
+    "Either works and they end up the same. Weighing both is reproducible and needs no meter, which is why the recipe is given that way; titrating one form with HCl or NaOH is faster and lets you confirm the number. If you titrate, do it at the temperature of use &mdash; which is the whole point above."
+   ]
+  ],
+  "related": [
+   "buffers",
+   "molarity"
+  ]
+ },
+ "molecular-weight": {
+  "h1": "Molecular Weight Calculator (hydrates included)",
+  "methodTitle": "Formula to grams",
+  "method": "<p>Standard atomic weights, IUPAC 2021, summed over the formula. Brackets nest to any depth &mdash; Ca(NO&#8323;)&#8322;, K&#8323;[Fe(CN)&#8326;] &mdash; and the dot separating a salt from its water is understood whether it is typed as &middot;, &bull;, * or a full stop. Fractional counts work, for the bottles that need them: CaSO&#8324;&middot;0.5H&#8322;O.</p><p><b>Hydrates are what this is for.</b> The bottle on the shelf is usually the hydrate and the protocol usually quotes the anhydrous weight. MgCl&#8322;&middot;6H&#8322;O is 203.3 g/mol against 95.2 for MgCl&#8322; &mdash; weigh by the wrong one and the solution is 2.1&times; out, with nothing to show for it until the experiment fails. Both figures are given whenever a formula carries water, and so is what to weigh from each bottle.</p><p>Grams = molecular weight &times; concentration &times; volume.</p>",
+  "faq": [
+   [
+    "My bottle says pentahydrate. Which weight do I use?",
+    "The hydrate's. You are weighing what is in the bottle, water and all, so CuSO&#8324;&middot;5H&#8322;O at 249.7 g/mol is the figure &mdash; not 159.6. Using the anhydrous weight gives a solution 56% too dilute. The tool shows both and labels which bottle each belongs to."
+   ],
+   [
+    "How do I type the hydrate dot?",
+    "However you like. &middot;, &bull;, * and a full stop all work: CuSO4&middot;5H2O, CuSO4*5H2O and CuSO4.5H2O read the same. A full stop between two digits is treated as a decimal point when the formula also contains a real hydrate dot, so CaSO&#8324;&middot;0.5H&#8322;O keeps its half-water."
+   ],
+   [
+    "Why does it reject my formula?",
+    "Element symbols are case-sensitive: NaCl is sodium chloride, nacl is nothing and NACL is nitrogen-actinium-chlorine. The message names the character it stopped at. Names are not formulas either &mdash; \"Tris\" has to be written C&#8324;H&#8321;&#8321;NO&#8323;."
+   ],
+   [
+    "Does it do average or monoisotopic mass?",
+    "Average, from the standard atomic weights &mdash; which is what a balance weighs and what a molarity calculation wants. Monoisotopic mass, which is what a mass spectrometer measures, is a different number and is not what this gives."
+   ]
+  ],
+  "related": [
+   "molarity",
+   "percent-molarity"
+  ]
+ },
+ "antibiotics": {
+  "h1": "Antibiotic Stock &amp; Working Concentration Calculator",
+  "methodTitle": "Stock, working, and how much to add",
+  "method": "<p>A 100&nbsp;mg/mL stock is 100,000&nbsp;&micro;g/mL, so a 100&nbsp;&micro;g/mL working concentration is a 1 in 1000 dilution &mdash; 1&nbsp;&micro;L per mL of medium. Volume of stock = working &divide; stock &times; volume.</p><p>The figures here are the common ones for <i>E. coli</i> and for mammalian selection. A resistance marker on a high-copy plasmid tolerates less than a genomic one, and for mammalian cells a kill curve on the parental line beats any table: the right puromycin concentration ranges from under 1 to over 10&nbsp;&micro;g/mL between cell lines.</p><p><b>Into agar below about 55&nbsp;&deg;C.</b> Hotter and the heat-labile ones degrade; and chloramphenicol and tetracycline, which are dissolved in ethanol, can come out of solution as it flashes off &mdash; leaving a plate that looks right and selects nothing.</p>",
+  "faq": [
+   [
+    "Why do I get satellite colonies on ampicillin plates?",
+    "Because ampicillin is destroyed rather than merely resisted. &beta;-lactamase secreted by a resistant colony clears the antibiotic from the agar around it, and after about 16 hours untransformed cells grow in that cleared ring. Pick before they appear, or use carbenicillin, which has the same marker and is far more stable in the plate."
+   ],
+   [
+    "My G418 selection is not killing anything. Why?",
+    "Most often because it was weighed as powder. G418 is sold by weight of powder but only part of that is active &mdash; the potency printed on the lot, usually around 700&ndash;800&nbsp;&micro;g of base per mg &mdash; and the working concentration refers to base. Weighing by powder gives 20&ndash;30% less than intended, and the potency changes between lots."
+   ],
+   [
+    "How long do antibiotic plates keep?",
+    "Four to six weeks at 4&nbsp;&deg;C for kanamycin and the other stable ones, in the dark and sealed. Ampicillin plates are effectively a week or two, since the antibiotic breaks down slowly even unused. Tetracycline plates must be kept dark, and a plate left on the bench loses its selection in days."
+   ],
+   [
+    "Water or ethanol?",
+    "Chloramphenicol, tetracycline and erythromycin are dissolved in ethanol; rifampicin in methanol or DMSO; everything else here in water. It matters twice: an ethanol stock does not keep as well once diluted into medium, and it must go into agar only after the flask has cooled, or it precipitates."
+   ]
+  ],
+  "related": [
+   "buffers",
+   "transformation-efficiency"
+  ]
+ },
+ "rotor-k": {
+  "h1": "Rotor k-Factor &amp; Equivalent Spin Time Calculator",
+  "methodTitle": "Why × g is not enough",
+  "method": "<p>k = 2.53 &times; 10&sup1;&sup1; &times; ln(r<sub>max</sub> / r<sub>min</sub>) &divide; rpm&sup2;. It is the time in hours to pellet a 1&nbsp;S particle at the rotor's maximum speed, so a smaller k is a faster rotor. Time to pellet is k &divide; s with s in svedbergs, and the same separation in another rotor takes t&#8322; = t&#8321; &times; k&#8322; &divide; k&#8321;.</p><p><b>The correction people miss.</b> A published k is quoted at the rotor's maximum speed. Running that rotor slower changes it by the square of the ratio: k&prime; = k &times; (rpm<sub>max</sub> &divide; rpm)&sup2;. Half speed is <i>four</i> times the time, not twice. Comparing two catalogue k values while running one of the rotors below its maximum gives an answer out by exactly that square, and every number looks reasonable the whole way.</p><p>Matching &times;&nbsp;g is not the same as matching k. A swinging-bucket rotor with a long tube gives the particle further to travel than a fixed-angle rotor at the same force, so the same &times;&nbsp;g for the same time pellets less.</p>",
+  "faq": [
+   [
+    "The paper says 100,000 × g for 1 hour. Can I just match the g?",
+    "Not reliably. Two rotors at the same &times;&nbsp;g can differ twofold in the time they need, because &times;&nbsp;g is the force at one radius while the particle has to cross the whole tube. Matching k matches the journey, which is what pelleting depends on. Where the paper names its rotor, convert from that; where it does not, matching &times;&nbsp;g and adding margin is the usual compromise."
+   ],
+   [
+    "My rotor's k is in the manual. Why does the tool recompute it?",
+    "Because the manual's figure is for the rotor's maximum speed, and spins are often run slower. The tool asks for both the top speed and the speed you will use, and applies (top &divide; used)&sup2;. If you are running at the maximum the two agree; if you are not, the published figure is out by that square."
+   ],
+   [
+    "Does this preserve a gradient separation?",
+    "It converts the time, not the resolution. For pelleting that is the whole job. For a rate-zonal gradient the path length and the tube shape change where the bands land, so a converted time gets you close and the gradient still needs checking."
+   ],
+   [
+    "Where do r max and r min come from?",
+    "The rotor manual, in centimetres: r<sub>max</sub> is the bottom of the tube at speed and r<sub>min</sub> the meniscus. The presets cover the rotors that turn up most; for anything else, both numbers are in the manufacturer's table."
+   ]
+  ],
+  "related": [
+   "centrifuge"
   ]
  }
 }

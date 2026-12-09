@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2.0 (2026-12-09)
+
+Four tools that fill holes in what was already here rather than opening a new subject: the site had antibody dilutions but no antibiotics, protein molecular weight but no small-molecule one, buffer recipes but no pH, and rpm↔×g but no way to move a spin between rotors.
+
+* **Buffer pH.** Henderson-Hasselbalch gives what to weigh. What it leaves out is that a buffer's pKa moves with temperature, and once the two solids are weighed the ratio is fixed — so only the pKa moves and the pH follows it exactly. **Tris titrated to 8.0 at 22 °C is 8.50 in a 4 °C cold room and 7.58 at 37 °C.** The tool says so, and says what to titrate to instead. Fifteen buffers with their temperature coefficients, and the Van Slyke capacity, which it uses to tell you when the pH you asked for is too far from the pKa for the buffer to be doing anything.
+* **Molecular weight,** from a formula rather than a table, because the thing that goes wrong is hydrates. The bottle is usually the hydrate and the protocol usually quotes the anhydrous weight; MgCl₂·6H₂O against MgCl₂ is 2.135×. Both weights are given whenever a formula carries water, with what to weigh from each bottle. Brackets nest, the hydrate dot can be typed four ways, and a fractional count works for CaSO₄·0.5H₂O.
+* **Antibiotic stocks.** Fifteen entries with solvent, storage and working concentrations for bacteria and for mammalian selection, and the failure mode each one actually has: why ampicillin grows satellites and carbenicillin does not, why chloramphenicol can precipitate out of hot agar, why a G418 selection weighed by powder instead of by base is 20–30% short, and why blasticidin dies in a tube that has been opened a dozen times.
+* **Rotor k-factor.** Two rotors at the same ×g do not pellet the same thing in the same time. k = 2.53×10¹¹·ln(r_max/r_min)/rpm² makes them comparable — and the correction almost everyone misses is that a catalogue k is quoted at the rotor's top speed, so **running at half speed takes four times as long, not twice**. Both rotors are corrected to the speeds actually used, and the tool says when the force ratio and the time ratio disagree, which is the whole reason for the method.
+* The arithmetic is in `js/lib/chem.js` (new), `js/lib/solutions.js`, `js/lib/labdata.js` and `js/lib/bench.js`, with sixteen tests — including that every buffer gives a 50:50 mix at its own pKa, that capacity peaks at 0.576×C there, and that every antibiotic's stock and working pair is a dilution somebody could actually pipette.
+
 ## 3.1.0 (2026-12-09)
 
 * **New tool: UpSet plot.** Three sets fit in a Venn diagram, four is read with a finger on the page, and six cannot be drawn with circles at all. The UpSet layout — Lex, Gehlenborg, Strobelt, Vuillemot & Pfister, *IEEE TVCG* 20(12):1983–1992 (2014), and *Nature Methods* 11:779 (2014) — stops drawing the regions and names them instead: a row per set, a column per combination, a dot in each set involved, a bar for the size. Three to eight lists, sorted by size or by degree, exported as SVG or 300 dpi PNG, in the site's accent colour or in black and white for a journal.
