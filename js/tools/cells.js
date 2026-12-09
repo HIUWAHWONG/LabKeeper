@@ -15,6 +15,10 @@
       const squares = numberField({ label: "Large squares counted", value: "4", hint: "Corner squares of 1 mm × 1 mm", onChange: upd });
       const dil = numberField({ label: "Dilution factor", value: "2", hint: "1:1 with trypan blue = 2", onChange: upd });
       root.appendChild(h("h3", { class: "section-title" }, "Count"));
+      // Counts handed over from the tally counter, consumed once.
+      const given = LK.handoff.take("cells");
+      if (given) { LK.handoff.apply(live, given.live); LK.handoff.apply(dead, given.dead); }
+
       const resC = layout(root, { inputs: [h("div", { class: "row-2" }, live.el, dead.el), h("div", { class: "row-2" }, squares.el, dil.el)] });
       let counted = NaN;
       function runCount() {

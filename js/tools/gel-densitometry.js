@@ -1,0 +1,143 @@
+/* Western blot / gel densitometry: loading-control normalisation, group means and a figure. */
+(function (LK) {
+  "use strict";
+  const { h, textArea, selectField, layout, compute } = LK.ui;
+  const U = LK.units;
+
+  LK.registerTool({
+    id: "gel-densitometry", title: "Gel densitometry", symbol: "De", category: "DNA, RNA & protein",
+    summary: "Normalise band intensities to a loading control and to the control group, with SD and a figure.",
+    keywords: "western blot densitometry imagej fiji image lab normalise normalize loading control gapdh actin fold change band intensity",
+    needs: ["plot", "figui"],
+    render(root) {
+      const F = LK.figui, P = LK.plot;
+      const upd = () => run();
+
+      const data = textArea({ label: "Measurements", rows: 9, onChange: upd,
+        value: ["Control\t12500\t41000", "Control\t13100\t42500", "Control\t11900\t40200",
+          "Treated\t26400\t41800", "Treated\t24900\t40100", "Treated\t27800\t43000"].join("\n") });
+
+      const bg = selectField({ label: "Fourth column", value: "none", onChange: upd, options: [
+        { value: "none", label: "There isn't one" },
+        { value: "bg", label: "Background, to subtract from both" }] });
+
+      const refGroup = selectField({ label: "Control group", options: [{ value: "", label: "the first group" }], value: "", onChange: upd });
+
+      const stage = h("div", { class: "fig-stage" });
+      let svg = null;
+      const result = layout(root, { inputs: [] });   // the written method goes below the figure
+
+      F.frame(root, {
+        controls: [data.el, bg.el, refGroup.el],
+        stage: [stage, F.exportBar(() => svg, "densitometry")],
+        below: result.closest(".card") || result,
+      });
+
+      /**
+       * Paste straight from ImageJ, Fiji or Image Lab.
+       *
+       * Columns: group or sample name, target intensity, loading-control intensity, and optionally
+       * a background. Tab, comma or runs of spaces all separate; a header line is dropped by
+       * looking at whether the numeric columns are numbers, rather than by matching words, so it
+       * works whatever the software called them.
+       */
+      function readRows(text) {
+        const grid = F.parseGrid(text);
+        const rows = [];
+        for (const cells of grid) {
+          if (cells.length < 3) continue;
+          const target = Number(cells[1]), loading = Number(cells[2]);
+          if (!isFinite(target) || !isFinite(loading)) continue;     // a header, or a stray line
+          const back = bg.value() === "bg" ? Number(cells[3]) : 0;
+          rows.push({ group: cells[0], target, loading, back: isFinite(back) ? back : 0 });
+        }
+        return rows;
+      }
+
+      /** Mean and sample SD; SD is null for a single replicate, where it does not exist. */
+      function stats(xs) {
+        const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+        if (xs.length < 2) return { mean, sd: null, n: 1 };
+        const v = xs.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (xs.length - 1);
+        return { mean, sd: Math.sqrt(v), n: xs.length };
+      }
+
+      function draw(groups, ref) {
+        stage.textContent = "";
+        const names = groups.map((g) => g.name);
+        const fig = P.figure({ width: 620, height: 400, xLabel: "", yLabel: "Target / loading, relative to " + ref,
+          title: "", palette: "bright" });
+        const top = Math.max(...groups.map((g) => Math.max(g.stat.mean + (g.stat.sd || 0), ...g.values))) * 1.15;
+        fig.xBand(names, 0.35).yAxis(0, top || 1);
+        groups.forEach((g, i) => {
+          // A band scale addresses its bands by index, not by name.
+          fig.bar(i, g.stat.mean, { fill: fig.colors[i % fig.colors.length], opacity: 0.55 });
+          if (g.stat.sd !== null) fig.errorBar(i, g.stat.mean - g.stat.sd, g.stat.mean + g.stat.sd, {});
+          // Every replicate, spread across the band: three points behind a bar say more about the
+          // blot than the bar does, and a reader can see when one outlier is doing the work.
+          g.values.forEach((v, j) => {
+            const spread = g.values.length === 1 ? 0 : (j / (g.values.length - 1) - 0.5);
+            fig.point(i, v, { offset: spread * fig.bandWidth() * 0.45, size: 3.2, fill: "#1a1a1a", opacity: 0.8 });
+          });
+        });
+        fig.axes({});
+        // The control group is 1.00 by definition, so mark it across every band.
+        groups.forEach((g, i) => fig.hline(i, 1, { color: "#1a1a1a", width: 1, frac: 1 }));
+        svg = fig.svg;
+        stage.appendChild(svg);
+      }
+
+      function run() {
+        compute(result, () => {
+          const rows = readRows(data.value());
+          if (rows.length < 2) return { empty: "Paste at least two rows: group, target, loading control." };
+          if (rows.some((r) => r.loading - r.back === 0)) return { error: "A loading control came to zero after background subtraction, so the ratio is undefined." };
+
+          const ratios = rows.map((r) => ({ group: r.group, ratio: (r.target - r.back) / (r.loading - r.back) }));
+          if (ratios.some((r) => !isFinite(r.ratio))) return { error: "One ratio is not a finite number; check the columns are target then loading control." };
+
+          const order = [];
+          for (const r of ratios) if (!order.includes(r.group)) order.push(r.group);
+
+          // Keep the control-group menu in step with what has been pasted, without disturbing a
+          // choice the user has already made.
+          const want = ["", ...order];
+          const have = [...refGroup.select.options].map((o) => o.value);
+          if (String(want) !== String(have)) {
+            const keep = refGroup.value();
+            refGroup.select.textContent = "";
+            refGroup.select.appendChild(h("option", { value: "" }, "the first group"));
+            for (const g of order) refGroup.select.appendChild(h("option", { value: g }, g));
+            refGroup.select.value = order.includes(keep) ? keep : "";
+          }
+          const ref = refGroup.value() || order[0];
+
+          const refStat = stats(ratios.filter((r) => r.group === ref).map((r) => r.ratio));
+          if (!(refStat.mean > 0)) return { error: "The control group's mean ratio is zero, so nothing can be expressed relative to it." };
+
+          const groups = order.map((name) => {
+            const values = ratios.filter((r) => r.group === name).map((r) => r.ratio / refStat.mean);
+            return { name, values, stat: stats(values) };
+          });
+          draw(groups, ref);
+
+          const head = ["Group", "n", "Mean", "SD", "CV %"];
+          const body = groups.map((g) => [g.name, String(g.stat.n), U.fmt(g.stat.mean, 3),
+            g.stat.sd === null ? "—" : U.fmt(g.stat.sd, 3),
+            g.stat.sd === null ? "—" : U.fmt((g.stat.sd / g.stat.mean) * 100, 3)]);
+          const single = groups.filter((g) => g.stat.n < 2).length;
+          return {
+            primary: { label: groups.length > 1 ? groups[1].name + " vs " + ref : ref,
+              value: U.fmt(groups.length > 1 ? groups[1].stat.mean : 1, 3) + "×" },
+            table: { head, rows: body },
+            note: (single ? single + " group(s) have a single replicate, so no SD is shown for them. " : "")
+              + "Normalised so " + ref + " = 1.00. These are ratios of band intensities, not amounts of protein: "
+              + "they only mean anything if both signals were inside the linear range of the detection.",
+          };
+        });
+      }
+
+      run();
+    },
+  });
+})(window.LK);

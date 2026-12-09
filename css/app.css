@@ -820,3 +820,16 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
   font-weight: 500; white-space: nowrap; }
 .chain-link + .chain-link { margin-left: 10px; }
 .chain-link:hover { text-decoration: underline; }
+
+/* The tally counter's two pads: big enough to hit without looking, since the point is eyes on the
+   eyepiece and a hand on the keyboard. */
+.tally-pad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 10px; }
+.tally-btn { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 18px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  color: var(--text); cursor: pointer; }
+.tally-btn b { font-size: 24px; font-variant-numeric: tabular-nums; }
+.tally-btn span { font-size: 11px; color: var(--muted); text-align: center; }
+.tally-btn:hover { border-color: var(--accent); }
+.tally-btn:active { background: var(--hover); }
+.tally-a b { color: var(--accent); }
+.tally-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }

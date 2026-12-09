@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://xook.uk/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://xook.uk/acid-base-molarity-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/antibiotics-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/antibody-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/barplot-calculator</loc><lastmod>2026-12-09</lastmod></url>
@@ -10,6 +11,7 @@
   <url><loc>https://xook.uk/buffers-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/cells-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/centrifuge-calculator</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://xook.uk/cfu-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/codon-opt-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/crispr-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/de-analysis-calculator</loc><lastmod>2026-12-09</lastmod></url>
@@ -24,6 +26,7 @@
   <url><loc>https://xook.uk/maintenance-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/heatmap-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/boxes-calculator</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://xook.uk/gel-densitometry-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/venn-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/gibson-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/molarity-calculator</loc><lastmod>2026-12-09</lastmod></url>
@@ -45,6 +48,7 @@
   <url><loc>https://xook.uk/msa-viewer-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/serial-dilution-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/stdcurve-calculator</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://xook.uk/tally-counter-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/transfection-mix-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/transformation-efficiency-calculator</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://xook.uk/labels-calculator</loc><lastmod>2026-12-09</lastmod></url>
