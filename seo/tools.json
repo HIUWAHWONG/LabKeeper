@@ -514,5 +514,28 @@
     "Browsers throttle hidden background tabs, so a timer in a buried tab can fire a little behind. For a step where seconds matter keep the tab visible, or use a hardware timer."
    ]
   ]
+ },
+ "enzyme-kinetics": {
+  "h1": "Enzyme Kinetics &amp; Inhibitor Visualizer (Michaelis-Menten)",
+  "methodTitle": "The equation, and what is fitted",
+  "method": "<p><b>Michaelis-Menten</b>: v = V<sub>max</sub> &middot; [S] / (K<sub>m</sub> + [S]). V<sub>max</sub> is the rate the enzyme approaches once every active site is occupied, and K<sub>m</sub> is the substrate concentration that gives half of it. A low K<sub>m</sub> means the enzyme is already working near capacity at concentrations a cell actually has, which is why K<sub>m</sub> is usually the more biologically interesting of the two; V<sub>max</sub> / K<sub>m</sub> is the specificity constant, and is what to compare between substrates.</p><p><b>Inhibitors</b> change the two constants in patterns that identify them. A <b>competitive</b> inhibitor fights for the same site, so enough substrate still wins: V<sub>max</sub> is unchanged and K<sub>m</sub> rises to K<sub>m</sub>(1 + [I]/K<sub>i</sub>). A <b>non-competitive</b> inhibitor binds elsewhere and removes enzyme whatever the substrate does: K<sub>m</sub> is unchanged and V<sub>max</sub> falls to V<sub>max</sub>/(1 + [I]/K<sub>i</sub>). An <b>uncompetitive</b> inhibitor binds only the enzyme-substrate complex, so more substrate makes matters worse: both fall by that same factor.</p><p><b>Fitting your own readings</b>: K<sub>m</sub> and V<sub>max</sub> come from a least-squares fit of the curve to the readings themselves, seeded from the double-reciprocal line and refined by Nelder-Mead simplex. The standard errors are the usual asymptotic ones from the Jacobian at the solution, and the whole fit is checked against <code>scipy.optimize.curve_fit</code> on the same points, standard errors included.</p>",
+  "faq": [
+   [
+    "Why not read Km and Vmax off the Lineweaver-Burk plot?",
+    "Because taking reciprocals moves the error. The lowest substrate concentrations are the noisiest readings, and 1/[S] sends them to the far right of the plot where they carry most of the leverage on the line &mdash; so a straight line through them can sit well away from the curve that actually fits the data. The double reciprocal is a good picture and a poor estimator. It is drawn here because the intercept pattern is the quickest way to recognise an inhibitor, and it seeds the fit, but the numbers reported come from the curve."
+   ],
+   [
+    "How much substrate do I need before Vmax means anything?",
+    "Enough to get near the plateau. If the highest concentration is only two or three times K<sub>m</sub>, the curve is still rising and V<sub>max</sub> is being extrapolated rather than measured; readings out to about five times K<sub>m</sub> pin it down. The tool says so when your range is too narrow."
+   ],
+   [
+    "How do I tell the three inhibitor types apart?",
+    "On the double reciprocal, by where the lines cross. Competitive lines meet on the y axis, because 1/V<sub>max</sub> is unchanged. Non-competitive lines meet on the x axis, because &minus;1/K<sub>m</sub> is unchanged. Uncompetitive lines are parallel, because the slope K<sub>m</sub>/V<sub>max</sub> is the one thing that does not change. The simulator draws the uninhibited curve in grey alongside, so the shift is visible on the hyperbola too."
+   ],
+   [
+    "My data does not fit a hyperbola at all. What now?",
+    "Check for substrate inhibition (the rate falls again at high [S]) or cooperativity (an S-shaped rise, which wants a Hill equation rather than this one). Both are common and neither is a bad fit to be forced. A rate measured after the reaction has started to deplete substrate will also bend the wrong way &mdash; initial rates only."
+   ]
+  ]
  }
 }

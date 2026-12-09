@@ -439,6 +439,88 @@
     };
   }
 
+  /**
+   * Michaelis-Menten: v = Vmax * S / (Km + S), fitted to the readings themselves.
+   *
+   * The Lineweaver-Burk line is used only to start the search. As an answer it is a poor one: taking
+   * reciprocals pushes the lowest, noisiest substrate concentrations to the far right of the plot and
+   * gives them most of the leverage, so a straight line through them can be well away from the curve
+   * that actually fits the data. The fit returned here is the least-squares fit to v against S.
+   *
+   * The search runs on log(Vmax) and log(Km), which keeps both positive and conditions the problem;
+   * the standard errors are then taken on the natural parameters, so they mean what the same figures
+   * mean in scipy.optimize.curve_fit, against which this is checked.
+   */
+  function fitMM(sIn, vIn) {
+    const pts = [];
+    for (let i = 0; i < Math.min(sIn.length, vIn.length); i++) {
+      if (isFinite(sIn[i]) && isFinite(vIn[i]) && sIn[i] > 0) pts.push([sIn[i], vIn[i]]);
+    }
+    if (pts.length < 3) throw new Error("A Michaelis-Menten fit needs at least three points with a substrate concentration above zero");
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    if (!(Math.max(...ys) > 0)) throw new Error("The rates are all zero or negative, so there is no curve to fit");
+
+    const model = (p, xi) => (p[0] * xi) / (p[1] + xi);
+
+    // Start from the double-reciprocal line: 1/v = (Km/Vmax)(1/S) + 1/Vmax.
+    let vmax0 = Math.max(...ys) * 1.1, km0 = median(xs);
+    const usable = pts.filter((p) => p[1] > 0);
+    if (usable.length >= 2) {
+      try {
+        const lb = linfit(usable.map((p) => 1 / p[0]), usable.map((p) => 1 / p[1]));
+        if (lb.intercept > 0 && lb.slope > 0) { vmax0 = 1 / lb.intercept; km0 = lb.slope * vmax0; }
+      } catch (e) { /* the line says nothing useful; the fallbacks above stand */ }
+    }
+    if (!(vmax0 > 0) || !isFinite(vmax0)) vmax0 = Math.max(...ys) * 1.1;
+    if (!(km0 > 0) || !isFinite(km0)) km0 = median(xs);
+
+    const sse = (q) => {
+      const p = [Math.exp(q[0]), Math.exp(q[1])];
+      if (!isFinite(p[0]) || !isFinite(p[1])) return 1e300;
+      let acc = 0;
+      for (let i = 0; i < xs.length; i++) { const d = ys[i] - model(p, xs[i]); acc += d * d; }
+      return isFinite(acc) ? acc : 1e300;
+    };
+    let fit = nelderMead(sse, [Math.log(vmax0), Math.log(km0)]);
+    fit = nelderMead(sse, fit.x); // restart, so a first run that stalls early still converges
+    const vmax = Math.exp(fit.x[0]), km = Math.exp(fit.x[1]);
+
+    const n = xs.length, df = n - 2;
+    const ssRes = fit.fx;
+    const myY = mean(ys);
+    const ssTot = sum(ys.map((v) => (v - myY) ** 2));
+
+    // Asymptotic standard errors from a numerical Jacobian on Vmax and Km themselves.
+    let seVmax = NaN, seKm = NaN;
+    if (df > 0) {
+      const p = [vmax, km];
+      const J = xs.map((xi) => p.map((pv, j) => {
+        const step = Math.max(1e-8, Math.abs(pv) * 1e-6);
+        const up = p.slice(), dn = p.slice();
+        up[j] = pv + step; dn[j] = pv - step;
+        return (model(up, xi) - model(dn, xi)) / (2 * step);
+      }));
+      const JtJ = p.map((_, a) => p.map((__, b) => sum(J.map((row) => row[a] * row[b]))));
+      const cov = inverse(JtJ);
+      if (cov) {
+        const s2 = ssRes / df;
+        seVmax = Math.sqrt(Math.max(0, s2 * cov[0][0]));
+        seKm = Math.sqrt(Math.max(0, s2 * cov[1][1]));
+      }
+    }
+    const tc = df > 0 ? tCrit(0.05, df) : NaN;
+    const ci = (val, se) => (isFinite(se) ? [val - tc * se, val + tc * se] : null);
+    return {
+      n, df, vmax, km, seVmax, seKm,
+      ci95Vmax: ci(vmax, seVmax), ci95Km: ci(km, seKm),
+      r2: ssTot > 0 ? 1 - ssRes / ssTot : 1,
+      rmse: df > 0 ? Math.sqrt(ssRes / df) : NaN,
+      predict: (xi) => model([vmax, km], xi),
+      /** The substrate concentration giving a given rate, read off the fitted curve. */
+      substrateFor: (vi) => (vi > 0 && vi < vmax ? (km * vi) / (vmax - vi) : NaN),
+    };
+  }
+
   LK.stats = { sum, mean, variance, sd, sem, median, describe, lgamma, gammp, erf, ibeta, tP, fP, normCDF, normInv, nctCDF, tCrit,
-    tTest, mannWhitney, anova, holm, pairwise, stars, linfit, nelderMead, inverse, fit4PL };
+    tTest, mannWhitney, anova, holm, pairwise, stars, linfit, nelderMead, inverse, fit4PL, fitMM };
 })(typeof globalThis !== "undefined" ? globalThis : this);

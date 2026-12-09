@@ -120,3 +120,44 @@ test("pairwise comparisons are corrected across the whole set", () => {
   const raw = S.pairwise([g1, g2, g3], { correction: "none" });
   raw.forEach((o) => assert.strictEqual(o.padj, o.p));
 });
+
+/* Michaelis-Menten. The expected values come from scipy.optimize.curve_fit on the same points,
+   standard errors included — those are sqrt(diag(cov)) there, and the same quantity here. */
+test("Michaelis-Menten fit matches scipy.optimize.curve_fit, standard errors included", () => {
+  const s = [0.5, 1, 2, 5, 10, 20, 50, 100];
+  const f = S.fitMM(s, [8.4, 18.1, 27.0, 52.3, 64.1, 83.7, 88.2, 99.0]);
+  close(f.vmax, 101.52498351303667, 1e-4, "Vmax");
+  close(f.km, 5.131689916330986, 1e-4, "Km");
+  close(f.seVmax, 2.3659845159051004, 1e-3, "SE of Vmax");
+  close(f.seKm, 0.45880281331049417, 1e-3, "SE of Km");
+  close(f.r2, 0.9941854107024842, 1e-7, "r²"); // Nelder-Mead stops a little short of scipy's least-squares optimum
+  assert.strictEqual(f.df, 6);
+  assert.ok(f.ci95Km[0] < f.km && f.ci95Km[1] > f.km, "the CI brackets Km");
+});
+
+test("Michaelis-Menten fit holds up when the points sit far below or far above Km", () => {
+  // Nothing past 3.2 against a Km of 1.43: the plateau is never reached, which is where a
+  // double-reciprocal line is at its worst and the curve fit still has to behave.
+  const low = S.fitMM([0.2, 0.4, 0.8, 1.6, 3.2], [11.2, 20.5, 33.1, 48.9, 64.0]);
+  close(low.vmax, 92.55459827289993, 1e-3, "Vmax from points below Km");
+  close(low.km, 1.4285700474719667, 1e-4, "Km from points below Km");
+  const wide = S.fitMM([1, 3, 10, 30, 100, 300, 1000], [24, 56, 120, 172, 196, 205, 210]);
+  close(wide.vmax, 211.86077596004665, 1e-3, "Vmax over three decades");
+  close(wide.km, 7.744999103102717, 1e-4, "Km over three decades");
+});
+
+test("Michaelis-Menten fit says what it cannot do", () => {
+  assert.throws(() => S.fitMM([1, 2], [10, 20]), /at least three/);
+  assert.throws(() => S.fitMM([1, 2, 3], [0, 0, 0]), /all zero or negative/);
+  // A substrate concentration of zero carries no information for the reciprocal and is dropped.
+  const f = S.fitMM([0, 0.5, 1, 2, 5, 10, 20, 50, 100], [0, 9.09, 16.67, 28.57, 50, 66.67, 80, 90.91, 95.24]);
+  assert.strictEqual(f.n, 8);
+  close(f.vmax, 100.0014, 1e-2, "Vmax ignoring the zero point");
+});
+
+test("a fitted curve can be read in both directions", () => {
+  const f = S.fitMM([0.5, 1, 2, 5, 10, 20, 50, 100], [9.09, 16.67, 28.57, 50.0, 66.67, 80.0, 90.91, 95.24]);
+  close(f.predict(f.km), f.vmax / 2, 1e-6, "the rate at Km is half of Vmax");
+  close(f.substrateFor(f.vmax / 2), f.km, 1e-6, "the substrate giving half of Vmax is Km");
+  assert.ok(isNaN(f.substrateFor(f.vmax * 1.5)), "no substrate gives a rate above Vmax");
+});

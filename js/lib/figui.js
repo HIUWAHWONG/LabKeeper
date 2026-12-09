@@ -73,6 +73,29 @@
     return h("label", { class: "fig-check" }, c, h("span", null, label));
   }
 
+  /**
+   * A labelled slider that shows its own value. `format` turns the number into what is shown beside
+   * the label; `onChange` is given the number. Returns {el, input, value(), set(v), disabled(b)}.
+   */
+  function slider(label, { min, max, step, value, format, onChange }) {
+    const input = h("input", { type: "range", min: String(min), max: String(max), step: String(step || 1) });
+    input.value = String(value);
+    const show = format || ((v) => String(v));
+    const readout = h("span", { class: "fig-slider-value" }, show(Number(value)));
+    const name = h("span", null, label);
+    input.addEventListener("input", () => {
+      readout.textContent = show(Number(input.value));
+      onChange(Number(input.value));
+    });
+    const el = h("label", { class: "fig-slider" }, h("span", { class: "fig-slider-head" }, name, readout), input);
+    return {
+      el, input,
+      value: () => Number(input.value),
+      set(v) { input.value = String(v); readout.textContent = show(Number(v)); },
+      disabled(b) { input.disabled = !!b; el.classList.toggle("is-off", !!b); },
+    };
+  }
+
   const SIZES = { s: [460, 320], m: [640, 420], l: [820, 540], sq: [520, 500], tall: [460, 560] };
 
   /**
@@ -141,5 +164,5 @@
     return wrap;
   }
 
-  LK.figui = { parseGrid, columnGroups, xyPairs, num, appearance, figureOpts, dims, exportBar, frame, field, select, textInput, checkbox, SIZES };
+  LK.figui = { parseGrid, columnGroups, xyPairs, num, appearance, figureOpts, dims, exportBar, frame, field, select, textInput, checkbox, slider, SIZES };
 })(typeof globalThis !== "undefined" ? globalThis : this);

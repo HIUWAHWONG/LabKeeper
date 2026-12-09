@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0 (2026-12-09)
+
+* **New tool: Enzyme kinetics & inhibitors.** Two jobs that are not the same job, so they are two modes rather than one crowded page. The **simulator** has Vmax, Km and [I]/Ki on sliders and the four inhibitor cases on a menu, draws the uninhibited curve in grey beside the inhibited one, and marks Vmax as the ceiling and Km where the curve is half way there — switch to the double reciprocal and the lines meet on the y axis for competitive, on the x axis for non-competitive, and never for uncompetitive, which is the quickest way to tell them apart. **Your data** takes a substrate column and a rate column and fits Km and Vmax with standard errors, a 95% interval and r², exporting the curve as SVG or PNG.
+* The fit is `fitMM` in `js/lib/stats.js`, not a copy of an optimiser living in the tool, and it is checked against `scipy.optimize.curve_fit` on four sets of points — parameters and standard errors both, to about one part in a million. It is seeded from the Lineweaver-Burk line and then refined on the readings themselves: taking reciprocals hands the lowest and noisiest concentrations most of the leverage, so the straight line is a good picture and a poor estimator.
+* It says when the answer is thinner than it looks: a highest substrate concentration under about three times Km means Vmax is being extrapolated rather than measured, and a standard error on Km above a quarter of Km means the readings do not pin it down.
+* Sliders are now part of the figure toolkit (`figui.slider`), with the value shown beside the name, because on a phone the thumb covers the track.
+
 ## 2.6.0 (2026-12-09)
 
 * **The BCA / Bradford tool used to turn a bad plate into a clean number.** A reading below the blank was clamped to zero and shown as `0.00`; a reading above the top standard was extrapolated off the end of the line and shown like any other result. Both now say what they are. A reading below the blank reports no concentration and says it is the plate — a bubble, the wrong blank well, a plate read too early — rather than a very dilute sample. A reading outside the standards is marked as extrapolated, with the advice to dilute and read again. An R² under 0.98 says plainly that nothing read off the line is trustworthy, and a sample too dilute to reach the target micrograms now says how many micrograms will actually fit.

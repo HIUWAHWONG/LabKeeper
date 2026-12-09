@@ -571,12 +571,23 @@ body.static { background: var(--bg); }
 .fig-stage { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; overflow-x: auto; }
 .fig-stage svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .fig-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); gap: 10px; margin-top: 12px; }
+/* For a control whose longest choice does not fit a 142px column, such as a list of inhibitor types. */
+.fig-opts > .fig-wide { grid-column: 1 / -1; }
 .fig-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
 .fig-field > span { font-weight: 500; }
 .fig-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
 .fig-check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
 .fig-check input { width: auto; height: auto; accent-color: var(--accent); }
+/* A slider carries its own value beside its name: on a phone the thumb covers the track, so the
+   number has to be readable without dragging. The control itself is left native — it already
+   behaves and looks right on iOS, and a hand-built thumb would only be a worse copy. */
+.fig-slider { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.fig-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--muted); }
+.fig-slider-value { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.fig-slider input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; height: 24px; }
+.fig-slider.is-off { opacity: .4; }
 .fig-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chart-switch { margin-bottom: 10px; }
 .fig-appearance > summary, .fig-data > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .fig-data textarea { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; }
 .fig-hint { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
