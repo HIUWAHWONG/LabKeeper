@@ -1,7 +1,10 @@
 {
   "url": "https://xook.uk",
   "name": "Xook",
-  "googleVerification": "0sJf8hsMiy1S4wUffCa4X7WOjq4NGqZ2ISZtxPC_Bv8",
+  "googleVerification": [
+    "0sJf8hsMiy1S4wUffCa4X7WOjq4NGqZ2ISZtxPC_Bv8",
+    "JmU5wnEdYSIgFy0CWTzih2SaaBg5P3X4k5Trt2Roc74"
+  ],
   "adsenseClient": "ca-pub-4397402201565491",
   "adSlots": {
     "home": "",
