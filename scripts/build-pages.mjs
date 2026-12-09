@@ -17,7 +17,7 @@ const check = process.argv.includes("--check");
 
 // ---------- load tool definitions without a browser ----------
 // Libraries only the figure tools need. They are fetched with the tool, not on every page.
-const LAZY_LIBS = { plot: "js/lib/plot.js", stats: "js/lib/stats.js", figui: "js/lib/figui.js" };
+const LAZY_LIBS = { plot: "js/lib/plot.js", stats: "js/lib/stats.js", figui: "js/lib/figui.js", grid: "js/lib/grid.js" };
 const lazyLibFiles = new Set(Object.values(LAZY_LIBS));
 // units.js holds the unit tables that solutions.js reads as it loads, so it has to be first:
 // alphabetical order put it after solutions.js, which then captured undefined and made every

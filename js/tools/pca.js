@@ -35,6 +35,7 @@
 
   LK.registerTool({
     id: "pca",
+    needs: ["grid"],
     title: "PCA analysis",
     symbol: "PC",
     category: "Data & plots",
@@ -56,7 +57,8 @@
         const f = e.target.files[0]; if (!f) return;
         const rd = new FileReader(); rd.onload = ev => { box.value = ev.target.result; runPCA(); }; rd.readAsText(f);
       }});
-      const box = h("textarea", { class: "pc-ta", placeholder: "Paste CSV/TSV matrix (Col 1 = Gene/Feature, Col 2+ = Samples named like Group_1, Group_2)..." });
+      // A spreadsheet rather than a wall of text; the same CSV goes in and out through box.value.
+      const box = LK.grid.create({ columns: ["Feature", "Ctrl_1", "Treat_1"], minRows: 6, onChange: runPCA });
       const logSel = h("select", { class: "pc-in", onchange: () => runPCA() }, [
         h("option", { value: "log2" }, "Apply log2(x + 1) transform first"),
         h("option", { value: "raw" }, "Use raw / already log-transformed values")
@@ -161,7 +163,7 @@
             h("button", { class: "pc-b", type: "button", onclick: () => fileIn.click() }, "Upload CSV/TSV"),
             h("button", { class: "pc-b", type: "button", onclick: () => { box.value = demoPcaCSV(); logSel.value = "log2"; runPCA(); } }, "Load Demo Data")
           ]),
-          box,
+          box.el,
           h("div", { class: "pc-r", style: "margin-top:.75rem" }, [
             logSel,
             h("button", { class: "pc-b pc-bp", type: "button", onclick: () => runPCA() }, "Run PCA")

@@ -2,7 +2,7 @@
    BCA, Bradford, ELISA, and anything else measured against a dilution series. */
 (function (LK) {
   "use strict";
-  const { h, textArea } = LK.ui;
+  const { h } = LK.ui;
 
   const DEFAULT_STANDARDS = "Conc (µg/mL)\tA562\tA562\n0\t0.065\t0.071\n25\t0.158\t0.166\n125\t0.470\t0.455\n250\t0.812\t0.835\n500\t1.390\t1.410\n750\t1.860\t1.905\n1000\t2.230\t2.260";
   const DEFAULT_UNKNOWNS = "Lysate A\t0.642\nLysate B\t1.104\nLysate C\t0.388";
@@ -24,7 +24,7 @@
     title: "Standard curve",
     symbol: "SC",
     category: "Data & plots",
-    needs: ["plot", "stats", "figui"],
+    needs: ["plot", "stats", "figui", "grid"],
     remember: false,
     summary: "Fit a standard curve (linear or 4PL), read unknown concentrations off it, and export the figure.",
     keywords: "standard curve bca bradford elisa protein assay linear regression 4pl four parameter logistic interpolate unknown concentration r2 absorbance plate reader",
@@ -41,10 +41,10 @@
       const readout = h("div", { class: "card" });
       const errorEl = h("p", { class: "fig-error" });
 
-      const stdField = textArea({ label: "Standards", rows: 8, value: st.standards,
-        onChange: () => { st.standards = stdField.value(); store.touch(); draw(); } });
-      const unkField = textArea({ label: "Unknowns", rows: 4, value: st.unknowns,
-        onChange: () => { st.unknowns = unkField.value(); store.touch(); draw(); } });
+      const stdField = LK.grid.create({ text: st.standards, minRows: 6, minCols: 2,
+        onChange: () => { st.standards = stdField.value; store.touch(); draw(); } });
+      const unkField = LK.grid.create({ text: st.unknowns, minRows: 3, minCols: 2,
+        onChange: () => { st.unknowns = unkField.value; store.touch(); draw(); } });
 
       const fitSel = F.select(st.fit, [{ value: "linear", label: "Straight line" }, { value: "4pl", label: "Four-parameter (4PL)" }],
         (e) => { st.fit = e.target.value; store.touch(); draw(); });
@@ -61,10 +61,12 @@
       });
 
       const controls = [
-        h("section", { class: "card fig-data" }, stdField.el, h("p", { class: "fig-hint" },
-          "One standard per line: concentration, then one or more readings. Paste straight from a spreadsheet."),
-          h("div", { class: "fig-opts" }, F.field("Fit", fitSel), F.field("Dilution factor", dilIn)), unkField.el,
-          h("p", { class: "fig-hint" }, "One unknown per line: a name, then its reading.")),
+        h("section", { class: "card fig-data" },
+          h("div", { class: "field" }, h("label", null, "Standards"), stdField.el),
+          h("p", { class: "fig-hint" }, "One standard per row: concentration, then one or more readings."),
+          h("div", { class: "fig-opts" }, F.field("Fit", fitSel), F.field("Dilution factor", dilIn)),
+          h("div", { class: "field" }, h("label", null, "Unknowns"), unkField.el),
+          h("p", { class: "fig-hint" }, "One unknown per row: a name, then its reading.")),
         look.el,
       ];
       F.frame(root, { controls, stage: [stage, F.exportBar(() => stage.firstChild, "standard-curve",

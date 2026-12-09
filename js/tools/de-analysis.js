@@ -82,6 +82,7 @@
   }
   LK.registerTool({
     id: "de-analysis",
+    needs: ["grid"],
     title: "DE analysis & volcano",
     symbol: "DE",
     category: "Data & plots",
@@ -112,7 +113,9 @@
         const f = e.target.files[0]; if (!f) return;
         const rd = new FileReader(); rd.onload = (ev) => { box.value = ev.target.result; parse(true); run(); }; rd.readAsText(f);
       }});
-      const box = h("textarea", { class: "de-ta", placeholder: "Paste CSV/TSV matrix (Col 1 = Gene, Col 2+ = Samples)...", oninput: () => parse(true) });
+      // A spreadsheet rather than a wall of text: the same CSV goes in and out through box.value.
+      const box = LK.grid.create({ columns: ["Gene", "Sample_1", "Sample_2"], minRows: 6,
+        onChange: () => parse(true) });
       const g1In = h("input", { class: "de-in", value: "2,3,4" });
       const g2In = h("input", { class: "de-in", value: "5,6,7" });
       const scSel = h("select", { class: "de-in" }, [h("option", { value: "linear" }, "Linear (TPM/FPKM/Counts -> log2(x+1))"), h("option", { value: "log2" }, "Already Log2")]);
@@ -207,7 +210,7 @@
       root.append(css, h("div", { class: "de-w" }, [
         h("div", { class: "de-c" }, [
           h("div", { class: "de-r" }, [fileIn, h("button", { class: "de-b", type: "button", onclick: () => fileIn.click() }, "Upload CSV/TSV"), h("button", { class: "de-b", type: "button", onclick: () => { box.value = demoCSV(); scSel.value = "linear"; parse(true); run(); } }, "Load Demo Data")]),
-          box, hint,
+          box.el, hint,
           h("div", { class: "de-r" }, [h("div", { class: "de-f" }, [h("label", {}, "Control Cols"), g1In]), h("div", { class: "de-f" }, [h("label", {}, "Treat Cols"), g2In]), h("div", { class: "de-f" }, [h("label", {}, "Scale"), scSel])]),
           h("div", { class: "de-r" }, [h("div", { class: "de-f" }, [h("label", {}, "|Log2FC| Cutoff"), fcIn]), h("div", { class: "de-f" }, [h("label", {}, "FDR Cutoff"), fdrIn]), h("button", { class: "de-b de-bp", type: "button", onclick: () => { parse(false); run(); } }, "Run DE Analysis")]),
           err

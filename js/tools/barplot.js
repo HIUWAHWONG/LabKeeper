@@ -2,7 +2,7 @@
    experiments end up as. Paste one column per group. */
 (function (LK) {
   "use strict";
-  const { h, textArea } = LK.ui;
+  const { h } = LK.ui;
 
   const DEFAULT = "Control\tTreated\tTreated + inhibitor\n100\t168\t118\n94\t181\t109\n108\t175\t126\n97\t190\t103\n103\t172\t121\n99\t186\t112";
 
@@ -11,7 +11,7 @@
     title: "Bar & dot plot",
     symbol: "Bp",
     category: "Data & plots",
-    needs: ["plot", "stats", "figui"],
+    needs: ["plot", "stats", "figui", "grid"],
     remember: false,
     summary: "Mean ± SD/SEM with every data point, a t test or ANOVA, significance brackets, and a figure you can export.",
     keywords: "bar chart graph error bars sem sd 95 ci dot plot scatter box plot column significance asterisk p value t test anova mann whitney holm prism alternative figure svg",
@@ -27,8 +27,8 @@
       const readout = h("div", { class: "card" });
       const errorEl = h("p", { class: "fig-error" });
 
-      const dataField = textArea({ label: "Data", rows: 9, value: st.data,
-        onChange: () => { st.data = dataField.value(); store.touch(); draw(); } });
+      const dataField = LK.grid.create({ text: st.data, minRows: 6, minCols: 3,
+        onChange: () => { st.data = dataField.value; store.touch(); draw(); } });
       const styleSel = F.select(st.style, [{ value: "bar", label: "Bars" }, { value: "dot", label: "Dots" }, { value: "box", label: "Box plot" }],
         (e) => { st.style = e.target.value; store.touch(); draw(); });
       const errSel = F.select(st.error, [{ value: "sd", label: "SD" }, { value: "sem", label: "SEM" }, { value: "ci", label: "95% CI" }, { value: "none", label: "None" }],
@@ -49,8 +49,9 @@
 
       F.frame(root, {
         controls: [
-          h("section", { class: "card fig-data" }, dataField.el,
-            h("p", { class: "fig-hint" }, "One column per group, with its name on the first line. Paste straight from a spreadsheet."),
+          h("section", { class: "card fig-data" },
+            h("div", { class: "field" }, h("label", null, "Data"), dataField.el),
+            h("p", { class: "fig-hint" }, "One column per group; the top row holds the names. Paste a block straight from a spreadsheet."),
             h("div", { class: "fig-opts" },
               F.field("Style", styleSel), F.field("Error bars", errSel),
               F.field("Test", testSel), F.field("Brackets", brSel))),

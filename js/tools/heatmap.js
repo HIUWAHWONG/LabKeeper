@@ -18,6 +18,7 @@
 
   LK.registerTool({
     id: "heatmap",
+    needs: ["grid"],
     title: "Expression heatmap",
     symbol: "Hm",
     category: "Data & plots",
@@ -42,7 +43,8 @@
         const f = e.target.files[0]; if (!f) return;
         const rd = new FileReader(); rd.onload = ev => { box.value = ev.target.result; draw(); }; rd.readAsText(f);
       }});
-      const box = h("textarea", { class: "hm-ta", placeholder: "Paste CSV/TSV matrix (Col 1 = Gene, Col 2+ = Samples)..." });
+      // A spreadsheet rather than a wall of text; the same CSV goes in and out through box.value.
+      const box = LK.grid.create({ columns: ["Gene", "Sample_1", "Sample_2"], minRows: 6, onChange: draw });
       const scaleSel = h("select", { class: "hm-in", onchange: () => draw() }, [
         h("option", { value: "zscore" }, "Row Z-score (Standardized per gene)"),
         h("option", { value: "log2" }, "Log2(x + 1) raw intensity")
@@ -164,7 +166,7 @@
             h("button", { class: "hm-b", type: "button", onclick: () => fileIn.click() }, "Upload CSV/TSV"),
             h("button", { class: "hm-b", type: "button", onclick: () => { box.value = demoHeatmapCSV(); draw(); } }, "Load Demo Matrix")
           ]),
-          box,
+          box.el,
           h("div", { class: "hm-r", style: "margin-top:.75rem" }, [
             h("div", { class: "hm-f" }, [h("label", {}, "Scaling"), scaleSel]),
             h("div", { class: "hm-f" }, [h("label", {}, "Color Palette"), palSel]),

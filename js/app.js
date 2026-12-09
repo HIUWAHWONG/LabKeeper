@@ -48,7 +48,7 @@
 
   // Tools and the libraries they need are fetched when they are first opened. A tool's own page
   // loads them up front instead, so it is ready without a second round trip.
-  const LIBS = { plot: "js/lib/plot.js", stats: "js/lib/stats.js", figui: "js/lib/figui.js" };
+  const LIBS = { plot: "js/lib/plot.js", stats: "js/lib/stats.js", figui: "js/lib/figui.js", grid: "js/lib/grid.js" };
   const scripts = {};
   function loadScript(src) {
     if (scripts[src]) return scripts[src];

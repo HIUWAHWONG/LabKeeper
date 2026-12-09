@@ -1,7 +1,7 @@
 /* Dose-response: fit a four-parameter curve to one or more compounds and read off IC50 / EC50. */
 (function (LK) {
   "use strict";
-  const { h, textArea } = LK.ui;
+  const { h } = LK.ui;
 
   const DEFAULT = "Dose (µM)\tCompound A\tCompound B\n0.01\t99\t101\n0.03\t97\t98\n0.1\t91\t96\n0.3\t74\t90\n1\t49\t78\n3\t24\t52\n10\t10\t26\n30\t4\t11\n100\t3\t5";
 
@@ -10,7 +10,7 @@
     title: "Dose-response & IC50",
     symbol: "IC",
     category: "Data & plots",
-    needs: ["plot", "stats", "figui"],
+    needs: ["plot", "stats", "figui", "grid"],
     remember: false,
     summary: "Fit a four-parameter curve to dose-response data and get IC50 or EC50 with its 95% confidence interval.",
     keywords: "ic50 ec50 dose response curve four parameter logistic 4pl hill slope inhibition viability drug screen mtt cck8 potency prism alternative sigmoid",
@@ -26,8 +26,8 @@
       const readout = h("div", { class: "card" });
       const errorEl = h("p", { class: "fig-error" });
 
-      const dataField = textArea({ label: "Data", rows: 11, value: st.data,
-        onChange: () => { st.data = dataField.value(); store.touch(); draw(); } });
+      const dataField = LK.grid.create({ text: st.data, minRows: 8, minCols: 2,
+        onChange: () => { st.data = dataField.value; store.touch(); draw(); } });
 
       const look = F.appearance(st.look, (v) => { st.look = v; store.touch(); draw(); }, {
         xLabel: "Dose (µM)", yLabel: "Response (% of control)",
@@ -42,8 +42,9 @@
 
       F.frame(root, {
         controls: [
-          h("section", { class: "card fig-data" }, dataField.el,
-            h("p", { class: "fig-hint" }, "First column the dose, then one column per compound. Repeat a dose on another line to add replicates. A dose of 0 is kept out of the fit, which needs a log scale.")),
+          h("section", { class: "card fig-data" },
+            h("div", { class: "field" }, h("label", null, "Data"), dataField.el),
+            h("p", { class: "fig-hint" }, "First column the dose, then one column per compound. Repeat a dose on another row to add replicates. A dose of 0 is kept out of the fit, which needs a log scale.")),
           look.el,
         ],
         stage: [stage, F.exportBar(() => stage.firstChild, "dose-response"), errorEl, readout],
