@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 (2026-12-08)
+
+* **The visit counter is a proper badge** — a capsule in the iOS manner with an eye, the number in full size, and the word beside it in grey. On a narrow screen it sits above the heading instead of floating over it.
+* **The icon backdrop is two offset rows**, the second half a step along from the first, rather than a diagonal scatter. The same band, in the tool's own category colour, now runs along the top of every tool page.
+* **Built for a touch screen.** Every field is 16px on a phone or tablet, which is what stops Safari zooming the page in the moment you tap one. Buttons and chips are at least 44px tall, taps answer with a brief shrink instead of a hover state, the grey tap flash is gone, and the layout keeps clear of the notch, the home indicator and the rounded corners in landscape.
+
 ## 1.7.1 (2026-12-08)
 
 * The visit counter asks again once if the first request fails (a function waking up from cold can take a moment), never sends more than one increment per session whatever happens to local storage, and bypasses the HTTP cache.

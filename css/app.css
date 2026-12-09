@@ -123,16 +123,34 @@ code, .seq, kbd { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospa
   pointer-events: none; opacity: .5;
   -webkit-mask-image: radial-gradient(135% 115% at 100% 0%, #000 18%, rgba(0, 0, 0, .55) 46%, transparent 76%);
   mask-image: radial-gradient(135% 115% at 100% 0%, #000 18%, rgba(0, 0, 0, .55) 46%, transparent 76%); }
-.hero-art span { position: absolute; display: block; opacity: .42; }
+.hero-art span { position: absolute; display: block; opacity: .4; }
+.hero-art .row-1 { opacity: .3; }
+/* The quieter band behind a tool's title. */
+.tool-head { position: relative; isolation: isolate; }
+/* On a tool page the right half is taken by the action buttons, so the band hugs the top edge and
+   fades downwards instead of sitting behind them. */
+.hero-art.is-small { inset: -24px -10px auto -10px; height: 72px; opacity: .75;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .45) 46%, transparent 86%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .45) 46%, transparent 86%); }
+.hero-art.is-small span { opacity: .32; }
+@media (max-width: 860px) { .hero-art.is-small span:nth-child(n+7) { display: none; } }
 @media (prefers-color-scheme: dark) { .hero-art { opacity: .62; } }
 @media (max-width: 760px) { .hero-art span:nth-child(n+8) { display: none; } .hero-art { opacity: .4; } }
 @media print { .hero-art { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .hero-art { animation: heroFade .6s ease both; } }
 @keyframes heroFade { from { opacity: 0; } }
-.hit-count { position: absolute; top: 8px; right: 2px; z-index: 1; font-size: 12px; color: var(--muted);
-  font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.hit-count { position: absolute; top: 6px; right: 0; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px 5px 10px; border-radius: 999px; background: var(--hover); color: var(--muted);
+  font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; }
+.hit-count b { color: var(--text); font-weight: 600; font-size: 14px; letter-spacing: -.01em; }
+.hit-count svg { opacity: .7; flex: none; }
 .hit-count[hidden] { display: none; }
-@media (max-width: 560px) { .hit-count { top: 2px; font-size: 11px; } }
+/* Too narrow to float beside a heading that wraps: it sits above the title instead. */
+@media (max-width: 760px) {
+  .hit-count { position: static; align-self: flex-start; margin: 0 0 12px; padding: 4px 11px 4px 9px; font-size: 12px; }
+  .hit-count b { font-size: 13px; }
+  .hero { display: flex; flex-direction: column; align-items: flex-start; }
+}
 .hero h1 { font-size: 36px; line-height: 1.1; letter-spacing: -.028em; margin: 0 0 10px; font-weight: 700; }
 .lead { color: var(--muted); margin: 0; font-size: 16px; max-width: 720px; }
 .hint-line { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
@@ -603,3 +621,35 @@ body.static { background: var(--bg); }
   background: var(--hover); }
 .sheet-note[hidden] { display: none; }
 @media (max-width: 560px) { .sheet-scroll { max-height: 260px; } .sheet th, .sheet td { padding: 5px 7px; } }
+
+/* ---------- Touch: iPhone and iPad ---------- */
+/* Safari zooms the page in when a field smaller than 16px takes focus. Everything typed into on a
+   touch screen is 16px, so the page never jumps. */
+@media (pointer: coarse) {
+  /* Specific enough to beat .tool-body's own sizing, which is what the fields actually use. */
+  input, select, textarea,
+  .tool-body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),
+  .tool-body select, .tool-body textarea, .sheet td, .sheet-h { font-size: 16px; }
+  .btn, .chip, .tool-card, .box-tab, .sheet-plus, .fav-btn { min-height: 44px; }
+  .chip-row .chip { min-height: 40px; }
+  .sheet td, .sheet th { padding: 9px 11px; }
+}
+* { -webkit-tap-highlight-color: transparent; }
+button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
+.chip, .btn, .tool-card, .box-tab, .tile, summary { -webkit-user-select: none; user-select: none; }
+/* iOS answers a tap with a brief dim and shrink rather than a hover state. */
+@media (hover: none) {
+  .btn:active, .chip:active, .box-tab:active { transform: scale(.97); }
+  .tool-card:active { transform: scale(.985); }
+  .tool-card:hover { transform: none; border-color: var(--line); box-shadow: var(--shadow); }
+}
+.btn, .chip, .box-tab, .tool-card { transition: transform .12s ease, background-color .12s ease,
+  border-color .12s ease, color .12s ease, box-shadow .12s ease; }
+/* The notch, the home indicator and the rounded corners of an iPhone in landscape. */
+.main { padding-left: max(44px, env(safe-area-inset-left)); padding-right: max(44px, env(safe-area-inset-right));
+  padding-bottom: max(64px, calc(env(safe-area-inset-bottom) + 40px)); }
+.sidebar { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.sheet-scroll, .sidebar, .chips, .box-tabs, .table-scroll { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+@media (max-width: 860px) {
+  .main { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+}

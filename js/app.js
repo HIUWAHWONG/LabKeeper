@@ -126,21 +126,43 @@
     ["protein-mw", "mol"], ["barplot", "data"], ["boxes", "lab"], ["qpcr", "mol"],
     ["restriction", "clone"], ["cells", "cell"], ["labels", "lab"], ["stdcurve", "data"],
     ["buffers", "sol"], ["gibson", "clone"], ["timers", "lab"], ["pca", "data"]];
-  function heroArt() {
-    const wrap = h("div", { class: "hero-art", "aria-hidden": "true" });
-    ART.forEach(([id, colour], i) => {
+  /**
+   * Two offset rows of icons, like a brick course: the second row sits half a step along from the
+   * first. Fixed positions, so the arrangement is the same on every visit, and it spreads evenly
+   * however wide the page is. `small` gives the quieter band used on a tool page.
+   */
+  function heroArt(opts) {
+    opts = opts || {};
+    const list = opts.icons || ART;
+    const small = !!opts.small;
+    const wrap = h("div", { class: "hero-art" + (small ? " is-small" : ""), "aria-hidden": "true" });
+    const perRow = Math.ceil(list.length / 2);
+    const step = 100 / perRow;
+    const size = small ? 24 : 32;
+    list.forEach(([id, colour], i) => {
       const art = (LK.icons || {})[id];
       if (!art) return;
-      const x = 24 + ((i * 61.8) % 100) * 0.78;      // denser where the backdrop is strongest
-      const y = [0, 76, 124, 38, 100][i % 5] + (i % 3) * 9;
-      const size = 28 + ((i * 7) % 4) * 8;
-      const rot = ((i * 37) % 26) - 13;
+      const row = i < perRow ? 0 : 1;
+      const col = i - row * perRow;
+      const x = col * step + (row ? step / 2 : 0) + step * 0.1;
+      const y = row ? (small ? 38 : 76) : (small ? 2 : 8);
       wrap.appendChild(h("span", {
-        style: `left:${x.toFixed(1)}%;top:${y}px;color:var(--${colour});transform:rotate(${rot}deg)`,
+        class: "row-" + row,
+        style: `left:${x.toFixed(2)}%;top:${y}px;color:var(--${colour})`,
         html: `<svg width="${size}" height="${size}" ${ICON_ATTRS}>${art}</svg>`,
       }));
     });
     return wrap;
+  }
+
+  /** The same band on a tool page, drawn from the tools that sit alongside this one. */
+  function pageArt(t) {
+    const family = tools.filter((o) => o.category === t.category && (LK.icons || {})[o.id]);
+    const src = family.length ? family.map((o) => o.id) : ART.map(([id]) => id);
+    const colour = catInfo(t.category).cls.replace(/^cat-/, "");
+    const picked = [];
+    for (let i = 0; i < 10; i++) picked.push([src[i % src.length], colour]);
+    return heroArt({ icons: picked, small: true });
   }
 
   /**
@@ -151,9 +173,12 @@
   let visitPosted = false;      // one session adds at most one, whatever happens to localStorage
   function visitCount() {
     const el = h("div", { class: "hit-count", hidden: "", title: "Visits to LabKeeper" });
+    const EYE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" '
+      + 'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>';
     const show = (n) => {
       if (!(n >= 0)) return;
-      el.textContent = n.toLocaleString() + (n === 1 ? " visit" : " visits");
+      el.innerHTML = EYE + "<b>" + n.toLocaleString() + "</b><span>" + (n === 1 ? "visit" : "visits") + "</span>";
       el.removeAttribute("hidden");
     };
     let cached = null;
@@ -306,7 +331,7 @@
     const related = tools.filter((x) => x.category === t.category && x.id !== t.id).slice(0, 4);
     const page = h("div", { class: "page tool" },
       h("a", { class: "back", href: "#/" }, "← All tools"),
-      h("header", { class: "tool-head" }, tile(t), h("div", { class: "tool-head-text" }, h("div", { class: "crumb" }, t.category), h("h1", null, t.title), h("p", { class: "lead" }, t.summary)), actions),
+      h("header", { class: "tool-head" }, pageArt(t), tile(t), h("div", { class: "tool-head-text" }, h("div", { class: "crumb" }, t.category), h("h1", null, t.title), h("p", { class: "lead" }, t.summary)), actions),
       body,
       LK.ads && LK.ads.slot("tool"),
       related.length ? h("section", { class: "related" }, h("h2", { class: "group-title" }, "More " + t.category.toLowerCase() + " tools"), h("div", { class: "cards" }, related.map(card))) : null,
