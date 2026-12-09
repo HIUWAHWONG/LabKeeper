@@ -36,6 +36,13 @@
         look: { xLabel: "Concentration (µg/mL)", yLabel: "Absorbance", palette: "bright" },
       });
       const st = store.data;
+      // Grids handed over from the plate reader parser, consumed once.
+      const given = LK.handoff.take("stdcurve");
+      if (given) {
+        if (given.standards) st.standards = given.standards;
+        if (given.unknowns) st.unknowns = given.unknowns;
+        store.touch();
+      }
 
       const stage = h("div", { class: "fig-stage" });
       const readout = h("div", { class: "card" });

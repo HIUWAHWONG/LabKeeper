@@ -1,0 +1,111 @@
+/* A plate of NanoDrop or Qubit readings, turned into a purity check and a pipetting worksheet. */
+(function (LK) {
+  "use strict";
+  const { h, numberField, textArea, selectField, layout, compute } = LK.ui;
+  const U = LK.units;
+
+  // The ranges printed in every nucleic-acid protocol. 1.8 is clean DNA, 2.0 clean RNA, so the band
+  // is wide enough to cover both; below 1.8 on 260/230 means guanidine, phenol or carbohydrate.
+  const BANDS = { dna: { lo: 1.7, hi: 1.9 }, rna: { lo: 1.9, hi: 2.1 } };
+  const R230_LO = 1.8;
+
+  LK.registerTool({
+    id: "batch-nucleic-acid-qc", title: "Batch DNA/RNA QC", symbol: "QC", category: "DNA, RNA & protein",
+    summary: "Paste a run of readings: purity flags and the µL to pipette to bring every sample to one concentration.",
+    keywords: "nanodrop qubit batch purity 260/280 260/230 normalise normalize dilution worksheet plate ng/ul quality control",
+    needs: ["figui"],
+    render(root) {
+      const upd = () => run();
+
+      const data = textArea({ label: "Readings", rows: 9, onChange: upd,
+        value: ["Sample\tng/uL\t260/280\t260/230",
+          "RNA-01\t482.1\t2.05\t2.11", "RNA-02\t51.3\t1.98\t1.52",
+          "RNA-03\t1240.0\t2.08\t2.20", "RNA-04\t96.7\t1.54\t1.88",
+          "RNA-05\t212.4\t2.01\t2.05"].join("\n") });
+
+      const target = numberField({ label: "Target concentration", value: "50", units: { "ng/µL": 1 }, onChange: upd });
+      const volume = numberField({ label: "Final volume", value: "50", units: { "µL": 1 }, onChange: upd });
+      const minVol = numberField({ label: "Smallest volume you will pipette", value: "1", units: { "µL": 1 },
+        hint: "Anything below this is flagged rather than rounded", onChange: upd });
+      const kind = selectField({ label: "Sample", value: "rna", onChange: upd, options: [
+        { value: "rna", label: "RNA — expect 260/280 near 2.0" },
+        { value: "dna", label: "DNA — expect 260/280 near 1.8" }] });
+
+      const csvBtn = h("button", { type: "button", class: "btn" }, "Download worksheet (CSV)");
+      let csv = "";
+      csvBtn.addEventListener("click", () => LK.data.download("normalisation-worksheet.csv", csv, "text/csv"));
+
+      const result = layout(root, {
+        inputs: [data.el, kind.el, target.el, volume.el, minVol.el, h("p", { class: "tally-actions" }, csvBtn)],
+        method: "<p><b>µL of sample = (target × final volume) ÷ measured concentration</b>, and the rest is diluent.</p>" +
+          "<p>A sample already at or below the target cannot be brought up to it by dilution; those are listed as " +
+          "“too dilute” with the volume that would be needed undiluted.</p>" +
+        "<p>Purity flags: 260/280 outside the band for the sample type above (DNA 1.7\u20131.9, RNA 1.9\u20132.1), or 260/230 below " + R230_LO + ". " +
+          "A low 260/280 points at protein or phenol; a low 260/230 at guanidine salts, phenol or carbohydrate. " +
+          "Both are ratios of absorbances — they say nothing about whether the nucleic acid is intact.</p>",
+      });
+
+      /** Columns: name, concentration, then optionally 260/280 and 260/230. */
+      function readRows(text) {
+        const F = LK.figui;
+        const out = [];
+        for (const cells of F.parseGrid(text)) {
+          if (cells.length < 2) continue;
+          const conc = Number(cells[1]);
+          if (!isFinite(conc)) continue;                       // the header line, or a stray row
+          const r280 = cells.length > 2 ? Number(cells[2]) : NaN;
+          const r230 = cells.length > 3 ? Number(cells[3]) : NaN;
+          out.push({ name: cells[0] || "Sample " + (out.length + 1), conc,
+            r280: isFinite(r280) ? r280 : null, r230: isFinite(r230) ? r230 : null });
+        }
+        return out;
+      }
+
+      function run() {
+        compute(result, () => {
+          const band = BANDS[kind.value()] || BANDS.rna;
+          const rows = readRows(data.value());
+          if (!rows.length) return { empty: "Paste at least one row: name, concentration, and the ratios if you have them." };
+          const tgt = target.value(), vol = volume.value(), floor = minVol.value();
+          if (!(tgt > 0) || !(vol > 0)) return { error: "The target concentration and the final volume both have to be greater than zero." };
+
+          const head = ["Sample", "ng/µL", "260/280", "260/230", "µL sample", "µL diluent", "Note"];
+          const body = [], flags = [];
+          let tooDilute = 0, tooSmall = 0, impure = 0;
+
+          for (const r of rows) {
+            const notes = [];
+            if (r.r280 !== null && (r.r280 < band.lo || r.r280 > band.hi)) notes.push("260/280 " + U.fmt(r.r280, 3));
+            if (r.r230 !== null && r.r230 < R230_LO) notes.push("260/230 " + U.fmt(r.r230, 3));
+            if (notes.length) impure++;
+
+            let vs = NaN, vd = NaN, verdict = notes.join(", ");
+            if (!(r.conc > 0)) verdict = ["no usable concentration", verdict].filter(Boolean).join("; ");
+            else {
+              vs = (tgt * vol) / r.conc;
+              if (vs > vol) { tooDilute++; verdict = ["too dilute — " + U.fmt(vs, 3) + " µL needed", verdict].filter(Boolean).join("; "); vd = NaN; }
+              else { vd = vol - vs; if (isFinite(floor) && floor > 0 && vs < floor) { tooSmall++; verdict = ["under " + U.fmt(floor) + " µL — dilute the stock first", verdict].filter(Boolean).join("; "); } }
+            }
+            body.push([r.name, U.fmt(r.conc, 4), r.r280 === null ? "—" : U.fmt(r.r280, 3),
+              r.r230 === null ? "—" : U.fmt(r.r230, 3),
+              isFinite(vs) ? U.fmt(vs, 3) : "—", isFinite(vd) ? U.fmt(vd, 3) : "—", verdict || "ok"]);
+            if (verdict) flags.push(r.name);
+          }
+
+          csv = LK.data.toCSV(head, body);
+
+          const summary = [rows.length + " samples"];
+          if (impure) summary.push(impure + " outside the purity ranges");
+          if (tooDilute) summary.push(tooDilute + " too dilute for the target");
+          if (tooSmall) summary.push(tooSmall + " needing less than the smallest volume you will pipette");
+          return {
+            primary: { label: "Normalised to", value: U.fmt(tgt, 4) + " ng/µL in " + U.fmt(vol, 4) + " µL" },
+            table: { head, rows: body },
+            note: summary.join(" · ") + (flags.length ? "" : " · nothing flagged"),
+          };
+        });
+      }
+      run();
+    },
+  });
+})(window.LK);

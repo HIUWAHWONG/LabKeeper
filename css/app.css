@@ -833,3 +833,13 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
 .tally-btn:active { background: var(--hover); }
 .tally-a b { color: var(--accent); }
 .tally-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+
+/* The .ab1 drop target: a file picker that also accepts a drag, without a modal. */
+.ab1-drop { display: flex; flex-direction: column; gap: 4px; padding: 14px; margin-bottom: 10px;
+  border: 1px dashed var(--line); border-radius: 12px; background: var(--hover); font-size: 12px; }
+.ab1-drop b { font-size: 13px; }
+.ab1-drop span { color: var(--muted); }
+.ab1-drop.is-over { border-color: var(--accent); border-style: solid; }
+.ab1-file { font: inherit; font-size: 12px; margin-top: 6px; }
+.ab1-seq { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6;
+  margin: 0; white-space: pre-wrap; word-break: break-all; color: var(--text); }

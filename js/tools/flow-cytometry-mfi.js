@@ -1,0 +1,67 @@
+/* Flow cytometry: staining index, fold change, and absolute counts from counting beads. */
+(function (LK) {
+  "use strict";
+  const { h, numberField, layout, compute } = LK.ui;
+  const U = LK.units;
+
+  LK.registerTool({
+    id: "flow-cytometry-mfi", title: "Flow cytometry MFI", symbol: "Fl", category: "Cell culture & bench",
+    summary: "Staining index, MFI fold change, and cells/µL from counting beads.",
+    keywords: "flow cytometry mfi staining index stain index facs counting beads absolute count cells per microlitre fold change unstained fmo",
+    render(root) {
+      const upd = () => run();
+
+      const mfiPos = numberField({ label: "MFI, stained", value: "4200", onChange: upd });
+      const mfiNeg = numberField({ label: "MFI, negative control", value: "310", hint: "Unstained, isotype or FMO — whichever you are comparing against", onChange: upd });
+      const sdNeg = numberField({ label: "SD of the negative control", value: "95", hint: "Robust SD if your software reports one", onChange: upd });
+
+      const cells = numberField({ label: "Cell events", value: "48000", onChange: upd });
+      const beads = numberField({ label: "Bead events", value: "3100", placeholder: "leave empty to skip the count", onChange: upd });
+      const beadConc = numberField({ label: "Bead stock", value: "1050", units: { "beads/µL": 1 }, hint: "From the lot sheet — it changes between lots", onChange: upd });
+
+      const result = layout(root, {
+        inputs: [mfiPos.el, mfiNeg.el, sdNeg.el,
+          h("p", { class: "lead" }, "Counting beads are optional: fill in the events to get an absolute concentration."),
+          cells.el, beads.el, beadConc.el],
+        method: "<p><b>Staining index = (MFI<sub>pos</sub> − MFI<sub>neg</sub>) ÷ (2 × SD<sub>neg</sub>)</b></p>" +
+          "<p>The index asks how far the positive population sits from the negative one in units of the " +
+          "negative population's own spread, which is why it compares across instruments and settings in a way " +
+          "a bare fold change does not. Use the same negative control throughout: unstained, isotype and FMO " +
+          "give different numbers, and only the last accounts for spillover.</p>" +
+          "<p><b>Cells/µL = (cell events ÷ bead events) × bead stock concentration.</b> This assumes the beads " +
+          "went in by volume and nothing was lost, so it counts what was in the tube, not what was in the well.</p>",
+      });
+
+      function run() {
+        compute(result, () => {
+          const pos = mfiPos.value(), neg = mfiNeg.value(), sd = sdNeg.value();
+          if ([pos, neg].some((x) => !isFinite(x))) return { empty: "Fill in the two MFI values." };
+          if (!isFinite(sd) || sd <= 0) return { error: "The SD of the negative control has to be greater than zero." };
+
+          const si = (pos - neg) / (2 * sd);
+          const rows = [["MFI difference", U.fmt(pos - neg, 4)]];
+          if (neg > 0) rows.push(["Fold change", U.fmt(pos / neg, 3) + "×"]);
+          else rows.push(["Fold change", "— (the control MFI is zero)"]);
+          rows.push(["SD of control", U.fmt(sd, 4)]);
+
+          const c = cells.value(), b = beads.value(), bc = beadConc.value();
+          if (isFinite(c) && isFinite(b) && isFinite(bc) && b > 0 && bc > 0) {
+            const perUL = (c / b) * bc;
+            rows.push(["Cell : bead ratio", U.fmt(c / b, 4)],
+              ["Concentration", U.fmt(perUL, 4) + " cells/µL"],
+              ["", U.fmt(perUL * 1000, 4) + " cells/mL"]);
+          }
+
+          // The thresholds people actually use when deciding whether a marker is worth reporting.
+          const note = pos < neg
+            ? "⚠ The stained MFI is below the control, so the index is negative: check the two are the right way round."
+            : si < 1 ? "⚠ A staining index below 1 means the two populations overlap: this is not a resolvable marker as set up."
+              : si < 3 ? "An index between 1 and 3 is a weak but real separation — usable for a bright population, marginal for a rare one."
+                : "An index above 3 separates cleanly.";
+          return { primary: { label: "Staining index", value: U.fmt(si, 3) }, rows, note };
+        });
+      }
+      run();
+    },
+  });
+})(window.LK);
