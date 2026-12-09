@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.0 (2026-12-08)
+
+* **The advertising slots have their unit IDs, so they actually render.** They had been empty since the slots were built, and the code renders nothing without an ID — the site has been carrying no advertising at all. One slot below the tool list on the home page, one below the tool on each tool page; never inside a tool, so nothing moves under the pointer while someone is working.
+
 ## 2.1.1 (2026-12-08)
 
 * **Fixed: a browser that had used the site before could not follow the move to the new address.** A navigation carries redirect mode "manual", so the 302 arrived at the service worker as an opaque redirect; the Cache API refuses to store one, and that rejection escaped and failed the navigation — the page came up as ERR_FAILED instead of moving to xook.uk. Redirects are now handed straight back to the browser, and nothing that is not a plain successful page is cached.

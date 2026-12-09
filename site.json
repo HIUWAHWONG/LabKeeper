@@ -7,8 +7,8 @@
   ],
   "adsenseClient": "ca-pub-4397402201565491",
   "adSlots": {
-    "home": "",
-    "tool": ""
+    "home": "5865708681",
+    "tool": "8363879511"
   },
   "_adSlotsHelp": "Create two display ad units in AdSense and paste their slot IDs (the data-ad-slot numbers) here. Empty means no ad is shown.",
   "_googleVerificationHelp": "Paste only the content value of the meta tag Search Console gives you (the long string, not the whole tag). A list works too: a site on more than one hostname is more than one property, and each has its own token. Empty means no tag."
