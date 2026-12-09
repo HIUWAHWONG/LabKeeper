@@ -891,3 +891,6 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
 .result > .btn-copy { margin-top: auto; align-self: flex-start; }
 .bench-alert-dot { background: var(--warn); color: #fff; }
 .bench-alert.is-err .bench-alert-dot { background: var(--err); }
+.brand-out { display: none !important; }
+.brand > div { min-width: 0; }
+.brand-sub { white-space: nowrap; font-size: 11.5px; }
