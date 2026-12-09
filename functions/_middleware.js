@@ -20,11 +20,30 @@ const FORWARD = new Set([
   "www.xook.uk",                 // one spelling of the address, not two
 ]);
 
+/**
+ * A browser that visited one of the old addresses still has a service worker registered there,
+ * and it goes on answering that origin's navigations from its own cache for as long as it lives.
+ * A retired host therefore serves a service worker whose only job is to remove itself: the browser
+ * fetches this when it checks for an update, drops the caches, unregisters, and reloads the open
+ * pages, which then follow the redirect below like any first-time visitor.
+ */
+const FAREWELL_SW = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil((async () => {
+  try { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))); } catch (err) {}
+  await self.registration.unregister();
+  const windows = await self.clients.matchAll({ type: "window" });
+  for (const w of windows) { try { w.navigate(w.url); } catch (err) {} }
+})()));
+`;
+
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  if (FORWARD.has(url.hostname)) {
-    url.hostname = CANONICAL;
-    return Response.redirect(url.toString(), 302);
+  if (!FORWARD.has(url.hostname)) return context.next();
+  if (url.pathname === "/sw.js") {
+    return new Response(FAREWELL_SW, {
+      headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" },
+    });
   }
-  return context.next();
+  url.hostname = CANONICAL;
+  return Response.redirect(url.toString(), 302);
 }

@@ -20,8 +20,13 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     // Pages: network first so updates arrive, cached copy when offline.
     event.respondWith(fetch(req).then((res) => {
+      // A navigation carries redirect mode "manual", so a 3xx arrives as an opaque redirect with
+      // no status to read. The Cache API refuses to store one, and that rejection used to escape
+      // and fail the navigation itself — which is how a redirect to a new domain turned into
+      // ERR_FAILED. Hand it straight back instead and let the browser follow it.
+      if (res.type === "opaqueredirect" || res.redirected || !res.ok) return res;
       const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy));
+      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match("index.html"))));
     return;

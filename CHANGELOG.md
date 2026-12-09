@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1 (2026-12-08)
+
+* **Fixed: a browser that had used the site before could not follow the move to the new address.** A navigation carries redirect mode "manual", so the 302 arrived at the service worker as an opaque redirect; the Cache API refuses to store one, and that rejection escaped and failed the navigation — the page came up as ERR_FAILED instead of moving to xook.uk. Redirects are now handed straight back to the browser, and nothing that is not a plain successful page is cached.
+* The retired addresses serve a service worker whose only job is to unregister itself, drop its caches and reload whatever is open, so a browser still holding the old one lets go of it.
+
 ## 2.1.0 (2026-12-08)
 
 * **The site's address is now https://xook.uk.** Canonical links, the sitemap, the structured data, robots.txt and the documentation all point there. The domain watch follows it too, with the new expiry.
