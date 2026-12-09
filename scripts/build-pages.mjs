@@ -4,9 +4,9 @@
 // Run:  node scripts/build-pages.mjs          (writes files)
 //       node scripts/build-pages.mjs --check  (fails if the generated files are out of date)
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 import vm from "node:vm";
-import crypto from "node:crypto";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const rel = (...p) => path.join(ROOT, ...p);
@@ -198,8 +198,21 @@ for (const locale of LOCALES) {
     info: `<h1 class="seo-h1">${S(locale, "home.h1")}</h1>\n`
       + localeRead(locale, "seo/home.html").trim()
       + `\n<h2>${esc(S(locale, "home.allTools"))}</h2>\n` + allToolsList(locale),
-    jsonld: { "@context": "https://schema.org", "@type": "WebSite", name: "Xook", url: SITE + "/",
-      description: S(locale, "site.tagline") },
+    // Two objects: the site, and the application it serves. "Xook" alone is a coined word with no
+    // meaning attached to it, so alternateName records the qualifier people put next to it when
+    // they mean this site. It does not create recognition - it only lets Google tie a search that
+    // already carries the qualifier to the same entity.
+    jsonld: [
+      { "@context": "https://schema.org", "@type": "WebSite", name: "Xook", alternateName: "Xook Lab",
+        url: SITE + "/", description: S(locale, "site.tagline"),
+        inLanguage: locale.htmlLang, publisher: { "@type": "Organization", name: "Xook", url: SITE + "/" } },
+      { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Xook Lab",
+        alternateName: "Xook", url: SITE + "/", description: S(locale, "home.description", { count: tools.length }),
+        applicationCategory: "EducationalApplication", applicationSubCategory: "Laboratory calculators",
+        operatingSystem: "Web Browser", isAccessibleForFree: true,
+        featureList: [...new Set(tools.map((t) => t.category))].join(", "),
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+    ],
   });
 
   for (const tool of tools) {
@@ -214,6 +227,9 @@ for (const locale of LOCALES) {
     // labels) have no formula to show, so they name their own heading instead.
     if (extra.method) info.push(`<h3>${esc(extra.methodTitle || S(locale, "tool.method"))}</h3>`, extra.method);
     for (const [q, a] of extra.faq || []) info.push(`<h3>${esc(q)}</h3>`, `<p>${a}</p>`);
+    // The bench guide: how the calculation is actually used, which is what somebody searching for
+    // the protocol rather than the number has come for.
+    if (extra.guide) info.push(`<h2>${esc(extra.guideTitle || "Protocol & bench guide")}</h2>`, extra.guide);
     info.push(`<p>${esc(S(locale, "tool.privacy"))}</p>`);
     info.push(`<h2>${esc(S(locale, "tool.related", { category: t.category.toLowerCase() }))}</h2>`,
       "<p>" + tools.filter((x) => x.category === tool.category && x.id !== tool.id)
@@ -229,8 +245,11 @@ for (const locale of LOCALES) {
     }
     out[pageFile(tool, locale)] = render({
       tool, locale,
-      title: S(locale, "tool.title", { title: t.title }),
-      description: S(locale, "tool.description", { summary: t.summary }).slice(0, 300),
+      // A tool may write its own title and description in seo/tools.json. The generated pair names
+      // the tool and says it is free; a hand-written one can name what people actually search for -
+      // "RPM to RCF", "insert to vector molar ratio" - which the tool's own title does not contain.
+      title: extra.title || S(locale, "tool.title", { title: t.title }),
+      description: (extra.description || S(locale, "tool.description", { summary: t.summary })).slice(0, 300),
       info: info.join("\n"),
       jsonld: [
         { "@context": "https://schema.org", "@type": "WebApplication", name: t.title + " (Xook)", url: pageUrl(tool, locale),
@@ -269,19 +288,48 @@ for (const locale of LOCALES) {
 // The sitemap lists every page in every language. While there is one language it stays the plain
 // list it has always been; a second language adds the alternates, which have to name every language
 // including the page's own or Google ignores the group.
+/**
+ * When a page last really changed.
+ *
+ * Stamping every URL with the build date is worse than leaving lastmod out: a sitemap claiming
+ * fifty-one pages changed today, every time the site is built, is a sitemap whose dates mean
+ * nothing, and Google stops reading them. Taking the date from git does not help either, because
+ * every tool page is generated from the one seo/tools.json, so editing any page's text moves them
+ * all.
+ *
+ * So the date comes from the page itself: a hash of its content with the asset fingerprints removed
+ * — those change on every release without the page saying anything new — compared against the hash
+ * stored in seo/lastmod.json. A page whose content is unchanged keeps the date it had.
+ */
+const LASTMOD_FILE = "seo/lastmod.json";
+const storedLastmod = fs.existsSync(rel(LASTMOD_FILE)) ? JSON.parse(read(LASTMOD_FILE)) : {};
+const today = new Date().toISOString().slice(0, 10);
+const nextLastmod = {};
+function lastmodFor(file, html) {
+  // The fingerprint is a property of the release, not of the page.
+  const stable = html.replace(/\?v=[0-9a-f]+/g, "");
+  const hash = crypto.createHash("sha256").update(stable).digest("hex").slice(0, 16);
+  const prev = storedLastmod[file];
+  const date = prev && prev.hash === hash ? prev.date : today;
+  nextLastmod[file] = { hash, date };
+  return date;
+}
+
 const sitemapEntries = [];
 for (const locale of LOCALES) {
   for (const page of ["", ...tools, ...STATIC]) {
-    sitemapEntries.push({ page, loc: pageUrl(page, locale) });
+    const file = pageFile(page, locale);
+    sitemapEntries.push({ page, loc: pageUrl(page, locale), lastmod: lastmodFor(file, out[file] || "") });
   }
 }
 const alternates = (page) => (!multilingual ? "" : LOCALES
   .map((l) => `\n    <xhtml:link rel="alternate" hreflang="${l.htmlLang}" href="${pageUrl(page, l)}"/>`)
   .join("") + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(page, EN)}"/>\n  `);
 const urls = sitemapEntries.map((e) => e.loc);
+out[LASTMOD_FILE] = JSON.stringify(nextLastmod, null, 1) + "\n";
 out["sitemap.xml"] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"' +
   (multilingual ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : "") + ">\n" +
-  sitemapEntries.map((e) => `  <url><loc>${e.loc}</loc>${alternates(e.page)}</url>`).join("\n") + "\n</urlset>\n";
+  sitemapEntries.map((e) => `  <url><loc>${e.loc}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ""}${alternates(e.page)}</url>`).join("\n") + "\n</urlset>\n";
 out["robots.txt"] = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
 out["manifest.webmanifest"] = JSON.stringify({
   name: S(EN, "manifest.name"), short_name: S(EN, "manifest.shortName"), description: S(EN, "site.tagline"),

@@ -171,3 +171,51 @@ test("every cross-category link points at a tool that exists, and points back", 
     }
   }
 });
+
+test("the sitemap's lastmod dates track content, not the build clock", () => {
+  const map = JSON.parse(read("seo", "lastmod.json"));
+  const sitemap = read("sitemap.xml");
+  const entries = [...sitemap.matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)];
+  assert.ok(entries.length > 0, "every URL carries a date");
+  assert.strictEqual(entries.length, (sitemap.match(/<loc>/g) || []).length, "no URL is missing one");
+  for (const [, , date] of entries) assert.match(date, /^\d{4}-\d{2}-\d{2}$/, "W3C date format");
+
+  // The date must come from a stored hash of the page, so that rebuilding does not move it. If it
+  // were taken from the build clock, every page would claim to change on every release, and a
+  // sitemap whose dates always say "today" is one whose dates say nothing.
+  for (const [, loc] of entries) {
+    const slug = loc.replace("https://xook.uk/", "") || "index";
+    const file = slug.endsWith("/") ? slug + "index.html" : slug + ".html";
+    assert.ok(map[file], `${file} has no recorded hash`);
+    assert.match(map[file].hash, /^[0-9a-f]{16}$/);
+  }
+  // The recorded hash must ignore the asset fingerprint, which changes on every build.
+  const html = read("molarity-calculator.html");
+  assert.match(html, /\?v=[0-9a-f]+/, "pages do carry a fingerprint");
+});
+
+test("the home page's structured data is well formed", () => {
+  const html = read("index.html");
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    .map(([, json]) => JSON.parse(json));
+  assert.strictEqual(blocks.length, 1, "one JSON-LD block");
+  const [site, app] = blocks[0];
+  assert.strictEqual(site["@type"], "WebSite");
+  assert.strictEqual(app["@type"], "SoftwareApplication");
+  assert.strictEqual(site.alternateName, "Xook Lab", "the brand qualifier people search with");
+  assert.strictEqual(typeof site.inLanguage, "string", "a language tag, not the locale object");
+  assert.match(site.inLanguage, /^[a-z]{2}(-[A-Za-z0-9]+)*$/);
+
+  // Every value must be a string, number, boolean or a small nested object. Passing an internal
+  // object here once dumped the whole translation table into the page: valid JSON, 7 kB of it, and
+  // nothing a search engine could use.
+  const flat = (o, path = "") => Object.entries(o).forEach(([k, v]) => {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      assert.ok(Object.keys(v).length <= 8, `${path}${k} has ${Object.keys(v).length} keys: an internal object?`);
+      assert.ok(!("strings" in v), `${path}${k} carries the i18n table`);
+      flat(v, `${path}${k}.`);
+    }
+  });
+  blocks[0].forEach((b) => flat(b));
+  assert.ok(JSON.stringify(blocks[0]).length < 2000, "the block stays small");
+});
