@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0 (2026-12-09)
+
+* **New tool: UpSet plot.** Three sets fit in a Venn diagram, four is read with a finger on the page, and six cannot be drawn with circles at all. The UpSet layout — Lex, Gehlenborg, Strobelt, Vuillemot & Pfister, *IEEE TVCG* 20(12):1983–1992 (2014), and *Nature Methods* 11:779 (2014) — stops drawing the regions and names them instead: a row per set, a column per combination, a dot in each set involved, a bar for the size. Three to eight lists, sorted by size or by degree, exported as SVG or 300 dpi PNG, in the site's accent colour or in black and white for a journal.
+* **Click a bar and it lists exactly the genes behind it**, one per line, with a copy button — ready to paste into Enrichr, DAVID or g:Profiler without anything being uploaded to produce it.
+* The regions are disjoint, which is the usual misreading, so the tool says so where it matters rather than only in the method text: a bar with dots on two sets is what is in those two **and in no others**, and when that differs from the number shared by those sets however many others they are also in, clicking the bar shows both figures and explains the difference. It is what lets the bars add up to the number of distinct elements, which a Venn diagram's overlaps do not.
+* The set arithmetic is `js/lib/sets.js` — bitmask decomposition, parsing, sorting, limiting — with twelve tests, including one that checks the bars partition the data at eight sets and one that checks a repeated gene keeps the spelling it was first pasted with.
+
 ## 2.11.0 (2026-12-09)
 
 * **Percent ↔ molarity.** The bottle says 37% and the protocol says 1 M, and the step between them is where the mistake happens, because "percent" means three different things. % w/v is grams per 100 mL, % w/w is grams per 100 **grams** and needs the solution's density, % v/v is millilitres per 100 mL and needs the solute's. Every concentrated acid on a shelf is labelled w/w: read 37% HCl as w/v and it comes out at 10.1 M instead of 12.0, an 18% error with nothing about the arithmetic looking wrong. Twelve reagent presets carry the right kind for each bottle, the dilution follows underneath, and a target stronger than the stock is refused rather than returned as a negative volume of water.

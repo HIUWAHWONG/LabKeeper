@@ -177,7 +177,10 @@
     "CSV or TSV: first column gene names, remaining columns samples, first row a header. Then list which column numbers are control and which are treated."
    ]
   ],
-  "h1": "RNA-seq Differential Expression &amp; Volcano Plot (in your browser)"
+  "h1": "RNA-seq Differential Expression &amp; Volcano Plot (in your browser)",
+  "related": [
+   "upset-plot"
+  ]
  },
  "gibson": {
   "method": "<p>For a seamless insertion, each primer is built from two parts: a 3' annealing region that binds your insert, and a 5' tail copied from the vector sequence on that side of the insertion point. After PCR the product carries homology arms that overlap the linearised vector, which the Gibson exonuclease, polymerase and ligase mix joins without scars.</p><p>The forward primer tail is the end of the upstream vector sequence; the reverse primer tail is the reverse complement of the start of the downstream vector sequence. Tm is estimated for the annealing region only, with the GC-based formula Tm = 64.9 + 41 &times; (GC &minus; 16.4) / length, which is what matters for the PCR.</p>",
@@ -344,6 +347,9 @@
     "Can I compare more than three lists?",
     "Not here &mdash; four-set Venn diagrams are hard to read. Use an UpSet plot for more sets."
    ]
+  ],
+  "related": [
+   "upset-plot"
   ]
  },
  "stdcurve": {
@@ -696,6 +702,33 @@
   "related": [
    "cells",
    "doubling"
+  ]
+ },
+ "upset-plot": {
+  "h1": "UpSet Plot Generator for Multi-Set Intersections",
+  "methodTitle": "Why not a Venn diagram",
+  "method": "<p>Three sets fit in a Venn diagram. Four is already hard to read, five needs ellipses, and past that the picture stops being a picture &mdash; the regions are there but nobody can find the one they want. The UpSet layout, from Lex, Gehlenborg, Strobelt, Vuillemot &amp; Pfister (<i>IEEE Transactions on Visualization and Computer Graphics</i> 20(12):1983&ndash;1992, 2014) and the Points of View column in <i>Nature Methods</i> 11:779 (2014), stops trying to draw the regions and names them instead: a row per set, a column per combination, a dot in every set that combination involves, and a bar for how big it is.</p><p>Each element is given a bitmask of the sets holding it, and elements sharing a mask share an intersection. <b>The regions are disjoint</b>, which is the thing most often misread. The bar over a column with two dots is what is in those two sets <i>and in no others</i> &mdash; not the whole of their overlap. That is what lets the bars be read as a partition: their heights add up to the number of distinct elements, which a Venn diagram's overlapping regions do not. Clicking a bar shows both numbers when they differ.</p><p>Bars sort by size, which is what you usually want, or by degree, which groups what is unique to one set apart from what everything shares. Eight sets gives up to 255 combinations, so only the largest are drawn by default and the rest are counted underneath.</p>",
+  "faq": [
+   [
+    "When should I use an UpSet plot instead of a Venn diagram?",
+    "From four sets upwards. A three-set Venn is clear and familiar and there is no reason to replace it; a four-set one is already being read with a finger on the page, and a six-set one cannot be drawn with circles at all. The other reason is counting: an UpSet plot gives every combination an exact number above its bar, which a Venn diagram only does if someone writes the numbers in."
+   ],
+   [
+    "The bar says 12 but I expected 30. Why?",
+    "Because the bars are disjoint. A bar with dots on A and B is what is in A and B and in nothing else. If 18 of those genes are also in C, they sit in the A∩B∩C bar instead. Click the bar and the tool shows both figures &mdash; the exclusive count it drew, and the total shared by those sets however many others they are also in."
+   ],
+   [
+    "Can I take the gene list straight to enrichment analysis?",
+    "Yes &mdash; that is what the copy button is for. Clicking a bar lists exactly the elements behind it, one per line, ready to paste into DAVID, Enrichr, g:Profiler or clusterProfiler. Nothing is uploaded to produce it; the whole calculation runs in the page."
+   ],
+   [
+    "How are the lists matched?",
+    "Each list is split on newlines, commas, tabs and semicolons, stray quotes and spaces are stripped, and repeats within one list are dropped. Case-insensitive matching is on by default, so TP53 and tp53 are one gene; turn it off and they are two. Whichever spelling appeared first is the one shown back."
+   ]
+  ],
+  "related": [
+   "venn",
+   "de-analysis"
   ]
  }
 }
