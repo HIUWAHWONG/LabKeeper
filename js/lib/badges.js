@@ -120,8 +120,8 @@
     const locked = BADGES.filter((b) => !s.earned[b.id] && !b.secret);
     const wrap = h("div", { class: "page" });
     wrap.appendChild(h("header", { class: "hero" },
-      h("h1", null, "Badges"),
-      h("p", { class: "lead" }, earned.length + " of " + BADGES.length + " found. There is no account here, so they "
+      h("h1", null, "Achievements"),
+      h("p", { class: "lead" }, earned.length + " of " + BADGES.length + " achievements unlocked. There is no account here, so they "
         + "belong to this browser on this machine: nothing is sent anywhere, and clearing your site data clears them. "
         + "You can carry them to another computer with the buttons at the foot of this page.")));
 
@@ -133,15 +133,15 @@
         isLocked ? null : h("time", null, s.earned[b.id])));
 
     if (earned.length) wrap.appendChild(h("section", null,
-      h("h2", { class: "group-title" }, "Found"),
+      h("h2", { class: "group-title" }, "Unlocked"),
       h("div", { class: "badge-grid" }, earned.map((b) => tile(b, false)))));
     if (locked.length) wrap.appendChild(h("section", null,
-      h("h2", { class: "group-title" }, "Still out there"),
+      h("h2", { class: "group-title" }, "Still locked"),
       h("div", { class: "badge-grid" }, locked.map((b) => tile(b, true)))));
 
     // There is no account, so a badge belongs to this browser on this machine. Moving to another
     // one means carrying the record across — the same way the lab tools carry their data.
-    const saveBtn = h("button", { type: "button", class: "btn" }, "Save badges to a file");
+    const saveBtn = h("button", { type: "button", class: "btn" }, "Save achievements to a file");
     saveBtn.addEventListener("click", () => LK.data.download("xook-badges.json", JSON.stringify(load(), null, 2), "application/json"));
     const file = h("input", { type: "file", accept: ".json,application/json", hidden: "" });
     const loadBtn = h("button", { type: "button", class: "btn" }, "Restore from a file");
@@ -153,11 +153,11 @@
       reader.onload = () => {
         try {
           const incoming = JSON.parse(String(reader.result));
-          if (!incoming || typeof incoming !== "object" || !incoming.earned) throw new Error("not a badge file");
+          if (!incoming || typeof incoming !== "object" || !incoming.earned) throw new Error("not an achievements file");
           save(merge(load(), incoming));
-          LK.toast("Badges restored");
+          LK.toast("Achievements restored");
           location.reload();
-        } catch (e) { LK.toast("That file does not hold a badge record"); }
+        } catch (e) { LK.toast("That file does not hold an achievements record"); }
       };
       reader.readAsText(f);
     });
@@ -169,7 +169,7 @@
     toggle.addEventListener("change", () => { const cur = load(); cur.off = !toggle.checked; save(cur); });
     wrap.appendChild(h("p", { class: "badge-foot" },
       h("label", { class: "fig-check" }, toggle, h("span", null, "Tell me when I find one")),
-      h("span", { class: "mini" }, "Badges are a bit of fun. Nothing here changes what the tools do.")));
+      h("span", { class: "mini" }, "Achievements are a bit of fun. Nothing here changes what the tools do.")));
     return wrap;
   }
 

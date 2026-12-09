@@ -185,7 +185,7 @@
    * caller reveal the divider at the same moment, so a visitor with no badges sees neither.
    */
   function badgeRow(onReady) {
-    const row = h("a", { class: "badge-row", href: "#/badges", hidden: "", "aria-label": "Badges" });
+    const row = h("a", { class: "badge-row", href: "#/badges", hidden: "", "aria-label": "Achievements" });
     withBadges((B) => {
       if (!B || !B.emblem) return;
       const state = B.load();
@@ -197,7 +197,7 @@
         el.removeAttribute("aria-hidden");
         row.appendChild(el);
       }
-      row.setAttribute("aria-label", found.length + " badges found");
+      row.setAttribute("aria-label", found.length + " achievements unlocked");
       row.removeAttribute("hidden");
       if (onReady) onReady();
     });
@@ -534,7 +534,7 @@
       main.innerHTML = "";
       main.appendChild(badgePage());
       main.appendChild(footer());
-      document.title = "Badges · Xook";
+      document.title = "Achievements · Xook";
       document.body.classList.remove("nav-open");
       renderNav();
       window.scrollTo(0, 0);
