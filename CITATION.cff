@@ -22,7 +22,7 @@ identifiers:
 repository-code: "https://github.com/HIUWAHWONG/Xook"
 url: "https://xook.uk/"
 license: MIT
-version: 3.3.0
+version: 1.0.1
 date-released: "2026-12-09"
 keywords:
   - laboratory

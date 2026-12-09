@@ -252,7 +252,7 @@
   LK.toast = toast;
 
   // ---------- sidebar ----------
-  const search = h("input", { type: "search", id: "search", placeholder: "Search " + tools.length + " tools", autocomplete: "off", "aria-label": "Search tools" });
+  const search = h("input", { type: "search", id: "search", placeholder: "Search " + tools.length + " tools… (/)", autocomplete: "off", "aria-label": "Search tools" });
   const kbd = h("kbd", { class: "search-kbd", "aria-hidden": "true" }, /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K");
   const clear = h("button", { type: "button", class: "search-clear", "aria-label": "Clear search", title: "Clear" }, "×");
   const nav = h("nav", { class: "nav", "aria-label": "Tools" });
@@ -263,12 +263,11 @@
       h("span", null, h("span", { class: "brand-name" }, "Xook"),
         h("span", { class: "brand-sub" }, "\u201cshohk\u201d \u00b7 free bench tools"))),
     h("div", { class: "search-box" }, search, kbd, clear),
+    installBtn,
     nav,
     h("div", { class: "sidebar-foot" },
-      installBtn,
-      h("a", { href: "#/badges" }, "Badges"),
-      h("a", { href: REPO + "/issues/new?template=tool_request.md", target: "_blank", rel: "noopener" }, "Suggest a tool"),
       h("a", { href: REPO, target: "_blank", rel: "noopener" }, "GitHub"),
+      h("a", { href: REPO + "/issues/new?template=tool_request.md", target: "_blank", rel: "noopener" }, "Suggest a tool"),
       h("span", { class: "version" }, "v" + LK.version)));
 
   function navItem(t) {
@@ -321,14 +320,17 @@
         return b;
       }));
     const sections = [];
-    const section = (title, list, note) => list.length && sections.push(h("section", { class: "home-group" },
+    const section = (title, list, note, kind) => list.length && sections.push(h("section", { class: "home-group" + (kind ? " home-" + kind : "") },
       h("div", { class: "group-head" }, h("h2", { class: "group-title" }, title), note ? h("span", { class: "group-note" }, note) : null),
-      h("div", { class: "cards" }, list.map(card))));
+      h("div", { class: "cards" + (kind === "quick" ? " cards-quick" : "") }, list.map(card))));
     if (q) {
       section("Results", tools.filter((t) => matches(t, q)));
     } else if (filter === "all") {
-      section("Favorites", favorites.map(byId).filter(Boolean));
-      section("Recently used", recent.filter((id) => !favorites.includes(id)).slice(0, 4).map(byId).filter(Boolean));
+      const own = favorites.concat(recent.filter((id) => !favorites.includes(id)));
+      const picks = own.concat((LK.mostUsed || []).filter((id) => !own.includes(id)))
+        .map(byId).filter(Boolean).slice(0, 9);
+      section(own.length ? "Quick access" : "Most used", picks,
+        own.length ? "Your pinned and recent tools" : null, "quick");
       for (const c of categories()) section(c, tools.filter((t) => t.category === c), catInfo(c).blurb);
     } else if (filter === "fav") {
       section("Favorites", favorites.map(byId).filter(Boolean));
@@ -340,8 +342,9 @@
         heroArt(),
         visitCount(),
         h("h1", null, "Read the number. Get it right."),
-        h("p", { class: "lead" }, tools.length + " free tools. Everything stays in your browser."),
-        !favorites.length ? h("p", { class: "hint-line" }, "Tap ", h("span", { class: "inline-star", html: ICON.star }), " to pin a tool here.") : null),
+        h("p", { class: "lead" }, tools.length + " free tools. Everything stays in your browser.",
+          h("span", { class: "lead-sep", "aria-hidden": "true" }, " \u00b7 "),
+          h("a", { class: "lead-link", href: "#/badges" }, "Badges"))),
       chips,
       sections.length ? sections : h("p", { class: "muted" }, "No tool matches “" + q + "”."),
       LK.ads && LK.ads.slot("home"),

@@ -1,2 +1,2 @@
 /* Xook version (shown in the sidebar). Update together with CHANGELOG.md. */
-(function (root) { root.LK = root.LK || {}; root.LK.version = "3.2.0"; })(typeof globalThis !== "undefined" ? globalThis : this);
+(function (root) { root.LK = root.LK || {}; root.LK.version = "1.0.1"; })(typeof globalThis !== "undefined" ? globalThis : this);

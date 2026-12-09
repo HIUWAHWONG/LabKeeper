@@ -19,7 +19,7 @@ const en = JSON.parse(read("i18n", "en.json"));
 
 // Every string the build asks for by name. Missing one from English is a crash at build time,
 // because English is what every other language falls back to.
-const REQUIRED = ["site.tagline", "home.title", "home.description", "home.h1", "home.allTools",
+const REQUIRED = ["site.tagline", "home.title", "home.description", "home.h1", "home.mostUsed", "home.allTools",
   "tool.title", "tool.description", "tool.about", "tool.method", "tool.related", "tool.privacy",
   "about.title", "about.description", "privacy.title", "privacy.description",
   "manifest.name", "manifest.shortName"];
@@ -230,8 +230,12 @@ test("the DOI is the same in every place that publishes it", () => {
   const field = (k) => (cff.match(new RegExp(`^${k}:\\s*"?([^"\\n]+)"?\\s*$`, "m")) || [])[1];
   assert.strictEqual(field("cff-version"), "1.2.0");
   assert.strictEqual(field("doi"), DOI);
-  assert.strictEqual(field("version"), JSON.parse(read("package.json")).version,
-    "CITATION.cff version must match package.json");
+  // The version named here is the one the DOI archives on Zenodo, not the package's current
+  // version: a reader following the DOI lands on that release, so the citation must name it.
+  const RELEASE = "1.0.1";
+  assert.strictEqual(field("version"), RELEASE);
+  for (const f of ["README.md", "about.html"])
+    assert.ok(read(f).includes(`version ${RELEASE}`) || read(f).includes(`{${RELEASE}}`), `${f} names the release`);
   assert.match(field("date-released"), /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(cff.includes(`value: ${DOI}`), "the DOI is also under identifiers");
 
@@ -246,4 +250,35 @@ test("the DOI is the same in every place that publishes it", () => {
   assert.strictEqual(app.identifier.propertyID, "DOI");
   assert.strictEqual(app.identifier.value, DOI);
   assert.ok(app.sameAs.includes(`https://doi.org/${DOI}`));
+});
+
+test("the home page ships the nine most-used tools as crawlable links", () => {
+  const manifest = read("js", "tools-manifest.js");
+  const ids = JSON.parse(manifest.match(/root\.LK\.mostUsed = (\[[\s\S]*?\]);/)[1]);
+  assert.strictEqual(ids.length, 9, "a three-by-three grid");
+  assert.strictEqual(new Set(ids).size, 9, "no tool listed twice");
+
+  // The grid must be in the HTML, not drawn by script: a crawler that runs no JavaScript, and a
+  // visitor on a slow connection, both see it before the shell loads.
+  const html = read("index.html");
+  const block = html.match(/<h2>Most used<\/h2>\s*([\s\S]*?)<h2>All tools<\/h2>/)[1];
+  for (const id of ids) {
+    assert.ok(manifest.includes(`"id": "${id}"`), `${id} is a real tool`);
+    assert.ok(block.includes(`href="${id}-calculator"`), `${id} is linked in the Most used block`);
+  }
+  // And the full categorised list stays below it.
+  assert.ok(html.indexOf("<h2>All tools</h2>") > html.indexOf("<h2>Most used</h2>"));
+  // The search box itself is built by the shell, so the hint lives there, not in the HTML. The
+  // shortcut it advertises has to actually be bound, and bound only when nothing is being typed
+  // into - otherwise a slash in a sequence box would jump focus to the sidebar.
+  const app = read("js", "app.js");
+  assert.ok(/placeholder: "Search[^,]*\(\/\)/.test(app), "the search box advertises the / shortcut");
+  assert.ok(/e\.key === "\/" && !typing/.test(app), "and / is bound, but not while typing");
+});
+
+test("the version is stated in one place and agrees with the package", () => {
+  // js/version.js is what the sidebar shows; it had drifted to 3.2.0 while the package said 3.3.0.
+  const shown = read("js", "version.js").match(/root\.LK\.version = "([^"]+)"/)[1];
+  assert.strictEqual(shown, JSON.parse(read("package.json")).version);
+  assert.strictEqual(shown, "1.0.1", "the GitHub and Zenodo release");
 });

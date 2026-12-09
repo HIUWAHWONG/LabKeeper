@@ -87,14 +87,14 @@ Xook is archived on Zenodo with a DOI, so a paper can cite a fixed version of it
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25019876.svg)](https://doi.org/10.5281/zenodo.25019876)
 
-Huang, X. (2026). *Xook: free, open-source calculators for the lab bench* (version 3.3.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25019876
+Huang, X. (2026). *Xook: free, open-source calculators for the lab bench* (version 1.0.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25019876
 
 ```bibtex
 @software{huang_xook_2026,
   author    = {Huang, Xiaohua},
   title     = {{Xook: free, open-source calculators for the lab bench}},
   year      = {2026},
-  version   = {3.3.0},
+  version   = {1.0.1},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.25019876},
   url       = {https://doi.org/10.5281/zenodo.25019876}

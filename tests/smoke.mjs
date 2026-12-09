@@ -77,7 +77,16 @@ await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
 const ids = await page.evaluate(() => (globalThis.LK.toolManifest || []).map((t) => t.id));
 const cards = await page.locator(".tool-card").count();
 if (ids.length < 20) note("index.html", `the manifest holds only ${ids.length} tools`);
-if (cards !== ids.length) note("index.html", `${ids.length} tools in the manifest, ${cards} cards on the page`);
+// The quick-access grid repeats nine tools that also appear under their categories, so the page
+// carries more cards than there are tools. What matters is that every tool is reachable: count the
+// distinct links instead of the cards.
+const linked = new Set(await page.locator('.tool-card').evaluateAll(
+  (els) => els.map((a) => (a.getAttribute("href") || "").replace(/^#\//, ""))));
+const unreachable = ids.filter((id) => !linked.has(id));
+if (unreachable.length) note("index.html", `no card links to ${unreachable.join(", ")}`);
+const quick = await page.locator(".cards-quick .tool-card").count();
+if (quick !== 9) note("index.html", `the quick-access grid holds ${quick} cards, expected 9`);
+if (cards !== ids.length + quick) note("index.html", `${ids.length} tools + ${quick} quick cards, but ${cards} cards on the page`);
 if (toolFiles.length) note("index.html", `downloaded ${toolFiles.length} tool files before any tool was opened`);
 await page.fill("#search", "freezer");
 await page.waitForTimeout(150);
