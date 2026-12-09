@@ -3,24 +3,46 @@
   "use strict";
   const { h } = LK.ui;
 
+  // Average residue masses, from the IUPAC amino-acid weights used by ExPASy and Biopython
+  // (free amino acid minus one water). The whole chain then takes one water back.
+  // Average residue masses: the IUPAC free amino-acid weights that ExPASy and Biopython use,
+  // each less one average water. The finished chain takes one water back. The average water is
+  // 18.0153, not the monoisotopic 18.0106 — over a few hundred peptide bonds the difference
+  // between the two is most of a dalton.
   const AA_MW = {
-    A: 71.0788, R: 156.1875, N: 114.1038, D: 115.0886, C: 103.1388,
-    E: 129.1155, Q: 128.1307, G: 57.0519, H: 137.1411, I: 113.1594,
-    L: 113.1594, K: 128.1741, M: 131.1926, F: 147.1766, P: 97.1167,
-    S: 87.0782, T: 101.1051, W: 186.2132, Y: 163.1760, V: 99.1326
+    A: 71.0779, R: 156.1857, N: 114.1026, D: 115.0874, C: 103.1429,
+    E: 129.1140, Q: 128.1292, G: 57.0513, H: 137.1393, I: 113.1576,
+    L: 113.1576, K: 128.1723, M: 131.1960, F: 147.1738, P: 97.1152,
+    S: 87.0773, T: 101.1039, W: 186.2099, Y: 163.1732, V: 99.1310,
   };
-  const PKA = { Nterm: 9.69, Cterm: 2.34, D: 3.86, E: 4.25, C: 8.33, Y: 10.07, H: 6.00, K: 10.53, R: 12.48 };
+  const WATER = 18.0153;
 
+  // Bjellqvist pKa values — the set ExPASy ProtParam uses, so the pI here is the pI people get
+  // when they check the same sequence there. The two termini shift depending on which residue
+  // they are, which is the part most calculators leave out.
+  const PK_POS = { Nterm: 7.5, K: 10.0, R: 12.0, H: 5.98 };
+  const PK_NEG = { Cterm: 3.55, D: 4.05, E: 4.45, C: 9.0, Y: 10.0 };
+  const PK_NTERM = { A: 7.59, M: 7.0, S: 6.93, P: 8.36, T: 6.82, V: 7.44, E: 7.7 };
+  const PK_CTERM = { D: 4.55, E: 4.75 };
+
+  /** Net charge of the chain at a given pH. */
+  function chargeAt(counts, ph, nTermPk, cTermPk) {
+    let q = 1 / (1 + Math.pow(10, ph - nTermPk)) - 1 / (1 + Math.pow(10, cTermPk - ph));
+    for (const k of ["K", "R", "H"]) q += (counts[k] || 0) / (1 + Math.pow(10, ph - PK_POS[k]));
+    for (const k of ["D", "E", "C", "Y"]) q -= (counts[k] || 0) / (1 + Math.pow(10, PK_NEG[k] - ph));
+    return q;
+  }
+
+  /** The pH at which the net charge is zero, found by bisection. */
   function calcPI(seq) {
     const counts = {};
     for (const c of seq) counts[c] = (counts[c] || 0) + 1;
+    const nTermPk = PK_NTERM[seq[0]] !== undefined ? PK_NTERM[seq[0]] : PK_POS.Nterm;
+    const cTermPk = PK_CTERM[seq[seq.length - 1]] !== undefined ? PK_CTERM[seq[seq.length - 1]] : PK_NEG.Cterm;
     let lo = 0, hi = 14;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 60; i++) {
       const ph = (lo + hi) / 2;
-      let chg = 1 / (1 + Math.pow(10, ph - PKA.Nterm)) - 1 / (1 + Math.pow(10, PKA.Cterm - ph));
-      for (const k of ["H", "K", "R"]) chg += (counts[k] || 0) / (1 + Math.pow(10, ph - PKA[k]));
-      for (const k of ["D", "E", "C", "Y"]) chg -= (counts[k] || 0) / (1 + Math.pow(10, PKA[k] - ph));
-      if (chg > 0) lo = ph; else hi = ph;
+      if (chargeAt(counts, ph, nTermPk, cTermPk) > 0) lo = ph; else hi = ph;
     }
     return (lo + hi) / 2;
   }
@@ -53,7 +75,7 @@
         const seq = seqBox.value.replace(/^>.*$/gm, "").replace(/[^A-Za-z]/g, "").toUpperCase().replace(/\*+$/, "");
         grid.innerHTML = "";
         if (!seq) return;
-        let mw = 18.01528;
+        let mw = WATER;
         let nW = 0, nY = 0, nC = 0;
         for (const aa of seq) {
           mw += AA_MW[aa] || 110;

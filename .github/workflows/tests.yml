@@ -48,3 +48,5 @@ jobs:
       - run: npx playwright install-deps chromium
         if: steps.browser-cache.outputs.cache-hit == 'true'
       - run: npm run smoke
+      # Known answers through the real interface, checked against Biopython and hand calculation.
+      - run: npm run values

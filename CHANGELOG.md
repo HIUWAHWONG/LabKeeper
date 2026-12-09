@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0 (2026-12-08)
+
+* **Protein MW and pI now agree with ExPASy ProtParam.** The pI used an older pKa set and came out a few tenths away from the value ProtParam gives for the same sequence; it now uses the Bjellqvist values ProtParam uses, including the shift each terminus takes depending on its residue. The mass table subtracted the monoisotopic water from average amino-acid masses, which cost about 0.6 Da over a 130-residue protein. Checked against Biopython: mass within 0.004 Da, pI and both extinction coefficients exact.
+* **`npm run values`** checks known answers through the real interface — protein mass, pI and extinction coefficients against Biopython, the qPCR Livak calculation and amplification efficiency by hand — and runs on every push. Every expected figure was worked out independently, never read off the tool.
+
 ## 1.10.0 (2026-12-08)
 
 * **Every page is now opened in a real browser on every push.** `npm run smoke` loads the home page, all 38 tool pages and the two written pages, and fails if any of them throws, logs an error, fails to fetch a file, shows a broken value, or never finishes rendering. It also checks that the home page lists every tool while downloading none of them. The unit tests cover the arithmetic; this covers the wiring, which is where the faults that reached the site actually came from — put the library load order back the way it was in 1.1.0 and the smoke test fails on the dilution tool, which is how that bug should have been caught.
