@@ -32,9 +32,21 @@
           if (isFinite(r2) && a230.value() > 0) rows.push(["260/230", U.fmt(r2, 3) + " · " + N.purityNote(k, r2, "260/230")]);
           rows.push(["Same as", U.fmt(conc, 4) + " µg/mL"]);
           return { primary: { label: "Concentration", value: U.fmt(conc, 4) + " ng/µL" }, rows,
-            note: a260.value() < 0.1 ? "A260 below 0.1 is close to the noise of most spectrophotometers; consider a fluorometric assay." : null };
+            note: chainNote(conc, a260.value() < 0.1
+              ? "A260 below 0.1 is close to the noise of most spectrophotometers; consider a fluorometric assay." : null) };
         });
       }
+      /** A measured ng/µL is what a ligation asks for next, so offer to carry it across. */
+      function chainNote(conc, text) {
+        if (!(conc > 0)) return text;
+        const link = h("a", { class: "chain-link", href: "#/ligation" }, "\u2192 Use in Ligation");
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          LK.handoff.send("ligation", { insConc: { value: U.fmt(conc, 4) } });
+        });
+        return h("span", null, text ? text + " " : "", link);
+      }
+
       // ---- mass / moles / copies ----
       const upd2 = () => runM();
       const kind2 = selectField({ label: "Molecule", value: "dsDNA", onChange: upd2, options: [

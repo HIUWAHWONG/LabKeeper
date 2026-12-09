@@ -35,6 +35,62 @@
   }
   LK.devIgnored = devIgnored;
 
+  /**
+   * Carrying one tool's answer into the next one's input.
+   *
+   * A number read off a NanoDrop goes straight into a ligation; a molarity goes into a dilution.
+   * Retyping it is where a digit gets dropped, so the result links hand it over instead.
+   *
+   * sessionStorage, not the URL: the value is working state, not something to bookmark or share,
+   * and it must not end up in a copied link or in anyone's analytics. It is consumed once - taken
+   * and cleared - so returning to the tool later does not silently refill a field with a stale
+   * number the user has forgotten about.
+   */
+  const HANDOFF = "xook_handoff";
+  const handoff = {
+    send(to, values) {
+      try { sessionStorage.setItem(HANDOFF, JSON.stringify({ to, values })); } catch (e) { /* ignore */ }
+      location.hash = "#/" + to;
+    },
+    take(to) {
+      let d = null;
+      try { d = JSON.parse(sessionStorage.getItem(HANDOFF) || "null"); } catch (e) { /* ignore */ }
+      if (!d || d.to !== to) return null;
+      try { sessionStorage.removeItem(HANDOFF); } catch (e) { /* ignore */ }
+      return d.values || null;
+    },
+    /** Put one handed-over value into a numberField, keeping its unit when that unit exists there. */
+    apply(field, v) {
+      if (!field || !v || v.value === undefined || v.value === null) return;
+      field.set(String(v.value));
+      if (v.unit && field.select && [...field.select.options].some((o) => o.value === v.unit)) field.select.value = v.unit;
+    },
+  };
+  LK.handoff = handoff;
+
+  /**
+   * A pasted spreadsheet column, into a field that wants "24.1, 24.2, 24.3".
+   *
+   * Copying three replicates out of Excel gives tab- or newline-separated text, and pasting that
+   * into a comma-separated field leaves it unparsable. Only the separators are changed: anything
+   * that is not a number is left alone, so a paste that was never a column still behaves normally.
+   */
+  function pasteNumbers(input) {
+    if (!input) return input;
+    input.addEventListener("paste", (e) => {
+      const text = (e.clipboardData || window.clipboardData || {}).getData
+        ? (e.clipboardData || window.clipboardData).getData("text") : "";
+      if (!text || !/[\t\r\n;]/.test(text)) return;              // a plain paste: leave it be
+      const nums = text.split(/[\t\r\n;,]+/).map((x) => x.trim()).filter(Boolean);
+      if (!nums.length || nums.some((x) => !isFinite(Number(x)))) return;   // not a column of numbers
+      e.preventDefault();
+      input.value = nums.join(", ");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    return input;
+  }
+  LK.pasteNumbers = pasteNumbers;
+
   function now() { return new Date().toISOString(); }
   function fmtTime(iso) {
     if (!iso) return "never";

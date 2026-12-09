@@ -813,3 +813,10 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
 /* One keycap, for the one shortcut worth advertising. */
 .search-kbd { font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; color: var(--muted);
   background: var(--panel); border: 0.5px solid var(--line); border-radius: 5px; padding: 3px 6px; min-width: 18px; text-align: center; }
+
+/* Carrying a result into the next tool: a link, not a button - it should not compete with the
+   number it sits under. */
+.chain-link { display: inline-block; margin-left: 2px; color: var(--accent); text-decoration: none;
+  font-weight: 500; white-space: nowrap; }
+.chain-link + .chain-link { margin-left: 10px; }
+.chain-link:hover { text-decoration: underline; }

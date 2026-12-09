@@ -14,6 +14,10 @@
       const v1 = numberField({ label: "Stock volume (V1)", value: "", units: U.VOLUME, unit: "µL", placeholder: "leave empty to calculate", onChange: upd });
       const c2 = numberField({ label: "Final concentration (C2)", value: "10", units: U.CONC, unit: "µM", onChange: upd });
       const v2 = numberField({ label: "Final volume (V2)", value: "100", units: U.VOLUME, unit: "µL", onChange: upd });
+      // A concentration handed over from the molarity calculator, consumed once.
+      const given = LK.handoff.take("dilution");
+      if (given) { LK.handoff.apply(c1, given.c1); v1.set(""); }
+
       const result = layout(root, {
         inputs: [h("p", { class: "lead" }, "Leave one box empty: it will be calculated."), c1.el, v1.el, c2.el, v2.el],
         method: "<p><b>C1 × V1 = C2 × V2</b></p><p>Concentration units are converted for you within the same kind " +

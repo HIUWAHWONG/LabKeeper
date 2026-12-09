@@ -20,6 +20,10 @@
       const ratio = numberField({ label: "Insert : Vector molar ratio (e.g., 3 for 3:1)", value: "3", onChange: upd });
       const insConc = numberField({ label: "Insert concentration (ng/µL, optional)", value: "", placeholder: "optional: calculates µL", onChange: upd });
 
+      // A concentration measured in the DNA & RNA quantity tool, consumed once.
+      const given = LK.handoff.take("ligation");
+      if (given) LK.handoff.apply(insConc, given.insConc);
+
       const result = layout(root, {
         inputs: [
           h("p", { class: "lead" }, "Determine the exact nanograms of insert DNA needed for standard T4 DNA ligation or Gibson assembly."),

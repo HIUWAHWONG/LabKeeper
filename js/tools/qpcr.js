@@ -27,6 +27,9 @@
       const cRef = h("input", { name: "ct-control-reference", value: "18.05, 18.12, 18.01" });
       const tTarg = h("input", { name: "ct-treated-target", value: "21.30, 21.42, 21.25" });
       const tRef = h("input", { name: "ct-treated-reference", value: "18.10, 18.08, 18.15" });
+      // Replicates usually come out of a plate-reader export, so a pasted column of Ct values is
+      // turned into the comma-separated list these fields parse.
+      [cTarg, cRef, tTarg, tRef].forEach((el) => LK.pasteNumbers(el));
 
       const ddOut = h("div", { class: "tk-grid" });
       const ddErr = h("div", { class: "fig-error" }, "");

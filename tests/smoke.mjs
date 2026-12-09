@@ -154,6 +154,43 @@ for (const id of ids) {
   await p.close();
 }
 
+// ---- a result carried into the next tool, and a pasted column ----
+await page.goto(`${base}/molarity-calculator.html`, { waitUntil: "networkidle" });
+const chain = page.locator(".chain-link");
+if (!(await chain.count())) note("molarity", "no link to carry the concentration into a dilution");
+else {
+  await chain.first().click();
+  await page.waitForTimeout(400);
+  if (!page.url().includes("#/dilution")) note("molarity", `the chain link did not open the dilution tool: ${page.url()}`);
+  // C1 is the first field of the dilution tool; it should hold the molarity just calculated, in
+  // the same unit, rather than the tool's own default of 100 µM.
+  const c1 = await page.locator(".field input").first().inputValue();
+  if (!(Number(c1) > 0) || Number(c1) === 100) note("dilution", `C1 was not pre-filled from the molarity (got ${JSON.stringify(c1)})`);
+  // And the handoff must be spent: coming back must not refill it.
+  await page.goto(`${base}/dilution-calculator.html`, { waitUntil: "networkidle" });
+  const again = await page.locator(".field input").first().inputValue();
+  if (Number(again) !== 100) note("dilution", `the handoff was not consumed: C1 is ${JSON.stringify(again)} on a fresh visit`);
+}
+
+await page.goto(`${base}/qpcr-calculator.html`, { waitUntil: "networkidle" });
+const ct = page.locator('input[name="ct-control-target"]');
+if (!(await ct.count())) note("qpcr", "the control target Ct field is gone");
+else {
+  // A column copied out of a spreadsheet arrives newline-separated.
+  // Values that are not the field's own default, into an emptied field, so the check cannot pass
+  // by accident.
+  await ct.evaluate((el) => {
+    el.value = "";
+    const dt = new DataTransfer();
+    dt.setData("text", "31.5\n32.25\n33\n");
+    el.focus();
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await page.waitForTimeout(200);
+  const got = await ct.inputValue();
+  if (got !== "31.5, 32.25, 33") note("qpcr", `a pasted column was not split into replicates (got ${JSON.stringify(got)})`);
+}
+
 // ---- the written pages ----
 for (const name of ["about.html", "privacy.html"]) {
   const p = await ctx.newPage();

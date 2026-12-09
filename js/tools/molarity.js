@@ -28,6 +28,19 @@
         method: "<p><b>mass (g) = concentration (mol/L) × volume (L) × molecular weight (g/mol)</b></p>" +
           "<p>Use the formula weight on the label, including any water of hydration (e.g. CaCl₂·2H₂O = 147.01 g/mol, not 110.98).</p>",
       });
+      /** The answer here is usually the stock a dilution starts from, so offer to carry it over. */
+      function chainNote(molar, unit, text) {
+        if (!(molar > 0)) return text;
+        const link = h("a", { class: "chain-link", href: "#/dilution" }, "\u2192 Dilute (C1\u00b7V1)");
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          // base() multiplies by the unit factor, so divide by the same one rather than going
+          // through concFromBase, which reads a different unit table.
+          LK.handoff.send("dilution", { c1: { value: U.fmt(molar / U.MOLAR[unit]), unit } });
+        });
+        return h("span", null, text ? text + " " : "", link);
+      }
+
       function run() {
         compute(result, () => {
           const v = { mw: mw.value(), conc: conc.base(), volume: vol.base(), mass: mass.base() };
@@ -39,7 +52,8 @@
             : { label: "Concentration", value: U.best(r.conc, U.MOLAR).text };
           return { primary, rows: [["Amount of substance", U.best(r.moles, U.AMOUNT).text],
             ["Mass", U.best(r.mass, U.MASS).text], ["Volume", U.best(r.volume, U.VOLUME).text], ["Concentration", U.best(r.conc, U.MOLAR).text]],
-            note: solveFor === "mass" ? "Dissolve in less than the final volume, then bring up to volume." : null };
+            note: chainNote(r.conc, conc.unit(), solveFor === "mass"
+              ? "Dissolve in less than the final volume, then bring up to volume." : null) };
         });
       }
       refresh();
