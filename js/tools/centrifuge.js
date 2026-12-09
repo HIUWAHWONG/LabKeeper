@@ -5,7 +5,7 @@
   const U = LK.units, B = LK.bench;
 
   LK.registerTool({
-    id: "centrifuge", title: "Centrifuge speed", symbol: "Rg", category: "Equipment & bench",
+    id: "centrifuge", title: "Centrifuge speed", symbol: "Rg", category: "Cell culture & bench",
     summary: "Convert rpm to × g (RCF) and back for your rotor.",
     keywords: "rpm rcf g force xg spin rotor radius centrifugation",
     render(root) {

@@ -70,12 +70,14 @@ code, .seq, kbd { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospa
 #app { display: grid; grid-template-columns: 272px 1fr; min-height: 100vh; }
 .topbar, .scrim { display: none; }
 .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--side); border-right: 1px solid var(--line);
-  padding: 20px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  /* No padding at the top: it belongs to the scrolling content, so a tool scrolling past would
+     show through it above the pinned category heading. The brand carries that space instead. */
+  padding: 0 14px 16px; display: flex; flex-direction: column; gap: 14px; }
 .main { padding: 36px 44px 64px; outline: none; min-width: 0; }
 .page { max-width: 1080px; margin: 0 auto; }
 
 /* ---------- sidebar ---------- */
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text); padding: 2px 6px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); padding: 22px 6px 2px; }
 .brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff;
   background: linear-gradient(135deg, #2f80ff, #0a52d6); box-shadow: 0 2px 8px rgba(10, 102, 255, .3); }
 .brand-name { display: block; font-weight: 650; font-size: 17px; letter-spacing: -.01em; color: var(--text); }
@@ -91,11 +93,18 @@ code, .seq, kbd { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospa
   background: var(--line); color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
 .search-clear.is-visible { display: block; }
 .nav { flex: 1; display: flex; flex-direction: column; gap: 10px; }
-.nav-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 0 8px 4px; }
-.nav-toggle { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; cursor: pointer; font-family: inherit; text-align: left; padding: 4px 8px; border-radius: 6px; }
+/* The category heading pins to the top of the sidebar as its own tools scroll past it, the way a
+   grouped iOS list behaves, and is handed over by the next one. With 38 tools open at once the
+   headings used to scroll away and the reader lost track of which group they were in; folding every
+   category shut instead would have fixed that by hiding the tools, which is the wrong trade on a
+   site where finding a tool you did not know about is half the point. It needs an opaque background
+   to sit over the items, and enough weight to read as a heading rather than as a faint label. */
+.nav-title { position: sticky; top: 0; z-index: 2; background: var(--side);
+  font-size: 13px; font-weight: 650; letter-spacing: -.01em; color: var(--text); padding: 6px 8px 5px; }
+.nav-toggle { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; cursor: pointer; font-family: inherit; text-align: left; border-radius: 6px; }
 .nav-toggle:hover { background: var(--hover); }
 .nav-toggle span:first-child { flex: 1; }
-.nav-count { font-weight: 500; letter-spacing: 0; opacity: .8; }
+.nav-count { font-weight: 500; font-size: 12px; letter-spacing: 0; color: var(--muted); }
 .chev { display: inline-grid; transition: transform .15s ease; }
 .nav-toggle.is-closed .chev { transform: rotate(-90deg); }
 .nav-item { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 9px; color: var(--text); font-size: 14px; }
@@ -114,7 +123,7 @@ code, .seq, kbd { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospa
 .tile svg { width: 60%; height: 60%; display: block; }
 .cat-sol { background: var(--sol); } .cat-clone { background: var(--clone); } .cat-seq { background: var(--seq); }
 .cat-mol { background: var(--mol); } .cat-cell { background: var(--cell); } .cat-data { background: var(--data); }
-.cat-lab { background: var(--lab); } .cat-eq { background: var(--eq); } .cat-other { background: var(--other); }
+.cat-lab { background: var(--lab); } .cat-other { background: var(--other); }
 
 /* ---------- home ---------- */
 .hero { padding: 6px 0 18px; position: relative; isolation: isolate; }

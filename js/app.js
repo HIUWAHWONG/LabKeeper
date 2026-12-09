@@ -11,10 +11,11 @@
     { name: "Cloning & PCR", cls: "cat-clone", blurb: "Primers, digests, assembly, PCR" },
     { name: "Sequences", cls: "cat-seq", blurb: "Sequence tools, CRISPR, alignment" },
     { name: "DNA, RNA & protein", cls: "cat-mol", blurb: "Quantify, convert and normalise" },
-    { name: "Cell culture", cls: "cat-cell", blurb: "Counting, seeding and passaging" },
+    // "Equipment & bench" held one tool and "Cell culture" held two. A heading above a single
+    // item is not a category, it is a second name for that item, so the two were folded together.
+    { name: "Cell culture & bench", cls: "cat-cell", blurb: "Counting, seeding, passaging and spins" },
     { name: "Data & plots", cls: "cat-data", blurb: "Analyse results and make figures" },
     { name: "Lab management", cls: "cat-lab", blurb: "Plates, boxes, labels, inventory" },
-    { name: "Equipment & bench", cls: "cat-eq", blurb: "Centrifuges, timers and more" },
   ];
   const catInfo = (name) => CATEGORIES.find((c) => c.name === name) || { name, cls: "cat-other", blurb: "" };
 

@@ -34,7 +34,7 @@
     "protein-mw": '<circle cx="4.6" cy="15.4" r="2.1"/><circle cx="10" cy="9.6" r="2.1"/><circle cx="15" cy="15" r="2.1"/><circle cx="19.8" cy="8.6" r="2.1"/><path d="M6.1 13.9 8.6 11.2M11.5 11.1 13.6 13.4M16.4 13.5l2-3.1"/>',
     "protein-wb": '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="2"/><path d="M6.6 9h3.8M13.6 9h3.8M6.6 15h3.8M13.6 15h3.8" stroke-width="3.2"/>',
 
-    // ---------- Cell culture ----------
+    // ---------- Cell culture & bench ----------
     cells: '<circle cx="12" cy="12" r="8.8"/><circle cx="9.4" cy="9.8" r="2"/><circle cx="15" cy="12.4" r="1.7"/><circle cx="10.6" cy="15.6" r="1.5"/>',
 
     doubling: '<circle cx="7.6" cy="8.2" r="3"/><circle cx="16.2" cy="8.2" r="3"/><circle cx="16.2" cy="16.6" r="3"/><circle cx="7.6" cy="16.6" r="3"/><path d="M11 8.2h2.2M16.2 11.2v2.2M11 16.6h2.2M7.6 11.2v2.2" stroke-dasharray="1.6 1.8" stroke-width="1.3"/>',
@@ -58,7 +58,7 @@
     maintenance: '<rect x="3.4" y="4.8" width="17.2" height="16" rx="2"/><path d="M3.4 9.6h17.2M8.2 2.6v4M15.8 2.6v4"/><path d="M8.8 14.9l2.4 2.4 4-4.4"/>',
     timers: '<circle cx="12" cy="13.8" r="7.4"/><path d="M12 13.8V9.6M9.4 2.4h5.2M12 2.4v3.9M18.6 7.4l1.7-1.7"/>',
 
-    // ---------- Equipment & bench ----------
+    // ---------- Cell culture & bench (continued) ----------
     centrifuge: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><path d="M12 10V6.8M12 14v3.2M10 12H6.8M14 12h3.2" stroke-width="2.8"/><path d="M20.6 8.6a9.6 9.6 0 0 1 .5 3.4M3.4 15.4a9.6 9.6 0 0 1-.5-3.4"/>',
   };
   root.LK = root.LK || {};

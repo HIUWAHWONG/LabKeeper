@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0 (2026-12-09)
+
+* **The category you are looking at stays on screen.** The heading in the sidebar now pins to the top as its own tools scroll past it and is handed over by the next one, the way a grouped iOS list behaves. With 38 tools open at once the headings used to scroll away and you lost track of which group you were in. Folding every category shut would have fixed that too, by hiding the tools — the wrong trade on a site where coming across a tool you did not know about is half the point. Folding is still there, still remembered, still yours to use; it is just not the answer to this.
+* The headings were 11px uppercase grey, which was deliberately quiet and now reads as faint. They are 13px, normal case, in the text colour, with the count beside them in grey.
+* **"Equipment & bench" held one tool and "Cell culture" held two.** A heading above a single item is not a category, it is a second name for that item. Both are now **Cell culture & bench** — cell counting, doubling time and centrifuge speed — which leaves seven categories of three to eight tools each instead of eight that included two almost empty ones.
+
 ## 2.4.0 (2026-12-09)
 
 * **The site can be built in more than one language.** Nothing is translated yet and nothing about the site changes today: English is still built at the root and the pages it produces are identical to yesterday's. What is new is that adding a language is now writing `i18n/<code>.json`, listing the code in `site.json` and rebuilding — the language's URL prefix, `hreflang`, the sitemap alternates, the `<html lang>`, the paths back up to the shared CSS and scripts, and the offline cache all follow from that list. `i18n/README.md` explains it.

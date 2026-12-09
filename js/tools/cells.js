@@ -5,7 +5,7 @@
   const U = LK.units, B = LK.bench;
 
   LK.registerTool({
-    id: "cells", title: "Cell count & seeding", symbol: "Ce", category: "Cell culture",
+    id: "cells", title: "Cell count & seeding", symbol: "Ce", category: "Cell culture & bench",
     summary: "Cells per mL and viability from a hemocytometer, and how much to seed.",
     keywords: "hemocytometer haemocytometer trypan blue viability cell density seeding plate wells passage split",
     render(root) {
