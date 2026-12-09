@@ -47,15 +47,25 @@
           if (solveFor === "mass") v.mass = null; else if (solveFor === "vol") v.volume = null; else v.conc = null;
           if ([v.mw, v.conc, v.volume, v.mass].filter((x) => x !== null && isNaN(x)).length) return { empty: "Fill in the inputs to see the result." };
           const r = S.molarity(v);
-          const primary = solveFor === "mass" ? { label: "Weigh out", value: U.best(r.mass, U.MASS).text }
-            : solveFor === "vol" ? { label: "Final volume", value: U.best(r.volume, U.VOLUME).text }
-            : { label: "Concentration", value: U.best(r.conc, U.MOLAR).text };
-          return { primary, rows: [["Amount of substance", U.best(r.moles, U.AMOUNT).text],
-            ["Mass", U.best(r.mass, U.MASS).text], ["Volume", U.best(r.volume, U.VOLUME).text], ["Concentration", U.best(r.conc, U.MOLAR).text]],
+          const massText = U.best(r.mass, U.MASS).text;
+          const volText = U.best(r.volume, U.VOLUME).text;
+          const concText = U.best(r.conc, U.MOLAR).text;
+          const primary = solveFor === "mass" ? { label: "Weigh out", value: massText }
+            : solveFor === "vol" ? { label: "Final volume", value: volText }
+            : { label: "Concentration", value: concText };
+          const alerts = [];
+          if (r.mass > 0 && r.mass < 1e-3) alerts.push("Mass is under 1 mg (" + massText + "), below reliable analytical balance range. Prepare a 10×–100× stock and dilute instead.");
+          if (r.volume > 0 && r.volume < 1e-6) alerts.push("Volume is under 1 µL (" + volText + "), where standard micropipette error increases.");
+          const formula = solveFor === "mass" ? `${U.fmt(r.conc)} M × ${U.fmt(r.volume)} L × ${U.fmt(v.mw)} g/mol = ${massText}`
+            : solveFor === "vol" ? `${U.fmt(r.mass)} g / (${U.fmt(r.conc)} M × ${U.fmt(v.mw)} g/mol) = ${volText}`
+            : `${U.fmt(r.mass)} g / (${U.fmt(r.volume)} L × ${U.fmt(v.mw)} g/mol) = ${concText}`;
+          return { primary, alerts, formula,
+            rows: [["Amount of substance", U.best(r.moles, U.AMOUNT).text],
+              ["Mass", massText], ["Volume", volText], ["Concentration", concText]],
             note: chainNote(r.conc, conc.unit(), solveFor === "mass"
               ? "Dissolve in less than the final volume, then bring up to volume." : null) };
         });
-      }
+      }    
       refresh();
     },
   });
