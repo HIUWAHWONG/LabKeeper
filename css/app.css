@@ -285,6 +285,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .table-wrap { overflow-x: auto; margin-top: 4px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+/* Uppercasing µ gives Greek capital Mu, which reads as M: µL in a heading comes out as ML. A unit
+   wrapped in this keeps its own case, so a column can say what it is measured in. */
+th .u { text-transform: none; letter-spacing: 0; }
 th, td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); }
 tbody tr:last-child td { border-bottom: 0; }
 .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }

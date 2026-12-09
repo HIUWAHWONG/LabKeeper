@@ -239,11 +239,15 @@
   "h1": "Protein Molecular Weight &amp; pI Calculator"
  },
  "protein-wb": {
-  "method": "<p><b>Standard curve:</b> least-squares linear regression of absorbance against the BSA standard concentrations, giving slope, intercept and R&sup2;. Sample concentrations come from (A &minus; intercept) / slope, times the dilution factor. An R&sup2; below about 0.99 usually means a pipetting error or a standard outside the assay's linear range.</p><p><b>Western loading:</b> sample volume = target micrograms / concentration; loading dye is added to its final strength (for example 1 volume of 4X dye per 3 volumes of sample) and lysis buffer makes every lane up to the same final volume, so equal amounts of protein are loaded in equal volumes.</p>",
+  "method": "<p><b>Standard curve</b>: least-squares straight line of absorbance against the BSA standards, giving slope, intercept and R&sup2;. A sample's concentration is (OD &minus; intercept) / slope, times its dilution factor. The &plusmn; figure beside it is the 95% confidence interval on that back-calculation, which widens towards the ends of the curve and with a poorer fit &mdash; it is what tells you whether two lanes really differ.</p><p><b>Loading</b>: dye = well volume &divide; the buffer's strength (20 &micro;L in 5&times; buffer takes 4 &micro;L of dye); sample = micrograms per lane &divide; concentration; lysis buffer makes every lane up to the same final volume, so equal protein is loaded in equal volumes.</p><p><b>What gets flagged</b>: a reading above the top standard or below the bottom one, because that concentration is extrapolated rather than measured; a reading below the blank, which gives a negative concentration and means the plate rather than the sample; an R&sup2; under 0.98, where the line is no longer describing the standards; and a sample too dilute to reach the target micrograms in the well, with the most that will fit.</p>",
   "faq": [
    [
+    "My sample reads higher than the top standard. Can I still use the number?",
+    "No. Outside the standards the concentration is extrapolated from the line, not measured against anything, and BCA flattens at the top of its range so the real value is usually higher than the line says. Dilute the sample and read it again."
+   ],
+   [
     "My sample is too concentrated to load. What now?",
-    "Dilute it in lysis buffer first, then enter the dilution factor &mdash; or lower the micrograms per lane. The tool warns when the volume needed does not fit the well."
+    "Dilute it in lysis buffer and enter the dilution factor, or lower the micrograms per lane. When the volume needed does not fit the well the tool says so, and says the most that will fit."
    ],
    [
     "BCA or Bradford?",
@@ -252,7 +256,7 @@
   ]
  },
  "qpcr": {
-  "method": "<p><b>Relative expression (Livak):</b> &Delta;Ct = Ct(target) &minus; Ct(reference gene) for each sample; &Delta;&Delta;Ct = &Delta;Ct(sample) &minus; &Delta;Ct(control sample); fold change = 2<sup>&minus;&Delta;&Delta;Ct</sup>. The error bars combine replicate standard deviations as &radic;(SD&sup2;<sub>target</sub> + SD&sup2;<sub>reference</sub>), carried through to the fold-change range.</p><p>This assumes both assays amplify at close to 100% efficiency. <b>Primer efficiency:</b> from the slope of Ct against log10(template dilution), E = 10<sup>&minus;1/slope</sup> &minus; 1. A slope near &minus;3.32 means about 100% efficiency; 90&ndash;110% is generally acceptable.</p>",
+  "method": "<p><b>Relative expression (Livak):</b> &Delta;Ct = Ct(target) &minus; Ct(reference gene) for each sample; &Delta;&Delta;Ct = &Delta;Ct(sample) &minus; &Delta;Ct(control sample); fold change = 2<sup>&minus;&Delta;&Delta;Ct</sup>. The error bars follow Livak &amp; Schmittgen (2001): the spread is that of the treated sample's own &Delta;Ct, &radic;(SD&sup2;<sub>target</sub> + SD&sup2;<sub>reference</sub>) across its replicates, carried through to the fold-change range. The control sample is the calibrator and is taken as the fixed point the others are measured against, so its replicate spread is not added in &mdash; which is why the control's own fold change is exactly 1 with no error bar. A paper that propagates the calibrator's variance as well will report wider bars than this; neither is wrong, but say which you used.</p><p>This assumes both assays amplify at close to 100% efficiency. <b>Primer efficiency:</b> from the slope of Ct against log10(template dilution), E = 10<sup>&minus;1/slope</sup> &minus; 1. A slope near &minus;3.32 means about 100% efficiency; 90&ndash;110% is generally acceptable.</p>",
   "faq": [
    [
     "What if my efficiencies are not close to 100%?",

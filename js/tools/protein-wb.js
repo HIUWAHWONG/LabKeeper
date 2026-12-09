@@ -1,154 +1,182 @@
-/* BCA / Bradford Protein Standard Curve & Western Blot Loading Calculator. */
+/* BCA / Bradford standard curve, and the loading volumes that follow from it.
+
+   The curve is fitted by js/lib/stats.js, which is checked against SciPy, rather than by a second
+   copy of least squares living in this file. That library also gives the confidence interval on a
+   back-calculated concentration, which is the number that decides whether two lanes really differ.
+
+   A reading outside the standards is extrapolated, not measured, and a reading below the blank is
+   a problem with the plate rather than a very dilute sample. Both used to come back as a confident
+   number — the second as a clean 0.00 — so both are now said out loud. */
 (function (LK) {
   "use strict";
-  const { h } = LK.ui;
+  const { h, numberField, selectField, layout, compute } = LK.ui;
+
+  const DEFAULT_STANDARDS = "Conc (µg/µL)\tOD\n0\t0.082\n0.125\t0.195\n0.25\t0.312\n0.5\t0.548\n1.0\t1.015\n2.0\t1.940";
+  const DEFAULT_SAMPLES = "Ctrl_1\t0.620\t5\nCtrl_2\t0.585\t5\nTreat_1\t0.710\t5\nTreat_2\t0.490\t5";
+  // Below this a straight line is not describing the standards, whatever the numbers underneath say.
+  const R2_FLOOR = 0.98;
+
+  const unit = (text, u) => LK.ui.h("span", null, text + " ", LK.ui.h("span", { class: "u" }, u));
+  const num = (s) => { const v = parseFloat(String(s).replace(/,/g, "")); return isFinite(v) ? v : NaN; };
+
+  /** Rows of "concentration, reading, reading…": every number after the first is a replicate. */
+  function parseStandards(text) {
+    const out = [];
+    for (const cells of LK.grid.parse(text)) {
+      const nums = cells.map(num).filter((v) => !isNaN(v));
+      if (nums.length < 2) continue;
+      const [x, ...ys] = nums;
+      for (const y of ys) out.push({ x, y });
+    }
+    return out;
+  }
+
+  /** Rows of "name, reading, dilution": the name is whatever is not a number. */
+  function parseSamples(text) {
+    return LK.grid.parse(text).map((cells, i) => {
+      const nums = [], words = [];
+      for (const c of cells) (isNaN(num(c)) ? words : nums).push(c);
+      if (!nums.length) return null;
+      return { name: words.join(" ").trim() || "Sample " + (i + 1), od: num(nums[0]), dilution: num(nums[1]) || 1 };
+    }).filter(Boolean);
+  }
 
   LK.registerTool({
     id: "protein-wb",
     title: "BCA / Bradford & WB loading",
     symbol: "Wb",
     category: "DNA, RNA & protein",
-    summary: "Fit BSA standard curves (R²) and calculate sample, lysis buffer, and loading dye volumes for Western blot.",
-    keywords: "bca bradford protein assay standard curve western blot loading volume ug ul",
+    needs: ["stats", "grid"],
+    // It keeps its own store, so the shell does not need to remember the fields as well.
+    remember: false,
+    summary: "Fit a BSA standard curve, then work out sample, lysis buffer and loading dye volumes for a Western blot.",
+    keywords: "bca bradford protein assay standard curve western blot loading volume ug ul lysate quantification",
     render(root) {
-      let computedRows = [];
-      const css = h("style", {}, `
-        .wb-w{display:flex;flex-direction:column;gap:1rem;font-family:system-ui,-apple-system,sans-serif}
-        .wb-c{border:1px solid rgba(128,128,128,.25);border-radius:10px;padding:1rem;background:rgba(128,128,128,.03)}
-        .wb-r{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-bottom:.75rem}
-        .wb-f{display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:140px}
-        .wb-f label{font-size:.8rem;font-weight:600;opacity:.85}
-        .wb-in,.wb-ta{padding:.45rem .6rem;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:.86rem}
-        .wb-ta{width:100%;min-height:95px;font-family:monospace;font-size:.8rem;box-sizing:border-box}
-        .wb-b{padding:.48rem .85rem;border-radius:6px;border:1px solid rgba(128,128,128,.4);background:rgba(128,128,128,.12);color:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
-        .wb-bp{background:#0f62fe;color:#fff;border-color:#0f62fe}
-        .wb-tw{overflow-x:auto;border:1px solid rgba(128,128,128,.2);border-radius:8px;margin-top:.75rem}
-        .wb-tb{width:100%;border-collapse:collapse;font-size:.83rem;text-align:left}
-        .wb-tb th,.wb-tb td{padding:.48rem .6rem;border-bottom:1px solid rgba(128,128,128,.15)}
-        .wb-tb th{background:rgba(128,128,128,.1)}
-      `);
+      const S = LK.stats, D = LK.data;
+      const store = LK.store("protein-wb", {
+        standards: DEFAULT_STANDARDS, samples: DEFAULT_SAMPLES, ug: "30", vol: "20", buffer: "5",
+      });
+      const st = store.data;
+      let rows = [];
 
-      const stdBox = h("textarea", {
-        class: "wb-ta",
-        placeholder: "BSA Standards (Conc_ug_per_uL, OD) one per line...",
-        value: "0, 0.082\n0.125, 0.195\n0.25, 0.312\n0.5, 0.548\n1.0, 1.015\n2.0, 1.940"
+      const upd = () => { store.touch(); run(); };
+      const stdField = LK.grid.create({ text: st.standards, minRows: 6, minCols: 2,
+        onChange: () => { st.standards = stdField.value; upd(); } });
+      const smpField = LK.grid.create({ text: st.samples, minRows: 4, minCols: 3,
+        onChange: () => { st.samples = smpField.value; upd(); } });
+
+      // numberField calls back with nothing and selectField with the event, so both read their own value.
+      const ugIn = numberField({ label: "Protein per lane", value: st.ug, units: { "µg": 1 },
+        onChange: () => { st.ug = ugIn.raw(); upd(); } });
+      const volIn = numberField({ label: "Well volume", value: st.vol, units: { "µL": 1 },
+        onChange: () => { st.vol = volIn.raw(); upd(); } });
+      const bufIn = selectField({ label: "Loading buffer", value: st.buffer,
+        options: [{ value: "5", label: "5× loading buffer" }, { value: "4", label: "4× loading buffer" },
+          { value: "6", label: "6× loading buffer" }, { value: "2", label: "2× Laemmli" }],
+        onChange: () => { st.buffer = bufIn.value(); upd(); } });
+
+      const csvBtn = h("button", { type: "button", class: "btn" }, "Download CSV");
+      csvBtn.addEventListener("click", () => {
+        if (!rows.length) return;
+        D.download("wb_loading.csv", D.toCSV(
+          ["Sample", "OD", "Dilution", "Conc (µg/µL)", "± 95% CI", "Sample (µL)", "Lysis buffer (µL)", "Dye (µL)", "Note"],
+          rows.map((r) => [r.name, r.od, r.dilution, r.conc.toFixed(3), isFinite(r.ci) ? r.ci.toFixed(3) : "",
+            isFinite(r.vSample) ? r.vSample.toFixed(2) : "", isFinite(r.vLysis) ? r.vLysis.toFixed(2) : "",
+            r.vDye.toFixed(2), r.note])), "text/csv;charset=utf-8");
       });
 
-      const smpBox = h("textarea", {
-        class: "wb-ta",
-        placeholder: "Samples (Sample_Name, OD, Dilution_Factor) one per line...",
-        value: "Ctrl_1, 0.620, 5\nCtrl_2, 0.585, 5\nTreat_1, 0.710, 5\nTreat_2, 0.490, 5"
+      const result = layout(root, {
+        inputs: [
+          h("div", { class: "field" }, h("label", null, "BSA standards — concentration, then one column per reading"), stdField.el),
+          h("div", { class: "field" }, h("label", null, "Samples — name, OD, dilution factor"), smpField.el),
+          h("div", { class: "row-2" }, ugIn.el, volIn.el),
+          bufIn.el,
+        ],
+        method:
+          "<p><b>Standard curve</b>: least-squares straight line of absorbance against the BSA standards, giving slope, " +
+          "intercept and R². A sample's concentration is (OD − intercept) / slope, times its dilution factor. The ± figure " +
+          "is the 95% confidence interval on that back-calculation, which widens at the ends of the curve and with a poor fit.</p>" +
+          "<p><b>Loading</b>: dye = well volume ÷ the buffer's strength; sample = protein per lane ÷ concentration; " +
+          "lysis buffer makes up the rest of the well.</p>" +
+          "<p><b>What is flagged</b>: a reading above the top standard or below the bottom one is extrapolated rather than " +
+          "measured — dilute or concentrate the sample and read it again. A reading below the blank gives a negative " +
+          "concentration, which means the plate rather than the sample. An R² under " + R2_FLOOR + " means the line is not " +
+          "describing the standards, so nothing read off it is trustworthy.</p>",
       });
-
-      const targetUg = h("input", { class: "wb-in", type: "number", value: "30", step: "1" });
-      const totalVol = h("input", { class: "wb-in", type: "number", value: "20", step: "1" });
-      const bufferX = h("select", { class: "wb-in" }, [
-        h("option", { value: "5" }, "5X Loading Buffer"),
-        h("option", { value: "4" }, "4X Loading Buffer"),
-        h("option", { value: "6" }, "6X Loading Buffer"),
-        h("option", { value: "2" }, "2X Laemmli Buffer")
-      ]);
-
-      const err = h("div", { style: "font-size:.84rem;color:#d93025;margin-top:.4rem" }, "");
-      const eqInfo = h("div", { style: "font-size:.9rem;font-weight:600;margin-bottom:.5rem" }, "");
-      const tblWrap = h("div", { class: "wb-tw" });
-
-      const outCard = h("div", { class: "wb-c", style: "display:none" }, [
-        h("div", { class: "wb-r", style: "justify-content:space-between" }, [
-          h("strong", {}, "Standard Curve & Western Blot Loading Sheet"),
-          h("button", { class: "wb-b", type: "button", onclick: () => exportCSV() }, "Download CSV")
-        ]),
-        eqInfo,
-        tblWrap
-      ]);
-
-      function parsePairs(txt) {
-        return txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => l.split(/[\s,;]+/).map(s => s.trim()));
-      }
 
       function run() {
-        err.textContent = "";
-        const stdRows = parsePairs(stdBox.value).map(p => [parseFloat(p[0]), parseFloat(p[1])]).filter(p => !isNaN(p[0]) && !isNaN(p[1]));
-        if (stdRows.length < 3) { err.textContent = "Enter at least 3 valid BSA standard points (Concentration, OD)."; return; }
+        compute(result, () => {
+          rows = [];
+          const pts = parseStandards(st.standards);
+          if (pts.length < 3) return { empty: "Enter at least three standards: a concentration and its reading." };
+          const fit = S.linfit(pts.map((p) => p.x), pts.map((p) => p.y));
+          if (!(fit.slope > 0)) {
+            return { error: "The standards do not rise with concentration, so nothing can be read off them. Check that the first column is the concentration." };
+          }
 
-        const n = stdRows.length;
-        const meanX = stdRows.reduce((s, p) => s + p[0], 0) / n;
-        const meanY = stdRows.reduce((s, p) => s + p[1], 0) / n;
-        let num = 0, denX = 0, denY = 0;
-        for (const [x, y] of stdRows) {
-          num += (x - meanX) * (y - meanY);
-          denX += (x - meanX) ** 2;
-          denY += (y - meanY) ** 2;
-        }
-        if (denX <= 1e-12) { err.textContent = "Standard concentrations must vary."; return; }
-        const slope = num / denX;
-        const intercept = meanY - slope * meanX;
-        const r2 = denY > 0 ? (num ** 2) / (denX * denY) : 0;
+          const ods = pts.map((p) => p.y);
+          const odLow = Math.min(...ods), odHigh = Math.max(...ods);
+          const ug = Math.max(0.1, num(st.ug) || 30);
+          const well = Math.max(1, num(st.vol) || 20);
+          const strength = num(st.buffer) || 5;
+          const vDye = well / strength;
+          const room = well - vDye;
 
-        const ug = Math.max(0.1, parseFloat(targetUg.value) || 30);
-        const vTot = Math.max(1, parseFloat(totalVol.value) || 20);
-        const bx = parseFloat(bufferX.value) || 5;
-        const vDye = vTot / bx;
-        const maxSampleVol = vTot - vDye;
+          const samples = parseSamples(st.samples);
+          if (!samples.length) return { empty: "Enter at least one sample: a name and its reading." };
 
-        const smpRows = parsePairs(smpBox.value);
-        if (!smpRows.length) { err.textContent = "Enter at least one sample row."; return; }
+          rows = samples.map((s) => {
+            const conc = fit.inverse(s.od) * s.dilution;
+            const ci = fit.inverseCI(s.od) * s.dilution;
+            const vSample = conc > 0 ? ug / conc : Infinity;
+            const vLysis = vSample <= room ? room - vSample : NaN;
+            let note = "";
+            if (conc <= 0) note = "below the blank";
+            else if (s.od > odHigh) note = "above the top standard";
+            else if (s.od < odLow) note = "below the bottom standard";
+            else if (!(vSample <= room)) note = "too dilute for this lane";
+            return { ...s, conc, ci, vSample, vLysis, vDye, note: note || "ok" };
+          });
 
-        computedRows = [];
-        for (const r of smpRows) {
-          const name = r[0] || "Sample";
-          const od = parseFloat(r[1]);
-          const dil = parseFloat(r[2]) || 1;
-          if (isNaN(od)) continue;
-          const rawConc = Math.max(0, (od - intercept) / slope);
-          const stockConc = rawConc * dil;
-          const vSmp = stockConc > 0 ? ug / stockConc : Infinity;
-          const vLysis = vSmp <= maxSampleVol ? maxSampleVol - vSmp : 0;
-          const note = vSmp > maxSampleVol ? "Exceeds max volume" : "OK";
-          computedRows.push({ name, od, dil, stockConc, vSmp, vLysis, vDye, note });
-        }
+          const fmt = (v, d) => (isFinite(v) ? v.toFixed(d) : "—");
+          const table = {
+            // Units go in a span of their own: uppercasing µ turns it into Greek capital Mu, so a
+            // plain "Sample µL" heading comes out reading "SAMPLE ML".
+            head: ["Sample", unit("Conc", "µg/µL"), unit("Sample", "µL"), unit("Lysis", "µL"),
+              unit(strength + "× dye", "µL"), ""],
+            rows: rows.map((r) => [r.name,
+              r.conc > 0 ? fmt(r.conc, 3) + (isFinite(r.ci) ? " ± " + fmt(r.ci, 3) : "") : "—",
+              fmt(r.vSample, 2), fmt(r.vLysis, 2), fmt(r.vDye, 2),
+              r.note === "ok" ? "" : r.note]),
+          };
 
-        if (!computedRows.length) { err.textContent = "No valid sample OD values found."; return; }
+          // What is wrong with this plate, said once each rather than once per row.
+          const warn = [];
+          if (fit.r2 < R2_FLOOR) {
+            warn.push(`R² is ${fit.r2.toFixed(4)}. Below ${R2_FLOOR} the line is not describing the standards, so every concentration here is unreliable — check for a pipetting slip or a saturated top standard before using these volumes.`);
+          }
+          const blank = rows.filter((r) => r.conc <= 0);
+          if (blank.length) warn.push(`${blank.map((r) => r.name).join(", ")} read below the blank. That is a problem with the plate — a bubble, the wrong blank well, or a reading taken too early — not a very dilute sample.`);
+          const outside = rows.filter((r) => r.conc > 0 && (r.od > odHigh || r.od < odLow));
+          if (outside.length) warn.push(`${outside.map((r) => r.name).join(", ")} read outside the standards. Those concentrations are extrapolated, not measured: dilute or concentrate and read again.`);
+          const tight = rows.filter((r) => r.note === "too dilute for this lane");
+          if (tight.length) {
+            const best = Math.min(...tight.map((r) => r.conc * room));
+            warn.push(`${tight.map((r) => r.name).join(", ")} cannot reach ${ug} µg in ${well} µL. The most that fits is about ${best.toFixed(1)} µg — load that across every lane, or concentrate the sample.`);
+          }
 
-        outCard.style.display = "";
-        eqInfo.textContent = `Linear Fit: OD = ${slope.toFixed(4)} × Conc + ${intercept.toFixed(4)}  |  R² = ${r2.toFixed(4)}`;
-
-        tblWrap.innerHTML = `<table class="wb-tb"><thead><tr>
-          <th>Sample</th><th>Conc (µg/µL)</th><th>Sample (µL)</th><th>Lysis Buffer (µL)</th><th>${bx}X Dye (µL)</th><th>Status</th>
-        </tr></thead><tbody>` +
-          computedRows.map(d => `<tr>
-            <td><b>${d.name}</b></td>
-            <td>${d.stockConc.toFixed(2)}</td>
-            <td><b>${isFinite(d.vSmp) ? d.vSmp.toFixed(2) : "N/A"}</b></td>
-            <td>${d.vLysis.toFixed(2)}</td>
-            <td>${d.vDye.toFixed(2)}</td>
-            <td style="color:${d.note === "OK" ? "#198038" : "#d93025"}">${d.note}</td>
-          </tr>`).join("") + `</tbody></table>`;
+          return {
+            primary: { label: "Standard curve", value: `OD = ${fit.slope.toFixed(4)} × conc + ${fit.intercept.toFixed(4)}` },
+            rows: [["R²", fit.r2.toFixed(4)], ["Standards", `${fit.n} readings, ${fmt(Math.min(...pts.map((p) => p.x)), 3)}–${fmt(Math.max(...pts.map((p) => p.x)), 3)} µg/µL`],
+              ["Dye per lane", fmt(vDye, 2) + " µL"], ["Room for sample + lysis buffer", fmt(room, 2) + " µL"]],
+            table,
+            note: warn.length ? warn.join(" ") : null,
+          };
+        });
+        if (rows.length && result.querySelector("table")) result.appendChild(csvBtn);
       }
 
-      function exportCSV() {
-        const csv = "Sample,OD,Dilution,Conc_ug_uL,Sample_uL,LysisBuffer_uL,LoadingDye_uL,Status\n" +
-          computedRows.map(d => `${d.name},${d.od},${d.dil},${d.stockConc.toFixed(3)},${d.vSmp.toFixed(2)},${d.vLysis.toFixed(2)},${d.vDye.toFixed(2)},${d.note}`).join("\n");
-        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "Xook_WB_Loading.csv"; a.click();
-      }
-
-      root.append(css, h("div", { class: "wb-w" }, [
-        h("div", { class: "wb-c" }, [
-          h("div", { class: "wb-r" }, [
-            h("div", { class: "wb-f" }, [h("label", {}, "BSA Standards (Conc µg/µL, OD)"), stdBox]),
-            h("div", { class: "wb-f" }, [h("label", {}, "Samples (Name, OD, Dilution Factor)"), smpBox])
-          ]),
-          h("div", { class: "wb-r" }, [
-            h("div", { class: "wb-f" }, [h("label", {}, "Target Protein per Lane (µg)"), targetUg]),
-            h("div", { class: "wb-f" }, [h("label", {}, "Total Well Volume (µL)"), totalVol]),
-            h("div", { class: "wb-f" }, [h("label", {}, "Loading Buffer"), bufferX]),
-            h("button", { class: "wb-b wb-bp", type: "button", onclick: () => run() }, "Calculate Loading")
-          ]),
-          err
-        ]),
-        outCard
-      ]));
       run();
-    }
+    },
   });
 })(window.LK);

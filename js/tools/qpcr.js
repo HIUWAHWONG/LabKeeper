@@ -57,6 +57,9 @@
         const ddCt = dCtTreat - dCtCtrl;
         const fold = Math.pow(2, -ddCt);
 
+        // Livak & Schmittgen (2001): the spread is the treated sample's own dCt. The control is the
+        // calibrator, the fixed point the rest are measured against, so its replicate spread is not
+        // added in - which is why the control's fold change comes out as exactly 1 with no bar.
         const sdTreat = Math.sqrt(sTT.sd ** 2 + sTR.sd ** 2);
         const foldLow = Math.pow(2, -(ddCt + sdTreat));
         const foldHigh = Math.pow(2, -(ddCt - sdTreat));

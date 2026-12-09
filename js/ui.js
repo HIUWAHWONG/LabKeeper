@@ -124,8 +124,11 @@
       el.appendChild(h("div", { class: "table-wrap" }, h("table", null,
         h("thead", null, h("tr", null, r.table.head.map((c) => h("th", null, c)))),
         h("tbody", null, r.table.rows.map((row) => h("tr", null, row.map((c) => h("td", null, c))))))));
-      lines.push(r.table.head.join("\t"));
-      r.table.rows.forEach((row) => lines.push(row.join("\t")));
+      // A head or body cell may be an element (a unit that must keep its own case, say), and
+      // joining those straight into the copied text would paste "[object HTMLSpanElement]".
+      const cell = (c) => (c instanceof Node ? c.textContent : c);
+      lines.push(r.table.head.map(cell).join("\t"));
+      r.table.rows.forEach((row) => lines.push(row.map(cell).join("\t")));
     }
     if (r.steps) el.appendChild(h("ol", { class: "steps" }, r.steps.map((s) => h("li", null, s))));
     if (r.note) el.appendChild(h("p", { class: "note" }, r.note));
