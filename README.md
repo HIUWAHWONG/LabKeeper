@@ -25,6 +25,13 @@ The statistics behind them — Welch's and Student's t tests, the Mann-Whitney U
 
 Missing a tool you need every week? [Suggest one](https://github.com/HIUWAHWONG/LabKeeper/issues/new?template=tool_request.md).
 
+## Search Console
+
+Paste the token from Google Search Console's HTML-tag verification (just the `content` value) into
+`googleVerification` in `site.json` and rebuild; the tag then appears in the head of every page.
+Putting it straight into a generated page would not survive the next build, and CI would fail
+`npm run check`.
+
 ## The visit counter
 
 The number on the home page comes from `functions/api/hits.js`, a Cloudflare Pages Function that

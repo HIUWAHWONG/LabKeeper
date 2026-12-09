@@ -1,10 +1,12 @@
 {
   "url": "https://labkeeper.dpdns.org",
   "name": "LabKeeper",
+  "googleVerification": "",
   "adsenseClient": "ca-pub-4397402201565491",
   "adSlots": {
     "home": "",
     "tool": ""
   },
-  "_adSlotsHelp": "Create two display ad units in AdSense and paste their slot IDs (the data-ad-slot numbers) here. Empty means no ad is shown."
+  "_adSlotsHelp": "Create two display ad units in AdSense and paste their slot IDs (the data-ad-slot numbers) here. Empty means no ad is shown.",
+  "_googleVerificationHelp": "Paste only the content value of the meta tag Google Search Console gives you (the long string, not the whole tag). The build then puts it in the head of every page. Empty means no tag."
 }

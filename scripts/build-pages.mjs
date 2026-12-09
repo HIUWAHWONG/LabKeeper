@@ -65,6 +65,12 @@ const seoText = fs.existsSync(rel("seo/tools.json")) ? JSON.parse(read("seo/tool
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const pageUrl = (t) => (t ? `${SITE}/${t.id}-calculator` : `${SITE}/`);
 const scriptTags = (list) => list.map((f) => `  <script src="${assetUrl(f)}"></script>`).join("\n");
+// Search Console's ownership tag. It lives in site.json so it survives a rebuild: pasted straight
+// into a generated page it would be wiped by the next build, and CI would fail the --check.
+const verifyTag = site.googleVerification
+  ? `  <meta name="google-site-verification" content="${esc(site.googleVerification)}">`
+  : "";
+
 const fingerprintHtml = (html) => html
   .replace('href="css/app.css"', `href="${assetUrl("css/app.css")}"`)
   .replace('src="js/app.js"', `src="${assetUrl("js/app.js")}"`);
@@ -79,6 +85,7 @@ function allToolsList(exceptId) {
 
 function render({ tool, title, description, info, jsonld }) {
   return fingerprintHtml(template
+    .replace("{{VERIFY}}\n", verifyTag ? verifyTag + "\n" : "")
     .replace(/{{TITLE}}/g, esc(title))
     .replace(/{{DESCRIPTION}}/g, esc(description))
     .replace(/{{CANONICAL}}/g, pageUrl(tool))
@@ -141,6 +148,7 @@ const STATIC = {
 };
 for (const [file, meta] of Object.entries(STATIC)) {
   out[file] = fingerprintHtml(staticTemplate
+    .replace("{{VERIFY}}\n", verifyTag ? verifyTag + "\n" : "")
     .replace(/{{TITLE}}/g, esc(meta.title))
     .replace(/{{DESCRIPTION}}/g, esc(meta.description))
     .replace(/{{CANONICAL}}/g, `${SITE}/${file.replace(/\.html$/, "")}`)

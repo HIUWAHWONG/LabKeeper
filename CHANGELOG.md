@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1 (2026-12-08)
+
+* Search Console's ownership tag can be set in `site.json` (`googleVerification`) and is written into the head of every generated page. Pasted into a page by hand it would be overwritten by the next build.
+
 ## 1.9.0 (2026-12-08)
 
 * **The site has an address of its own: https://labkeeper.dpdns.org.** Canonical links, the sitemap, the structured data and the documentation all point there now, so the two hostnames stop competing for the same search results. A request that still arrives at `labkeeper-730.pages.dev` is forwarded; preview deployments keep their own hosts.
