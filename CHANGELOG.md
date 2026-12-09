@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.11.0 (2026-12-09)
+
+* **Percent ↔ molarity.** The bottle says 37% and the protocol says 1 M, and the step between them is where the mistake happens, because "percent" means three different things. % w/v is grams per 100 mL, % w/w is grams per 100 **grams** and needs the solution's density, % v/v is millilitres per 100 mL and needs the solute's. Every concentrated acid on a shelf is labelled w/w: read 37% HCl as w/v and it comes out at 10.1 M instead of 12.0, an 18% error with nothing about the arithmetic looking wrong. Twelve reagent presets carry the right kind for each bottle, the dilution follows underneath, and a target stronger than the stock is refused rather than returned as a negative volume of water.
+* **Transformation efficiency.** CFU per µg from a plate count, with the two corrections people leave out: only part of the recovery went on the plate, and the aliquot may have been diluted first. Missing either understates the result ten or a hundred fold, which is how a good batch of competent cells gets thrown away. It flags a plate over 300 colonies as an undercount and one under 30 as Poisson scatter rather than a measurement, says what to check first when a plate is empty, and places the result against what home-made, commercial and electrocompetent cells actually reach.
+* **Transfection mix.** The two tubes of a Lipofectamine or PEI transfection scaled to any number of wells, with eight vessel presets at about 0.25 µg of DNA per cm². The overage is pipetting rather than biology — six well-volumes drawn from exactly six leaves the last one short — and the whole worksheet copies to the clipboard for a notebook. It warns when the DNA per cm² or the reagent ratio crosses into where transfection costs cells instead of expressing anything, and reminds you that antibiotics enter through the same holes the reagent makes.
+* The arithmetic for all three is in `js/lib/solutions.js` and `js/lib/bench.js` with eleven new tests, including one that checks every reagent preset works out at a real concentration and every vessel preset at a sane µg/cm².
+
 ## 2.10.0 (2026-12-09)
 
 * **The volcano plot, PCA, heatmap and Venn diagram export as SVG.** All four were drawn on a canvas, which can only ever be saved as a picture of a figure; a journal wants the figure. Each now has a **Download SVG** button beside the PNG one, and the PNG is rendered at 300 dpi rather than at screen size.

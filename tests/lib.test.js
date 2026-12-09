@@ -148,3 +148,130 @@ test("PCR master mix with 10% extra and water fill", () => {
   close(r.mixPerRxn, 23, 1e-12);
   assert.throws(() => B.masterMix({ components: [{ name: "x", perRxn: 30 }], reactions: 1, rxnVolume: 25 }), /more than the reaction/);
 });
+
+/* ---------- percentage strengths ---------- */
+
+test("percent to molar, each kind of percentage", () => {
+  // The three conversions on reagents whose molarity is printed in every catalogue.
+  // 37% w/w HCl, density 1.18 -> 12.0 M; read as w/v it would come out 10.1 M, 18% low.
+  assert.ok(Math.abs(S.percentToMolar({ percent: 37, kind: "ww", density: 1.18, mw: 36.46 }).molar - 11.975) < 0.01);
+  assert.ok(Math.abs(S.percentToMolar({ percent: 37, kind: "wv", mw: 36.46 }).molar - 10.148) < 0.01);
+  // 98% w/w sulfuric, density 1.84 -> 18.4 M
+  assert.ok(Math.abs(S.percentToMolar({ percent: 98, kind: "ww", density: 1.84, mw: 98.08 }).molar - 18.385) < 0.01);
+  // 10% w/v SDS -> 0.347 M, and no density is needed
+  assert.ok(Math.abs(S.percentToMolar({ percent: 10, kind: "wv", mw: 288.38 }).molar - 0.3468) < 1e-4);
+  // absolute ethanol, 100% v/v, density 0.789 -> 17.1 M
+  assert.ok(Math.abs(S.percentToMolar({ percent: 100, kind: "vv", density: 0.789, mw: 46.07 }).molar - 17.126) < 0.01);
+});
+
+test("molar to percent is the same conversion backwards", () => {
+  for (const [kind, density, mw] of [["ww", 1.18, 36.46], ["wv", null, 288.38], ["vv", 0.789, 46.07]]) {
+    const start = 23;
+    const m = S.percentToMolar({ percent: start, kind, density, mw }).molar;
+    const back = S.molarToPercent({ molar: m, kind, density, mw }).percent;
+    assert.ok(Math.abs(back - start) < 1e-9, `${kind} round trip`);
+  }
+});
+
+test("a percentage strength has limits, and says so", () => {
+  assert.throws(() => S.percentToMolar({ percent: 120, kind: "wv", mw: 100 }), /cannot be above 100/);
+  assert.throws(() => S.percentToMolar({ percent: 37, kind: "ww", mw: 36.46 }), /density must be a number greater than 0/i);
+  assert.throws(() => S.percentToMolar({ percent: 10, kind: "wv", mw: 0 }), /Molecular weight/);
+});
+
+test("a dilution only goes downwards", () => {
+  const d = S.fromStock({ stockMolar: 12, targetMolar: 1, finalVolumeML: 100 });
+  assert.ok(Math.abs(d.stockML - 8.3333) < 1e-3);
+  assert.ok(Math.abs(d.solventML - 91.6667) < 1e-3);
+  assert.ok(Math.abs(d.foldDilution - 12) < 1e-9);
+  assert.throws(() => S.fromStock({ stockMolar: 1, targetMolar: 2, finalVolumeML: 100 }), /only goes down/);
+});
+
+test("every reagent preset is internally consistent", () => {
+  for (const r of S.REAGENTS) {
+    assert.ok(r.mw > 0, r.id + " has a molecular weight");
+    assert.ok(r.percent > 0 && r.percent <= 100, r.id + " percentage is in range");
+    assert.ok(["wv", "ww", "vv"].includes(r.kind), r.id + " names a kind of percentage");
+    if (r.kind !== "wv") assert.ok(r.density > 0, r.id + " needs a density and has one");
+    const m = S.percentToMolar({ percent: r.percent, kind: r.kind, density: r.density, mw: r.mw }).molar;
+    assert.ok(m > 0 && m < 60, `${r.id} works out at ${m} M, which is not a real concentration`);
+  }
+});
+
+/* ---------- transformation efficiency ---------- */
+
+test("transformation efficiency, with both corrections", () => {
+  // 250 colonies from 100 pg, 100 uL of a 1 mL recovery plated neat: the textbook 2.5e7.
+  const r = B.transformationEfficiency({ dnaNg: 0.1, recoveryUL: 1000, platedUL: 100, dilutionFactor: 1, colonies: 250 });
+  assert.ok(Math.abs(r.efficiency - 2.5e7) < 1, "2.5e7 CFU/ug");
+  assert.equal(r.fractionPlated, 0.1);
+  assert.ok(Math.abs(r.totalTransformants - 2500) < 1e-9);
+  assert.ok(Math.abs(r.dnaPlatedNg - 0.01) < 1e-12);
+  // A tenfold dilution before plating multiplies the answer by ten, and leaving it out divides by ten.
+  const d = B.transformationEfficiency({ dnaNg: 0.1, recoveryUL: 1000, platedUL: 100, dilutionFactor: 10, colonies: 250 });
+  assert.ok(Math.abs(d.efficiency - 2.5e8) < 10);
+  // Plating all of it removes the fraction correction.
+  const all = B.transformationEfficiency({ dnaNg: 0.1, recoveryUL: 1000, platedUL: 1000, dilutionFactor: 1, colonies: 250 });
+  assert.ok(Math.abs(all.efficiency - 2.5e6) < 1);
+});
+
+test("transformation efficiency refuses the impossible and flags the unreliable", () => {
+  assert.throws(() => B.transformationEfficiency({ dnaNg: 1, recoveryUL: 100, platedUL: 200, colonies: 10 }), /cannot plate more/);
+  assert.throws(() => B.transformationEfficiency({ dnaNg: 1, recoveryUL: 100, platedUL: 10, colonies: -1 }), /0 or more/);
+  assert.throws(() => B.transformationEfficiency({ dnaNg: 0, recoveryUL: 100, platedUL: 10, colonies: 10 }), /DNA amount/);
+
+  const crowded = B.transformationNotes(B.transformationEfficiency({ dnaNg: 1, recoveryUL: 1000, platedUL: 100, colonies: 900 }));
+  assert.ok(crowded.notes.some((n) => /merge/.test(n.text)), "over 300 colonies is flagged");
+  const sparse = B.transformationNotes(B.transformationEfficiency({ dnaNg: 1, recoveryUL: 1000, platedUL: 100, colonies: 9 }));
+  assert.ok(sparse.notes.some((n) => /Poisson/.test(n.text)), "under 30 colonies is flagged");
+  const none = B.transformationNotes(B.transformationEfficiency({ dnaNg: 1, recoveryUL: 1000, platedUL: 100, colonies: 0 }));
+  assert.ok(none.notes.some((n) => /antibiotic/.test(n.text)), "no colonies points at the control first");
+});
+
+test("the competence grades cover every efficiency without a gap", () => {
+  for (const eff of [1e10, 1e9, 5e8, 1e7, 1e6, 1e5, 1e3, 0]) {
+    const g = B.COMPETENCE_GRADES.find((x) => eff >= x.min);
+    assert.ok(g && g.label, `no grade for ${eff}`);
+  }
+  const labels = B.COMPETENCE_GRADES.map((g) => g.min);
+  for (let i = 1; i < labels.length; i++) assert.ok(labels[i] < labels[i - 1], "grades descend");
+});
+
+/* ---------- transfection mix ---------- */
+
+test("transfection mix scales both tubes together", () => {
+  const m = B.transfectionMix({ wells: 6, dnaUgPerWell: 2.5, diluentULPerWell: 125, ratio: 3, overagePercent: 10 });
+  assert.ok(Math.abs(m.factor - 6.6) < 1e-9, "10% over six wells");
+  assert.ok(Math.abs(m.tubeA.dnaUg - 16.5) < 1e-9);
+  assert.ok(Math.abs(m.tubeA.diluentUL - 825) < 1e-9);
+  assert.ok(Math.abs(m.tubeB.reagentUL - 49.5) < 1e-9, "1 ug : 3 uL");
+  assert.ok(Math.abs(m.tubeB.diluentUL - m.tubeA.diluentUL) < 1e-9, "the two tubes start equal");
+  assert.ok(Math.abs(m.combinedUL - 1650) < 1e-9);
+  assert.ok(Math.abs(m.perWellCombinedUL - 250) < 1e-9);
+  // No overage means exactly the wells asked for.
+  const exact = B.transfectionMix({ wells: 4, dnaUgPerWell: 1, diluentULPerWell: 100, ratio: 2, overagePercent: 0 });
+  assert.equal(exact.factor, 4);
+  assert.equal(exact.tubeB.reagentUL, 8);
+});
+
+test("transfection mix guards its inputs and warns about toxicity", () => {
+  assert.throws(() => B.transfectionMix({ wells: 0, dnaUgPerWell: 1, diluentULPerWell: 100, ratio: 2 }), /Number of wells/);
+  assert.throws(() => B.transfectionMix({ wells: 6, dnaUgPerWell: 1, diluentULPerWell: 100, ratio: 2, overagePercent: -5 }), /negative/);
+
+  const v = B.VESSELS.find((x) => x.id === "24w");
+  const heavy = B.transfectionNotes({ vessel: v, dnaUgPerWell: 2, ratio: 3 });
+  assert.ok(heavy.some((n) => /per cm2/.test(n.text)), "too much DNA for the area is flagged");
+  const lipid = B.transfectionNotes({ vessel: v, dnaUgPerWell: 0.5, ratio: 6 });
+  assert.ok(lipid.some((n) => /1:4/.test(n.text)), "a high reagent ratio is flagged");
+  const fine = B.transfectionNotes({ vessel: v, dnaUgPerWell: 0.5, ratio: 3 });
+  assert.ok(fine.every((n) => n.level === "info"), "an ordinary setup gets no warning");
+  assert.ok(fine.some((n) => /antibiotic-free/.test(n.text)), "and still gets the antibiotic reminder");
+});
+
+test("every vessel preset is a sane starting point", () => {
+  for (const v of B.VESSELS) {
+    assert.ok(v.areaCm2 > 0 && v.dnaUg > 0 && v.diluentUL > 0, v.id + " is complete");
+    const perCm2 = v.dnaUg / v.areaCm2;
+    assert.ok(perCm2 > 0.1 && perCm2 < 0.4, `${v.id} is ${perCm2.toFixed(2)} ug/cm2, outside the usual 0.1-0.4`);
+  }
+});

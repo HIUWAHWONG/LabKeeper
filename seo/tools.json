@@ -26,7 +26,8 @@
    ]
   ],
   "related": [
-   "doubling"
+   "doubling",
+   "transfection-mix"
   ]
  },
  "centrifuge": {
@@ -58,7 +59,8 @@
   ],
   "h1": "Dilution Calculator (C1V1 = C2V2)",
   "related": [
-   "enzyme-kinetics"
+   "enzyme-kinetics",
+   "percent-molarity"
   ]
  },
  "ligation": {
@@ -68,6 +70,9 @@
     "What vector-to-insert ratio should I use?",
     "1:3 molar (vector:insert) suits most sticky-end ligations; try 1:5 or 1:7 for small inserts and 1:1 for blunt ends."
    ]
+  ],
+  "related": [
+   "transformation-efficiency"
   ]
  },
  "molarity": {
@@ -78,7 +83,10 @@
     "Use the formula weight printed on the bottle you are weighing from, including any water of hydration (CaCl&sub2;&middot;2H&sub2;O is 147.01 g/mol, not 110.98)."
    ]
   ],
-  "h1": "Molarity &amp; Solution Mass Calculator"
+  "h1": "Molarity &amp; Solution Mass Calculator",
+  "related": [
+   "percent-molarity"
+  ]
  },
  "nucleic-acid": {
   "method": "<p><b>A260</b>: concentration (ng/µL) = A260 × factor × dilution, with factor 50 (dsDNA), 33 (ssDNA) or 40 (RNA).</p><p><b>Molecular weight</b> (average, as in common biochemistry calculators): dsDNA = bp × 617.96 + 36.04; ssDNA = nt × 308.97 + 18.02; ssRNA = nt × 320.5 + 159.0 g/mol. Moles = mass ÷ MW; copies = moles × 6.022 × 10²³.</p>",
@@ -183,7 +191,10 @@
     "Yes. All of these seamless cloning kits join fragments through terminal homology, so the primer design is the same."
    ]
   ],
-  "h1": "Gibson Assembly Primer Designer"
+  "h1": "Gibson Assembly Primer Designer",
+  "related": [
+   "transformation-efficiency"
+  ]
  },
  "heatmap": {
   "method": "<p>Each row (gene) is standardised to a Z-score: Z = (value &minus; row mean) / row standard deviation. That puts every gene on the same scale, so the colours show which samples are high or low <i>for that gene</i> rather than which genes are expressed most.</p><p>A row with no variation is left at zero. The image is drawn in your browser and can be downloaded as a PNG for figures or slides.</p>",
@@ -440,7 +451,8 @@
    ]
   ],
   "related": [
-   "cells"
+   "cells",
+   "transfection-mix"
   ]
  },
  "dimer": {
@@ -603,6 +615,87 @@
   ],
   "related": [
    "qpcr"
+  ]
+ },
+ "percent-molarity": {
+  "h1": "Percent to Molar Converter (% w/v, % w/w, % v/v)",
+  "methodTitle": "Three percentages, one conversion",
+  "method": "<p><b>% w/v</b> is grams of solute per 100 mL of solution, so the molarity is 10 &times; percent &divide; molecular weight. <b>% w/w</b> is grams per 100 <i>grams</i> of solution, so the solution's own density has to come in: 10 &times; percent &times; density &divide; MW. <b>% v/v</b> is millilitres of solute per 100 mL of solution, so the <i>solute's</i> density turns that volume into grams: 10 &times; percent &times; density &divide; MW.</p><p>Every concentrated acid on a shelf is labelled w/w, and that is where this goes wrong. 37% hydrochloric acid is 37 g of HCl in 100 g of a solution weighing 1.18 g/mL &mdash; not in 100 mL. Read as w/v it comes out at 10.1 M instead of 12.0 M, an 18% error, and nothing about the arithmetic looks wrong while it happens. The reagent presets carry the right kind for each bottle along with its molecular weight and density.</p><p>The dilution underneath is C&#8321;V&#8321; = C&#8322;V&#8322;: stock volume = target &times; final volume &divide; stock concentration, and the solvent is the remainder. A target stronger than the stock is refused rather than returned as a negative volume of water.</p>",
+  "faq": [
+   [
+    "What molarity is concentrated HCl?",
+    "About 12.0 M for the usual 37% w/w grade at 1.18 g/mL. Concentrated sulfuric acid at 98% and 1.84 g/mL is about 18.4 M, 70% nitric at 1.41 g/mL about 15.7 M, and glacial acetic acid about 17.5 M. Lots vary slightly and the label on your bottle wins &mdash; all three figures are printed on it."
+   ],
+   [
+    "Which percentage is my reagent labelled in?",
+    "Liquids supplied as concentrates &mdash; the mineral acids, ammonium hydroxide, hydrogen peroxide &mdash; are almost always w/w. Solutions you make from a powder, such as 10% SDS or 4% paraformaldehyde, are w/v. Solvents mixed by volume, such as 70% ethanol or 50% glycerol, are v/v. If the bottle gives a density, it is w/w."
+   ],
+   [
+    "Why does my dilution need a volume no pipette can measure?",
+    "Because the stock is very concentrated: 1 mL of 1 mM from a 12 M stock is 83 nL. Make an intermediate dilution first &mdash; a 1 in 100 of the stock, then take from that. The tool says so when the volume drops under 10 &micro;L."
+   ],
+   [
+    "Acid into water, or water into acid?",
+    "Acid into water, always, and slowly with stirring. Diluting a concentrated acid releases enough heat to boil the first drops; if those drops are water sitting on top of acid, they flash and throw acid out of the vessel. The same holds for concentrated bases."
+   ]
+  ],
+  "related": [
+   "molarity",
+   "dilution"
+  ]
+ },
+ "transformation-efficiency": {
+  "h1": "Transformation Efficiency Calculator (CFU per µg)",
+  "methodTitle": "The two corrections people leave out",
+  "method": "<p>Efficiency = colonies &times; dilution factor &divide; (&micro;g of DNA &times; the fraction of the recovery plated).</p><p>Both corrections matter and both are easy to miss. Plating 100 &micro;L of a 1 mL recovery puts a tenth of the DNA on the plate, so the colonies counted came from a tenth of what went in; and if that aliquot was diluted tenfold first, each colony stands for ten. Leaving either out understates the result by that factor &mdash; which is how a perfectly good batch of competent cells gets thrown away and made again.</p><p>The count bands are about plate counting rather than transformation. Under about 30 colonies the Poisson scatter on a single plate is already &plusmn;18% or worse, so the figure is an order of magnitude and not a measurement; over about 300 they merge and are undercounted. Either is a reason to plate again at a different volume, not to doubt the cells.</p>",
+  "faq": [
+   [
+    "What efficiency should I expect?",
+    "Chemically competent cells made at the bench usually give 10&#8309;&ndash;10&#8311; CFU/&micro;g, which is fine for re-transforming an intact plasmid and thin for a ligation. A bought cloning strain is usually 10&#8311;&ndash;10&#8313;. Good electrocompetent cells exceed 10&#8313;, which is what library work needs."
+   ],
+   [
+    "My transformation gave no colonies. Where do I start?",
+    "Before anything else, check that the plate's antibiotic matches the plasmid's marker, and that a known-good plasmid transformed on the same day. Those two account for most empty plates. After that: cells thawed before the DNA went in, a heat shock that ran long or warm, or salt carried over from a ligation &mdash; clean up or dialyse the ligation first."
+   ],
+   [
+    "Should I count a plate with 500 colonies?",
+    "Count it, but treat the number as a floor. Past about 300 colonies on a standard plate they start to merge, and merged colonies are counted once, so the efficiency comes out low. Plate a tenth of the volume alongside and count that instead."
+   ],
+   [
+    "Does this work for electroporation?",
+    "Yes &mdash; the arithmetic is the same, only the numbers are larger. Remember that the recovery volume for an electroporation is usually 1 mL of SOC added to a 50 &micro;L cuvette, so the total is 1.05 mL, not 1 mL."
+   ]
+  ],
+  "related": [
+   "ligation",
+   "gibson"
+  ]
+ },
+ "transfection-mix": {
+  "h1": "Transfection Mix Calculator (Lipofectamine &amp; PEI)",
+  "methodTitle": "Two tubes, scaled",
+  "method": "<p>Tube A is plasmid DNA in serum-free medium. Tube B is transfection reagent in the same volume of serum-free medium. Both stand about 5 minutes, B goes into A, the combination stands 15&ndash;20 minutes, and the whole volume goes dropwise onto the cells.</p><p>Everything scales with the growth area of the vessel, which is why the per-well numbers look arbitrary until you divide by it: the presets work out at roughly 0.25 &micro;g of DNA per cm&sup2;, which is where the Lipofectamine and PEI protocols sit. They are a starting point for your own cells and plasmid, not a rule.</p><p>The overage is pipetting, not biology. Six well-volumes drawn out of exactly six well-volumes leaves the last well short, because some of the mix stays on the walls of the tube and in the tip. 10% covers a handful of wells; 15&ndash;20% is more honest across a whole plate.</p>",
+  "faq": [
+   [
+    "How much DNA per well?",
+    "About 0.25 &micro;g per cm&sup2; of growth area: 0.5 &micro;g for a 24-well, 1 &micro;g for a 12-well, 2.5 &micro;g for a 6-well or 35 mm dish. Past roughly 0.5 &micro;g/cm&sup2; the DNA itself is the toxic part and more of it buys less expression, not more. The tool says so when you cross that line."
+   ],
+   [
+    "What DNA to reagent ratio should I use?",
+    "1 &micro;g : 2&ndash;3 &micro;L is the usual starting range for Lipofectamine 2000 and 3000, and 1:3 for linear PEI. Above 1:4 lipid toxicity tends to show as rounding and detachment by 24 hours. When expression is poor, more reagent is rarely the answer &mdash; the amount and the purity of the DNA usually is."
+   ],
+   [
+    "Do I have to use serum-free medium?",
+    "For the two tubes, yes: serum interferes with complex formation. On the cells it matters less with modern reagents, but the medium should be antibiotic-free &mdash; antibiotics enter through the same transient holes the reagent makes and kill what you have just transfected."
+   ],
+   [
+    "When do I change the medium?",
+    "At 4&ndash;6 hours if the cells look stressed, and by 24 hours in any case. Leaving the complexes on longer raises toxicity without raising expression much."
+   ]
+  ],
+  "related": [
+   "cells",
+   "doubling"
   ]
  }
 }

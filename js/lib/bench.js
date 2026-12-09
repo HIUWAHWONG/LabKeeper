@@ -2,6 +2,11 @@
 (function (root) {
   "use strict";
 
+  /** A value that has to be a real number above zero, named so the message says which one. */
+  function positive(what, v) {
+    if (v === undefined || v === null || isNaN(v) || !(v > 0)) throw new Error(what + " must be greater than 0.");
+  }
+
   // ---- Centrifuge: RCF (× g) = 1.118 × 10⁻⁵ × r (cm) × rpm² ----
   const RCF_K = 1.118e-5;
   function rpmToRcf(rpm, radiusCm) {
@@ -59,7 +64,139 @@
     return { rows, reactionsWithExtra: n, mixPerRxn, mixTotal: mixPerRxn * n, templateVolume: tpl };
   }
 
-  const api = { rpmToRcf, rcfToRpm, hemocytometer, seeding, masterMix };
+  /* ---------------- transformation ---------------- */
+
+  /**
+   * Transformation efficiency, in colonies per microgram of plasmid DNA.
+   *
+   *   CFU/ug = colonies x dilutionFactor / (DNA in ug x fraction of the recovery plated)
+   *
+   * The two corrections are the ones people leave out. Only part of the recovery goes on the plate,
+   * so the colonies counted come from only that part of the DNA; and if the aliquot was diluted
+   * first, each colony stands for that many cells. Leaving either out understates the result, often
+   * by ten or a hundred fold, which is how a perfectly good batch of competent cells gets thrown.
+   */
+  function transformationEfficiency({ dnaNg, recoveryUL, platedUL, dilutionFactor, colonies }) {
+    positive("DNA amount", dnaNg);
+    positive("Recovery volume", recoveryUL);
+    positive("Plated volume", platedUL);
+    const dil = dilutionFactor === undefined || dilutionFactor === null || isNaN(dilutionFactor) ? 1 : dilutionFactor;
+    positive("Dilution factor", dil);
+    if (colonies === undefined || colonies === null || isNaN(colonies) || colonies < 0) {
+      throw new Error("Enter the number of colonies counted (0 or more).");
+    }
+    if (platedUL > recoveryUL) {
+      throw new Error("You cannot plate more than the whole transformation. Check the recovery and plated volumes.");
+    }
+    const fractionPlated = platedUL / recoveryUL;
+    const dnaUg = dnaNg / 1000;
+    const effective = colonies * dil;
+    const efficiency = effective / (dnaUg * fractionPlated);
+    return {
+      efficiency, fractionPlated, dnaUg, dilutionFactor: dil,
+      coloniesCounted: colonies,
+      /** What the whole recovery would have given, which is the number people actually want. */
+      totalTransformants: effective / fractionPlated,
+      dnaPlatedNg: dnaNg * fractionPlated,
+    };
+  }
+
+  /**
+   * What a transformation efficiency means, and what to look at if it is poor.
+   *
+   * The count bands come from plate counting rather than from transformation: under about 30
+   * colonies the Poisson scatter on a single plate is wide enough that the number is a guess, and
+   * over about 300 colonies merge and are undercounted. Both are reasons to repeat the plating at
+   * a different dilution rather than to doubt the cells.
+   */
+  const COMPETENCE_GRADES = [
+    { min: 1e9, label: "Electrocompetent, high efficiency", note: "The range good electrocompetent cells reach. Library-scale work needs this." },
+    { min: 1e7, label: "Commercial chemically competent", note: "The usual range for a bought cloning strain. Routine ligations and plasmid preps are comfortable here." },
+    { min: 1e5, label: "Home-made chemically competent", note: "The usual range for cells made at the bench. Fine for re-transforming an intact plasmid, thin for a ligation." },
+    { min: 0, label: "Below the usual range", note: "Something is wrong rather than merely weak." },
+  ];
+
+  function transformationNotes(r) {
+    const out = [];
+    if (r.coloniesCounted > 300) {
+      out.push({ level: "warn", text: "Over 300 colonies on one plate: they start to merge and the count runs low, so this efficiency is an underestimate. Plate a smaller volume or a further dilution and count again." });
+    } else if (r.coloniesCounted > 0 && r.coloniesCounted < 30) {
+      out.push({ level: "warn", text: "Under 30 colonies on one plate: the Poisson scatter alone is about " + Math.round(100 / Math.sqrt(r.coloniesCounted)) + "% at this count, so treat the figure as an order of magnitude, not a measurement. Plate more of the recovery." });
+    }
+    if (r.coloniesCounted === 0) {
+      out.push({ level: "warn", text: "No colonies. Before anything else, check that the plate's antibiotic matches the plasmid's marker and that a positive control transformed on the same day." });
+    } else if (r.efficiency < 1e5) {
+      out.push({ level: "warn", text: "Below 1e5 CFU/ug is low for any preparation. The usual causes, in order: cells thawed before the DNA went in or warmed during the heat shock; salt carried over from a ligation (dialyse or clean up the ligation first); or cells that have been through a freeze-thaw." });
+    }
+    const grade = COMPETENCE_GRADES.find((g) => r.efficiency >= g.min);
+    return { notes: out, grade };
+  }
+
+  /* ---------------- transfection ---------------- */
+
+  /**
+   * The vessels people transfect in, with the DNA and the dilution volume per well that the
+   * Lipofectamine and PEI protocols give for them. Growth area is the real quantity underneath:
+   * everything else in a protocol scales with it, which is why the numbers look arbitrary until
+   * you divide by it.
+   */
+  const VESSELS = [
+    { id: "96w", name: "96-well plate", areaCm2: 0.32, dnaUg: 0.1, diluentUL: 10, mediumUL: 100 },
+    { id: "48w", name: "48-well plate", areaCm2: 0.95, dnaUg: 0.25, diluentUL: 25, mediumUL: 250 },
+    { id: "24w", name: "24-well plate", areaCm2: 1.9, dnaUg: 0.5, diluentUL: 50, mediumUL: 500 },
+    { id: "12w", name: "12-well plate", areaCm2: 3.8, dnaUg: 1.0, diluentUL: 100, mediumUL: 1000 },
+    { id: "6w", name: "6-well plate", areaCm2: 9.6, dnaUg: 2.5, diluentUL: 125, mediumUL: 2000 },
+    { id: "35mm", name: "35 mm dish", areaCm2: 9.6, dnaUg: 2.5, diluentUL: 125, mediumUL: 2000 },
+    { id: "60mm", name: "60 mm dish", areaCm2: 21, dnaUg: 5, diluentUL: 250, mediumUL: 4000 },
+    { id: "100mm", name: "100 mm dish", areaCm2: 56, dnaUg: 12, diluentUL: 600, mediumUL: 10000 },
+  ];
+
+  /**
+   * The two tubes of a standard lipid or PEI transfection, scaled to a number of wells.
+   *
+   * Tube A is DNA in serum-free medium, Tube B is the reagent in serum-free medium; they stand
+   * apart, are combined, stand again, and go on the cells. The overage is not a safety margin on
+   * the biology — it is pipetting: drawing six well-volumes out of exactly six well-volumes leaves
+   * the last one short, because some of it stays on the walls and in the tip.
+   */
+  function transfectionMix({ wells, dnaUgPerWell, diluentULPerWell, ratio, overagePercent }) {
+    positive("Number of wells", wells);
+    positive("DNA per well", dnaUgPerWell);
+    positive("Diluent per well", diluentULPerWell);
+    positive("Reagent ratio", ratio);
+    const over = overagePercent === undefined || overagePercent === null || isNaN(overagePercent) ? 10 : overagePercent;
+    if (over < 0) throw new Error("Overage cannot be negative.");
+    const factor = wells * (1 + over / 100);
+    const reagentULPerWell = dnaUgPerWell * ratio;
+    return {
+      wells, factor, overagePercent: over,
+      perWell: { dnaUg: dnaUgPerWell, reagentUL: reagentULPerWell, diluentUL: diluentULPerWell },
+      tubeA: { diluentUL: diluentULPerWell * factor, dnaUg: dnaUgPerWell * factor },
+      tubeB: { diluentUL: diluentULPerWell * factor, reagentUL: reagentULPerWell * factor },
+      combinedUL: 2 * diluentULPerWell * factor,
+      perWellCombinedUL: 2 * diluentULPerWell,
+    };
+  }
+
+  /** Where a transfection is likely to cost you cells rather than express anything. */
+  function transfectionNotes({ vessel, dnaUgPerWell, ratio }) {
+    const out = [];
+    if (vessel && vessel.areaCm2) {
+      const perCm2 = dnaUgPerWell / vessel.areaCm2;
+      if (perCm2 > 0.5) {
+        out.push({ level: "warn", text: "That is " + perCm2.toFixed(2) + " ug of DNA per cm2, against about 0.25 in the usual protocols. Past roughly 0.5 the DNA itself becomes the toxic part and more of it buys less expression, not more." });
+      }
+    }
+    if (ratio > 4) {
+      out.push({ level: "warn", text: "A ratio above 1:4 is where lipid toxicity usually starts to show as rounding and detachment at 24 hours. If expression is the problem, more reagent is rarely the answer; the amount and quality of the DNA usually is." });
+    }
+    out.push({ level: "info", text: "Use serum-free medium for both tubes and antibiotic-free medium on the cells: antibiotics enter through the same transient holes the reagent makes and kill what you have just transfected. Change the medium at 4-6 hours if the cells look stressed, and by 24 hours in any case." });
+    return out;
+  }
+
+  const api = { rpmToRcf, rcfToRpm, hemocytometer, seeding, masterMix,
+    transformationEfficiency, transformationNotes, COMPETENCE_GRADES,
+    transfectionMix, transfectionNotes, VESSELS };
   root.LK = root.LK || {};
   root.LK.bench = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

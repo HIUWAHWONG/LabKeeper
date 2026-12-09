@@ -66,7 +66,86 @@
     return rows;
   }
 
-  const api = { molarity, dilution, serialDilution };
+  /* ---------------- percentage strengths ----------------
+     A bottle of acid is labelled in percent and a protocol is written in molar. The conversion is
+     where the arithmetic goes wrong, because "percent" means three different things depending on
+     what is in the bottle. */
+
+  /**
+   * Grams of solute in a litre of solution, from a percentage.
+   *
+   *   % w/v  grams per 100 mL of solution        -> 10 x percent
+   *   % w/w  grams per 100 g of solution         -> 10 x percent x solution density (g/mL)
+   *   % v/v  mL of solute per 100 mL of solution -> 10 x percent x solute density (g/mL)
+   *
+   * w/w is the one that needs the bottle's own density, and it is the one every concentrated acid
+   * is labelled with: 37% HCl is 37 g of HCl in 100 g of a solution weighing 1.18 g/mL, not in
+   * 100 mL. Reading it as w/v puts the answer out by that density, an 18% error on HCl.
+   */
+  function percentToGramsPerLitre({ percent, kind, density }) {
+    positive("Percentage", percent);
+    if (percent > 100) throw new Error("A percentage strength cannot be above 100%.");
+    if (kind === "wv") return percent * 10;
+    positive(kind === "ww" ? "Solution density" : "Solute density", density);
+    return percent * 10 * density;
+  }
+
+  /** Molar concentration of a solution given as a percentage. */
+  function percentToMolar({ percent, kind, density, mw }) {
+    positive("Molecular weight", mw);
+    const gPerL = percentToGramsPerLitre({ percent, kind, density });
+    return { molar: gPerL / mw, gramsPerLitre: gPerL, percent, kind, density, mw };
+  }
+
+  /** The percentage a molar concentration corresponds to - the same conversion, backwards. */
+  function molarToPercent({ molar, kind, density, mw }) {
+    positive("Molecular weight", mw);
+    positive("Concentration", molar);
+    const gPerL = molar * mw;
+    if (kind === "wv") return { percent: gPerL / 10, gramsPerLitre: gPerL, kind, mw };
+    positive(kind === "ww" ? "Solution density" : "Solute density", density);
+    return { percent: gPerL / (10 * density), gramsPerLitre: gPerL, kind, density, mw };
+  }
+
+  /**
+   * How much stock and how much solvent make a volume of a weaker solution.
+   *
+   * Refuses to go upwards: diluting cannot concentrate, and quietly returning a negative volume of
+   * solvent is worse than saying so.
+   */
+  function fromStock({ stockMolar, targetMolar, finalVolumeML }) {
+    positive("Stock concentration", stockMolar);
+    positive("Target concentration", targetMolar);
+    positive("Final volume", finalVolumeML);
+    if (targetMolar > stockMolar) {
+      throw new Error("The target is stronger than the stock. A dilution only goes down - check the units, or start from a more concentrated stock.");
+    }
+    const stockML = (targetMolar * finalVolumeML) / stockMolar;
+    return { stockML, solventML: finalVolumeML - stockML, foldDilution: stockMolar / targetMolar };
+  }
+
+  /**
+   * The bottles a lab actually reaches for. `percent` and `density` are the usual supplier figures
+   * for the concentrated grade; a particular lot may differ a little and the label wins. `kind` is
+   * how that reagent is labelled, which is the part people get wrong.
+   */
+  const REAGENTS = [
+    { id: "hcl", name: "Hydrochloric acid, conc.", formula: "HCl", mw: 36.46, percent: 37, kind: "ww", density: 1.18, hazard: "acid" },
+    { id: "h2so4", name: "Sulfuric acid, conc.", formula: "H2SO4", mw: 98.08, percent: 98, kind: "ww", density: 1.84, hazard: "acid" },
+    { id: "hno3", name: "Nitric acid, conc.", formula: "HNO3", mw: 63.01, percent: 70, kind: "ww", density: 1.41, hazard: "acid" },
+    { id: "h3po4", name: "Phosphoric acid, conc.", formula: "H3PO4", mw: 98.00, percent: 85, kind: "ww", density: 1.69, hazard: "acid" },
+    { id: "acetic", name: "Acetic acid, glacial", formula: "CH3COOH", mw: 60.05, percent: 100, kind: "ww", density: 1.05, hazard: "acid" },
+    { id: "nh3", name: "Ammonium hydroxide", formula: "NH3 (aq)", mw: 17.03, percent: 28, kind: "ww", density: 0.90, hazard: "base" },
+    { id: "naoh", name: "Sodium hydroxide, 50%", formula: "NaOH", mw: 40.00, percent: 50, kind: "ww", density: 1.52, hazard: "base" },
+    { id: "sds", name: "SDS, 10%", formula: "C12H25NaO4S", mw: 288.38, percent: 10, kind: "wv", density: null, hazard: null },
+    { id: "glycerol", name: "Glycerol, 50%", formula: "C3H8O3", mw: 92.09, percent: 50, kind: "vv", density: 1.26, hazard: null },
+    { id: "ethanol", name: "Ethanol, absolute", formula: "C2H5OH", mw: 46.07, percent: 100, kind: "vv", density: 0.789, hazard: null },
+    { id: "methanol", name: "Methanol", formula: "CH3OH", mw: 32.04, percent: 100, kind: "vv", density: 0.792, hazard: null },
+    { id: "h2o2", name: "Hydrogen peroxide, 30%", formula: "H2O2", mw: 34.01, percent: 30, kind: "ww", density: 1.11, hazard: null },
+  ];
+
+  const api = { molarity, dilution, serialDilution, percentToGramsPerLitre, percentToMolar,
+    molarToPercent, fromStock, REAGENTS };
   root.LK = root.LK || {};
   root.LK.solutions = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

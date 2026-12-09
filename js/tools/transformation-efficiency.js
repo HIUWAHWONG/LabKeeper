@@ -1,0 +1,95 @@
+/* Transformation efficiency, in colonies per microgram of plasmid.
+
+   The number is easy and the two corrections are what people leave out: only part of the recovery
+   goes on the plate, and the aliquot may have been diluted first. Miss either and the result is
+   ten or a hundred fold low, which is how a perfectly good batch of competent cells gets thrown
+   away and made again. */
+(function (LK) {
+  "use strict";
+  const { h, numberField, selectField, layout, compute } = LK.ui;
+
+  LK.registerTool({
+    id: "transformation-efficiency",
+    title: "Transformation efficiency",
+    symbol: "Te",
+    category: "Cloning & PCR",
+    summary: "Work out CFU per µg of DNA from a plate count, correcting for how much of the recovery you plated.",
+    keywords: "transformation efficiency competent cells cfu per ug plasmid e coli heat shock electroporation plating colony count dilution recovery soc library",
+    render(root) {
+      const B = LK.bench;
+      const st = { dna: "100", dnaUnit: "0.001", recovery: "1000", plated: "100", dilution: "1", colonies: "250" };
+      const upd = () => run();
+      const mk = (key, label, units, hint) => {
+        const f = numberField({ label, value: st[key], units: units || undefined, hint,
+          onChange: () => { st[key] = f.raw(); upd(); } });
+        return f;
+      };
+
+      const dna = mk("dna", "DNA transformed");
+      const dnaUnit = selectField({ label: "", value: st.dnaUnit,
+        options: [{ value: "0.001", label: "pg" }, { value: "1", label: "ng" }, { value: "1000", label: "µg" }],
+        onChange: () => { st.dnaUnit = dnaUnit.value(); upd(); } });
+      const recovery = mk("recovery", "Recovery volume", { "µL": 1 }, "the whole transformation after outgrowth");
+      const plated = mk("plated", "Volume plated", { "µL": 1 });
+      const dilution = mk("dilution", "Dilution before plating", { "×": 1 }, "1 if you plated it neat");
+      const colonies = mk("colonies", "Colonies counted", { CFU: 1 });
+
+      const result = layout(root, {
+        inputs: [h("div", { class: "row-2" }, dna.el, dnaUnit.el),
+          h("div", { class: "row-2" }, recovery.el, plated.el),
+          h("div", { class: "row-2" }, dilution.el, colonies.el)],
+        method:
+          "<p>Efficiency = colonies × dilution ÷ (µg of DNA × the fraction of the recovery you plated).</p>" +
+          "<p>Both corrections matter. Plating 100 µL of a 1 mL recovery puts a tenth of the DNA on the plate, so the " +
+          "colonies counted came from a tenth of what went in; and if that aliquot was diluted tenfold first, each colony " +
+          "stands for ten. Leaving either out understates the result by that factor.</p>" +
+          "<p>The count bands below are about plate counting, not transformation. Under about 30 colonies the Poisson " +
+          "scatter on a single plate is wide enough that the number is an order of magnitude rather than a measurement; " +
+          "over about 300 they merge and are undercounted. Both are reasons to plate again at a different volume.</p>",
+      });
+
+      function run() {
+        compute(result, () => {
+          const num = (v) => { const n = parseFloat(v); return isFinite(n) ? n : NaN; };
+          const dnaNg = num(st.dna) * parseFloat(st.dnaUnit);
+          let r;
+          try {
+            r = B.transformationEfficiency({ dnaNg, recoveryUL: num(st.recovery), platedUL: num(st.plated),
+              dilutionFactor: num(st.dilution), colonies: num(st.colonies) });
+          } catch (e) { return { error: e.message }; }
+
+          const { notes, grade } = B.transformationNotes(r);
+          const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+          const sci = (v) => {
+            if (!(v > 0)) return "0";
+            const e = Math.floor(Math.log10(v));
+            const mantissa = v / Math.pow(10, e);
+            return `${mantissa.toFixed(2)} × 10${String(e).split("").map((c) => SUP[c] || c).join("")}`;
+          };
+          const plain = (v) => (v >= 1e6 ? Math.round(v / 1e3).toLocaleString() + ",000" : Math.round(v).toLocaleString());
+
+          return {
+            primary: { label: "Transformation efficiency", value: sci(r.efficiency) + " CFU/µg" },
+            rows: [
+              ["Also written", plain(r.efficiency) + " CFU per µg"],
+              ["Fraction of the recovery plated", (r.fractionPlated * 100).toFixed(1) + "%"],
+              ["DNA actually on that plate", r.dnaPlatedNg < 1 ? (r.dnaPlatedNg * 1000).toFixed(1) + " pg" : r.dnaPlatedNg.toFixed(3) + " ng"],
+              ["If you had plated all of it", Math.round(r.totalTransformants).toLocaleString() + " colonies"],
+              ["Grade", grade.label],
+            ],
+            table: {
+              head: ["Preparation", "Usual range (CFU/µg)", ""],
+              rows: B.COMPETENCE_GRADES.filter((g) => g.min > 0).map((g) => [
+                g.label,
+                g.min >= 1e9 ? "> 10⁹" : g.min >= 1e7 ? "10⁷ – 10⁹" : "10⁵ – 10⁷",
+                grade.label === g.label ? "← yours" : ""]),
+            },
+            note: notes.map((n) => n.text).concat(grade.note).join(" "),
+          };
+        });
+      }
+
+      run();
+    },
+  });
+})(window.LK);
