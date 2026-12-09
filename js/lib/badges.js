@@ -71,6 +71,13 @@
     if (s.dayList.indexOf(d) < 0) { s.dayList.push(d); if (s.dayList.length > 400) s.dayList.shift(); }
     s.days = s.dayList.length;
 
+    // A browser may quietly throw local storage away when the device is short of space. Once there
+    // is something worth keeping, ask it not to. It is a request, not a guarantee.
+    if (root.navigator && navigator.storage && navigator.storage.persist && !s.askedPersist) {
+      s.askedPersist = true;
+      try { navigator.storage.persist(); } catch (e) { /* not available */ }
+    }
+
     const fresh = [];
     for (const b of BADGES) {
       if (s.earned[b.id]) continue;
@@ -114,8 +121,9 @@
     const wrap = h("div", { class: "page" });
     wrap.appendChild(h("header", { class: "hero" },
       h("h1", null, "Badges"),
-      h("p", { class: "lead" }, earned.length + " of " + BADGES.length + " found. They live in this browser only — "
-        + "nothing is sent anywhere, and clearing your site data clears them.")));
+      h("p", { class: "lead" }, earned.length + " of " + BADGES.length + " found. There is no account here, so they "
+        + "belong to this browser on this machine: nothing is sent anywhere, and clearing your site data clears them. "
+        + "You can carry them to another computer with the buttons at the foot of this page.")));
 
     const tile = (b, isLocked) => h("div", { class: "badge" + (isLocked ? " is-locked" : "") },
       emblem(b, isLocked),
@@ -131,6 +139,31 @@
       h("h2", { class: "group-title" }, "Still out there"),
       h("div", { class: "badge-grid" }, locked.map((b) => tile(b, true)))));
 
+    // There is no account, so a badge belongs to this browser on this machine. Moving to another
+    // one means carrying the record across — the same way the lab tools carry their data.
+    const saveBtn = h("button", { type: "button", class: "btn" }, "Save badges to a file");
+    saveBtn.addEventListener("click", () => LK.data.download("labkeeper-badges.json", JSON.stringify(load(), null, 2), "application/json"));
+    const file = h("input", { type: "file", accept: ".json,application/json", hidden: "" });
+    const loadBtn = h("button", { type: "button", class: "btn" }, "Restore from a file");
+    loadBtn.addEventListener("click", () => file.click());
+    file.addEventListener("change", () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const incoming = JSON.parse(String(reader.result));
+          if (!incoming || typeof incoming !== "object" || !incoming.earned) throw new Error("not a badge file");
+          save(merge(load(), incoming));
+          LK.toast("Badges restored");
+          location.reload();
+        } catch (e) { LK.toast("That file does not hold a badge record"); }
+      };
+      reader.readAsText(f);
+    });
+    wrap.appendChild(h("p", { class: "badge-foot" }, saveBtn, loadBtn, file,
+      h("span", { class: "mini" }, "Another computer, or a browser you are about to clear: save the record and restore it there. The two are merged, so nothing is lost either way.")));
+
     const toggle = h("input", { type: "checkbox" });
     toggle.checked = !s.off;
     toggle.addEventListener("change", () => { const cur = load(); cur.off = !toggle.checked; save(cur); });
@@ -140,5 +173,27 @@
     return wrap;
   }
 
-  LK.badges = { BADGES, record, announce, page, load, save };
+  /** Fold a saved record into this one: every badge found on either side, and the higher counts. */
+  function merge(into, from) {
+    const out = Object.assign({}, into);
+    out.earned = Object.assign({}, from.earned || {}, into.earned || {});
+    for (const [id, when] of Object.entries(from.earned || {})) {
+      if (!out.earned[id] || when < out.earned[id]) out.earned[id] = when;   // keep the earlier date
+    }
+    out.opens = Math.max(into.opens || 0, from.opens || 0);
+    out.exports = Math.max(into.exports || 0, from.exports || 0);
+    out.figures = Math.max(into.figures || 0, from.figures || 0);
+    out.night = !!(into.night || from.night);
+    out.early = !!(into.early || from.early);
+    out.offline = !!(into.offline || from.offline);
+    out.tools = Object.assign({}, from.tools || {});
+    for (const [id, n] of Object.entries(into.tools || {})) out.tools[id] = Math.max(n, out.tools[id] || 0);
+    out.categories = Array.from(new Set((into.categories || []).concat(from.categories || [])));
+    out.dayList = Array.from(new Set((into.dayList || []).concat(from.dayList || []))).sort().slice(-400);
+    out.days = out.dayList.length;
+    if (from.firstSeen && (!out.firstSeen || from.firstSeen < out.firstSeen)) out.firstSeen = from.firstSeen;
+    return out;
+  }
+
+  LK.badges = { BADGES, record, announce, page, load, save, merge };
 })(typeof globalThis !== "undefined" ? globalThis : this);

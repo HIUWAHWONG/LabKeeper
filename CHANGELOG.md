@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.1 (2026-12-08)
+
+* Badges can be saved to a file and restored on another computer; the two records are merged, so neither side loses anything. Without an account a badge belongs to one browser on one machine, and the page now says so plainly. The app also asks the browser for persistent storage once there is something worth keeping, so the record is less likely to be evicted when the device is short of space.
+
 ## 1.12.0 (2026-12-08)
 
 * **Badges.** Twelve small things worth noticing — ten different tools used, a calculation between midnight and five, a single tool reached for twenty-five times — with a quiet note in the corner when one turns up and a page of its own at **Badges** in the sidebar. They are kept in this browser like everything else: no account, no server, nothing sent anywhere, and the note can be switched off on that page. A day at the bench is mostly not interesting; this is a small aside, and it changes nothing about what the tools do.

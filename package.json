@@ -1,6 +1,6 @@
 {
   "name": "labkeeper",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "description": "Free, open-source calculators for the lab bench, running entirely in your browser.",
   "private": true,
   "license": "MIT",
