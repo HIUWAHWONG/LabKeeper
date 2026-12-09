@@ -33,7 +33,8 @@
     "Where do I find my rotor radius?",
     "On the rotor itself or in its manual &mdash; measured from the centre of rotation to the bottom of the tube. Microcentrifuge rotors are usually 7&ndash;9 cm."
    ]
-  ]
+  ],
+  "h1": "RCF &harr; RPM Centrifuge Speed Converter"
  },
  "copy-number": {
   "method": "<p><b>Copies = [Mass (g) × 6.022 × 10<sup>23</sup>] ÷ [Length (bp) × Avg. MW per base]</b></p><p>Standard average molecular weights: dsDNA = 660 g/mol/bp, ssDNA = 330 g/mol/nt, ssRNA = 340 g/mol/nt.</p>",
@@ -51,7 +52,8 @@
     "Can I mix units?",
     "Within one family, yes &mdash; mg/mL and ng/&micro;L are converted for you. You cannot mix molar with mass-per-volume units without a molecular weight."
    ]
-  ]
+  ],
+  "h1": "Dilution Calculator (C1V1 = C2V2)"
  },
  "ligation": {
   "method": "<p><b>Insert mass (ng) = Vector mass (ng) × (Insert bp ÷ Vector bp) × Molar Ratio</b></p><p>Standard cohesive-end (sticky) ligations typically use a <b>3:1</b> insert-to-vector molar ratio, while blunt-end ligations often require <b>5:1 to 7:1</b>.</p>",
@@ -69,7 +71,8 @@
     "Should I use the hydrated or anhydrous formula weight?",
     "Use the formula weight printed on the bottle you are weighing from, including any water of hydration (CaCl&sub2;&middot;2H&sub2;O is 147.01 g/mol, not 110.98)."
    ]
-  ]
+  ],
+  "h1": "Molarity &amp; Solution Mass Calculator"
  },
  "nucleic-acid": {
   "method": "<p><b>A260</b>: concentration (ng/µL) = A260 × factor × dilution, with factor 50 (dsDNA), 33 (ssDNA) or 40 (RNA).</p><p><b>Molecular weight</b> (average, as in common biochemistry calculators): dsDNA = bp × 617.96 + 36.04; ssDNA = nt × 308.97 + 18.02; ssRNA = nt × 320.5 + 159.0 g/mol. Moles = mass ÷ MW; copies = moles × 6.022 × 10²³.</p>",
@@ -78,7 +81,8 @@
     "My A260 is below 0.1. Is it reliable?",
     "Not very &mdash; that is close to the noise floor of most spectrophotometers. Use a fluorometric assay such as Qubit for low-concentration samples."
    ]
-  ]
+  ],
+  "h1": "DNA &amp; RNA Concentration and Quantity Calculator"
  },
  "oligo": {
   "method": "<p><b>Tm</b>: nearest-neighbor model with the SantaLucia (1998) unified parameters and the SantaLucia salt correction ΔS + 0.368·(N−1)·ln[Na⁺]; Tm = ΔH / (ΔS + R·ln(C/4)) − 273.15 for two non-complementary strands at C each. Values are checked against Biopython's <code>Tm_NN</code>. Mg²⁺ and dNTPs in a PCR buffer raise the real Tm; compare primers with each other under the same settings.</p><p><b>Basic Tm</b> (Wallace rule): 2·(A+T) + 4·(G+C), for short oligos only.</p><p><b>Molecular weight</b>: unmodified single-stranded DNA with a 5'-OH: A×313.21 + T×304.2 + C×289.18 + G×329.21 − 61.96 g/mol.</p>",
@@ -87,7 +91,8 @@
     "Why is my Tm different from my supplier's?",
     "Suppliers use different salt and oligo concentrations and sometimes different parameter sets. Compare primers under one set of settings rather than across tools."
    ]
-  ]
+  ],
+  "h1": "Primer &amp; Oligo Tm Calculator (SantaLucia 1998)"
  },
  "pcr-mix": {
   "method": "<p>Each total = volume per reaction × reactions × (1 + extra %). Water brings every reaction up to the reaction volume minus the template. Pipette the mix into each tube (reaction volume − template), then add template.</p>",
@@ -131,7 +136,8 @@
     "Why does my guide score low?",
     "Usually extreme GC content, a poly-T stretch, or a T immediately before the PAM. Pick another window nearby."
    ]
-  ]
+  ],
+  "h1": "CRISPR sgRNA Finder &amp; Off-target Check"
  },
  "de-analysis": {
   "method": "<p><b>This is a quick look at your data, not a replacement for DESeq2 or edgeR.</b> Use it to explore a matrix in seconds; for the analysis that goes into a paper use DESeq2 or edgeR, which model counts with a negative binomial distribution and share information across genes to estimate dispersion.</p><p>Values are log2(x + 1) transformed unless you mark them as already log2. For each gene: log2 fold change = mean(treated) &minus; mean(control) on the log scale; the p-value comes from Welch's t-test (unequal variances, Welch&ndash;Satterthwaite degrees of freedom); and FDR is the Benjamini&ndash;Hochberg adjustment across all genes. The volcano plot shows log2FC against &minus;log10(FDR).</p><p>There is no library-size normalisation, dispersion shrinkage, batch modelling or fold-change shrinkage. Normalise your matrix (TPM, FPKM or DESeq2-normalised counts) before pasting it in.</p>",
@@ -144,7 +150,8 @@
     "What format does the matrix need?",
     "CSV or TSV: first column gene names, remaining columns samples, first row a header. Then list which column numbers are control and which are treated."
    ]
-  ]
+  ],
+  "h1": "RNA-seq Differential Expression &amp; Volcano Plot (in your browser)"
  },
  "gibson": {
   "method": "<p>For a seamless insertion, each primer is built from two parts: a 3' annealing region that binds your insert, and a 5' tail copied from the vector sequence on that side of the insertion point. After PCR the product carries homology arms that overlap the linearised vector, which the Gibson exonuclease, polymerase and ligase mix joins without scars.</p><p>The forward primer tail is the end of the upstream vector sequence; the reverse primer tail is the reverse complement of the start of the downstream vector sequence. Tm is estimated for the annealing region only, with the GC-based formula Tm = 64.9 + 41 &times; (GC &minus; 16.4) / length, which is what matters for the PCR.</p>",
@@ -157,7 +164,8 @@
     "Does this work for In-Fusion and NEBuilder?",
     "Yes. All of these seamless cloning kits join fragments through terminal homology, so the primer design is the same."
    ]
-  ]
+  ],
+  "h1": "Gibson Assembly Primer Designer"
  },
  "heatmap": {
   "method": "<p>Each row (gene) is standardised to a Z-score: Z = (value &minus; row mean) / row standard deviation. That puts every gene on the same scale, so the colours show which samples are high or low <i>for that gene</i> rather than which genes are expressed most.</p><p>A row with no variation is left at zero. The image is drawn in your browser and can be downloaded as a PNG for figures or slides.</p>",
@@ -196,7 +204,8 @@
     "Why do my replicates not cluster?",
     "Common causes are a batch or processing-date effect, a swapped sample, or very low library complexity in one sample."
    ]
-  ]
+  ],
+  "h1": "PCA Plot Calculator for Expression Data"
  },
  "plasmid-map": {
   "method": "<p>Your plasmid is drawn as a circle of the length you give. Each feature is placed by its start and end position in base pairs, drawn as an arc with an arrowhead showing the strand, and labelled. Scale ticks mark positions around the backbone.</p><p>Enter one feature per line: name, start, end, strand (+ or &minus;) and an optional hex colour. The map is drawn in your browser and downloads as a PNG for notebooks, posters and plasmid records.</p>",
@@ -226,7 +235,8 @@
     "Can I use A280 if my protein has no Trp or Tyr?",
     "No &mdash; the extinction coefficient is near zero. Use a BCA or Bradford assay instead."
    ]
-  ]
+  ],
+  "h1": "Protein Molecular Weight &amp; pI Calculator"
  },
  "protein-wb": {
   "method": "<p><b>Standard curve:</b> least-squares linear regression of absorbance against the BSA standard concentrations, giving slope, intercept and R&sup2;. Sample concentrations come from (A &minus; intercept) / slope, times the dilution factor. An R&sup2; below about 0.99 usually means a pipetting error or a standard outside the assay's linear range.</p><p><b>Western loading:</b> sample volume = target micrograms / concentration; loading dye is added to its final strength (for example 1 volume of 4X dye per 3 volumes of sample) and lysis buffer makes every lane up to the same final volume, so equal amounts of protein are loaded in equal volumes.</p>",
@@ -252,7 +262,8 @@
     "How many reference genes should I use?",
     "One is common, but two or three stable genes averaged together is more reliable, especially across treatments or tissues."
    ]
-  ]
+  ],
+  "h1": "qPCR &Delta;&Delta;Ct Relative Expression Calculator"
  },
  "restriction": {
   "method": "<p>Your sequence is searched for the recognition sites of common restriction enzymes, counting both strands for non-palindromic sites. For a circular plasmid the sequence wraps around the origin; for linear DNA it does not.</p><p>Fragment sizes are the distances between consecutive cut positions &mdash; for circular DNA including the fragment that spans the origin &mdash; so you can predict the band pattern of a diagnostic digest on a gel. Enzymes are also listed as single cutters (useful for linearising) and non-cutters (safe to use elsewhere in your construct).</p>",
@@ -354,7 +365,8 @@
     "Hill slope far from 1?",
     "A slope much steeper than 1 can mean cooperativity, or just too few doses through the transition. A shallow slope often means a mixed population or a solubility limit. Either way it is a signal to look at the curve, not only the IC50."
    ]
-  ]
+  ],
+  "h1": "IC50 Dose-response Curve Fitter (4PL)"
  },
  "power": {
   "method": "<p>For two means, power is computed from the <b>noncentral t distribution</b>: with n per group, noncentrality δ = d·√(n/2) where d is Cohen's d, and power = P(|T<sub>df,δ</sub>| &gt; t<sub>crit</sub>). This is what G*Power does; the normal approximation found in textbooks understates power by several percentage points when n is small. Sample size is found by stepping n up until the target power is reached.</p><p>For two proportions, power uses the normal approximation to the binomial, with the variance pooled under the null hypothesis.</p>",
@@ -412,6 +424,90 @@
    [
     "Is this the same as IDT OligoAnalyzer?",
     "It uses the same nearest-neighbour parameters, so it will flag the same structures, but it scores mismatched duplexes more loosely. Use it to compare designs; use a full thermodynamic tool if you need the exact number."
+   ]
+  ]
+ },
+ "boxes": {
+  "methodTitle": "How the box map works",
+  "method": "<p>A box is a grid you fill in: <b>9&times;9</b> (81 positions, the usual 2-inch cryo box), <b>10&times;10</b>, <b>8&times;8</b>, <b>7&times;7</b>, <b>6&times;6</b>, <b>5&times;5</b> or <b>12&times;8</b>. Positions are named <code>A1 &hellip; I9</code> or <code>1 &hellip; 81</code>, whichever your lab writes on the lid.</p><p>Search runs across every box at once, so a vial is found by sample name instead of by remembering where it went. The printed sheet is scaled to fill a Letter page &mdash; wide boxes print landscape &mdash; so it can live on the freezer door next to the box.</p>",
+  "faq": [
+   [
+    "How many positions does a standard cryo box have?",
+    "A 2-inch cardboard or polycarbonate freezer box is normally a 9&times;9 grid of 81 positions. 10&times;10 (100 places) and 5&times;5 (25 places) racks are the other common sizes, and all of them are in the format list."
+   ],
+   [
+    "Where is the box map stored?",
+    "In your browser, on the device you are using. Nothing is uploaded. Export the file to move the map to another computer or to hand it to the lab."
+   ]
+  ]
+ },
+ "inventory": {
+  "methodTitle": "How the inventory works",
+  "method": "<p>One row per item: name, catalog or lot number, location, quantity and unit, the minimum you want on the shelf, an expiry date and an owner.</p><p>Two things are then worked out for you. Anything at or below its minimum is marked <b>low</b> or <b>out</b>, and anything past or close to its expiry date is marked <b>expired</b> or <b>expiring</b>. The <b>Needs attention</b> filter is your order list. Import and export are plain CSV, so a sheet you already keep can be moved in and out.</p>",
+  "faq": [
+   [
+    "Can I move an existing spreadsheet in?",
+    "Yes. Save it as CSV with one row per item and import it; the export gives the same shape back, so the two stay interchangeable."
+   ],
+   [
+    "Does this replace a shared lab inventory system?",
+    "No. It is a fast list for one bench or one person, with no account and no setup. A shared, audited, multi-user system is a different kind of tool."
+   ]
+  ]
+ },
+ "labels": {
+  "methodTitle": "How the labels are laid out",
+  "method": "<p>Labels are placed at the real millimetre dimensions of the sheet you choose, so what the browser prints lines up with the die cuts: cryovial 33 &times; 13 mm (5 &times; 20 per A4), cryovial 25 &times; 13 mm (7 &times; 20), tube 38 &times; 21 mm (5 &times; 13), rack or box lid 70 &times; 25 mm (2 &times; 10), and address 63.5 &times; 38.1 mm (3 &times; 7 per Letter &mdash; the Avery 5160 layout).</p><p>The text comes from a numbered series (<code>S1, S2, S3&hellip;</code>), a zero-padded series (<code>S01, S02&hellip;</code>) or one label per line of your own. A QR code can go on every label, with an optional prefix such as a URL or a box code, so a phone camera resolves the sample.</p>",
+  "faq": [
+   [
+    "How do I print onto a part-used sheet?",
+    "Set <b>Skip used labels</b> to the number already peeled off. Printing then starts at the next free position instead of wasting a sheet."
+   ],
+   [
+    "Why don't my labels line up with the sheet?",
+    "Print at 100% or <i>Actual size</i>. <i>Fit to page</i> shrinks the whole sheet by a few percent, which is enough to walk the labels off the die cuts by the bottom row."
+   ]
+  ]
+ },
+ "maintenance": {
+  "methodTitle": "How the schedule works",
+  "method": "<p>Each line is one piece of equipment: the task, where it lives, when it was last done, the interval in days and who is responsible. The next due date is <b>last done + interval</b>, and the list sorts so that whatever is overdue sits at the top.</p><p>The presets carry the usual intervals &mdash; pipette calibration and biosafety-cabinet certification yearly, CO<sub>2</sub> incubator calibration quarterly, &minus;80&nbsp;&deg;C filter and alarm check every six months, autoclave spore test and liquid-nitrogen top-up monthly. <b>Add to calendar</b> writes an .ics file with one all-day event per item and a reminder a week before, so the dates land in Outlook or Google Calendar with the rest of your week.</p>",
+  "faq": [
+   [
+    "How often should pipettes be calibrated?",
+    "Yearly is the common interval, dropping to quarterly for pipettes used in regulated or high-precision work. Follow your own SOP and the manufacturer's figure; the preset starts at 365 days and can be changed per pipette."
+   ],
+   [
+    "Can the whole lab share one schedule?",
+    "Not directly &mdash; the list lives in your browser. Export the calendar file and share that, or export the CSV and keep it on the group drive."
+   ]
+  ]
+ },
+ "plate": {
+  "methodTitle": "How the plate map works",
+  "method": "<p>Choose 96- or 384-well, drag across the wells to select a block, and give that block a type and a name &mdash; sample, standard, control, blank. Replicates and dilution series are drawn as a block rather than filled in well by well.</p><p><b>CSV</b> export gives one row per filled well (Well, Row, Column, Type, Name), which is the shape plate readers and qPCR instruments expect from a sample sheet. <b>PNG</b> export gives the coloured map to paste into a protocol or a notebook.</p>",
+  "faq": [
+   [
+    "Will the CSV go into my plate reader?",
+    "The columns are the common Well / Row / Column / Type / Name set, which most readers and qPCR instruments take directly or after matching columns in their import dialog. Software that insists on its own template is easiest to fill from this export."
+   ],
+   [
+    "Does it handle 6-, 24- or 48-well plates?",
+    "Not at the moment &mdash; 96 and 384 are the formats it draws. The smaller formats are easy enough to lay out by hand that they have not been worth adding yet."
+   ]
+  ]
+ },
+ "timers": {
+  "methodTitle": "How the timers work",
+  "method": "<p>Each timer stores the clock time it should finish rather than counting down inside the page, so timers survive a reload and keep running while you use another tool. Pick the step &mdash; spin, incubate, wash, block &mdash; and the length from the two rows of chips, and a named countdown starts in two taps.</p><p>When a timer ends it beeps, and shows a system notification as well if you allow notifications.</p>",
+  "faq": [
+   [
+    "Do the timers survive a reload?",
+    "Yes. The finish time is stored, so reloading the page or switching to another tool does not disturb a running timer. Closing the tab altogether does stop the beep, because nothing is left running to fire it."
+   ],
+   [
+    "Why did my timer ring late?",
+    "Browsers throttle hidden background tabs, so a timer in a buried tab can fire a little behind. For a step where seconds matter keep the tab visible, or use a hardware timer."
    ]
   ]
  }

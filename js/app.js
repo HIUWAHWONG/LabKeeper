@@ -431,6 +431,9 @@
   const infoEl = document.getElementById("page-info");
   const infoFor = infoEl ? infoEl.getAttribute("data-tool") || "" : null;
   if (infoEl) infoEl.remove();
+  // The article opens with an <h1> so that the raw HTML names the page without a script running.
+  // Once the app is up, the page header carries that title, so the spare heading comes out.
+  if (infoEl) { const seoH1 = infoEl.querySelector(".seo-h1"); if (seoH1) seoH1.remove(); }
   // The written background is worth having for readers and for search engines, but it is long and it
   // is not what anyone came for. It is folded away on a phone and open on a wide screen; either way
   // the text is in the page.

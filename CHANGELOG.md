@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0 (2026-12-08)
+
+* **Every page now names itself in plain HTML.** Each page opens with an `<h1>` written into the file rather than drawn by a script, so a crawler that does not run JavaScript still sees what the page is for. The app takes the heading out when it starts, since its own header already carries the title; the twelve tools people search for by name carry a fuller heading, such as "Primer & Oligo Tm Calculator (SantaLucia 1998)".
+* **The six lab-management pages had almost no text of their own.** Freezer box map, reagent inventory, tube labels, equipment schedule, plate layout and bench timers each had about 55 words and no questions answered, against 200–350 for the calculators, because they have no formula to print. They now explain how they work — box formats, label sheet dimensions, the CSV a plate reader expects, how a timer survives a reload — and answer the two questions each that people actually ask.
+* The questions on a tool page are marked up as `FAQPage` structured data alongside the existing `WebApplication` entry. Google has narrowed FAQ rich results to a few kinds of site, so this is unlikely to change how a result looks; it costs nothing and states plainly what the page holds.
+* **The social preview image still said LabKeeper.** It is redrawn as Xook, with the current mark, and `icons/og-image.svg` is now in the repository as its source so the two cannot drift apart again.
+
 ## 2.2.0 (2026-12-08)
 
 * **The advertising slots have their unit IDs, so they actually render.** They had been empty since the slots were built, and the code renders nothing without an ID — the site has been carrying no advertising at all. One slot below the tool list on the home page, one below the tool on each tool page; never inside a tool, so nothing moves under the pointer while someone is working.

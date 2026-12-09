@@ -119,14 +119,21 @@ out["index.html"] = render({
   tool: null,
   title: "Xook · Free lab calculators and tools for biology and chemistry",
   description: `${tools.length} free, private lab tools: molarity and dilutions, primer Tm, DNA/RNA quantity, qPCR ΔΔCt, cloning, cell seeding, plate layouts, freezer boxes and more. Runs entirely in your browser.`,
-  info: read("seo/home.html").trim() + "\n<h2>All tools</h2>\n" + allToolsList(),
+  info: '<h1 class="seo-h1">Xook &middot; Free lab calculators and tools for biology and chemistry</h1>\n'
+    + read("seo/home.html").trim() + "\n<h2>All tools</h2>\n" + allToolsList(),
   jsonld: { "@context": "https://schema.org", "@type": "WebSite", name: "Xook", url: SITE + "/",
     description: "Free, private calculators and tools for the lab bench." },
 });
 for (const t of tools) {
   const extra = seoText[t.id] || {};
-  const info = [`<h2>About the ${esc(t.title)} tool</h2>`, `<p>${esc(t.summary)}</p>`];
-  if (extra.method) info.push("<h3>How it's calculated</h3>", extra.method);
+  // The page's one <h1>, in the HTML rather than drawn by a script, so a crawler that does not run
+  // JavaScript still sees what the page is about. The app removes it when it mounts: its own header
+  // already carries the title, and two <h1>s on one screen would be one too many.
+  const info = [`<h1 class="seo-h1">${extra.h1 || esc(t.title)}</h1>`,
+    `<h2>About the ${esc(t.title)} tool</h2>`, `<p>${esc(t.summary)}</p>`];
+  // Tools that compute something explain the formula; the organisation tools (boxes, plate layouts,
+  // labels) have no formula to show, so they name their own heading instead.
+  if (extra.method) info.push(`<h3>${esc(extra.methodTitle || "How it's calculated")}</h3>`, extra.method);
   for (const [q, a] of extra.faq || []) info.push(`<h3>${esc(q)}</h3>`, `<p>${a}</p>`);
   info.push("<p>Runs entirely in your browser: nothing you enter is uploaded. Always double-check values that matter for an experiment.</p>");
   info.push(`<h2>More ${esc(t.category.toLowerCase())} tools</h2>`, "<p>" + tools.filter((x) => x.category === t.category && x.id !== t.id)
@@ -136,9 +143,17 @@ for (const t of tools) {
     title: `${t.title} – free online tool | Xook`,
     description: `${t.summary} Free, no sign-up, runs in your browser.`.slice(0, 300),
     info: info.join("\n"),
-    jsonld: { "@context": "https://schema.org", "@type": "WebApplication", name: t.title + " (Xook)", url: pageUrl(t),
-      description: t.summary, applicationCategory: "UtilitiesApplication", operatingSystem: "Any",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, isPartOf: { "@type": "WebSite", name: "Xook", url: SITE + "/" } },
+    jsonld: [
+      { "@context": "https://schema.org", "@type": "WebApplication", name: t.title + " (Xook)", url: pageUrl(t),
+        description: t.summary, applicationCategory: "UtilitiesApplication", operatingSystem: "Web Browser",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, isPartOf: { "@type": "WebSite", name: "Xook", url: SITE + "/" } },
+      // The questions on the page, marked up as questions. Google has limited FAQ rich results to a
+      // few kinds of site, so this is unlikely to change how the result looks; it costs nothing and
+      // it states plainly what the page holds.
+      ...(extra.faq && extra.faq.length ? [{ "@context": "https://schema.org", "@type": "FAQPage",
+        mainEntity: extra.faq.map(([q, a]) => ({ "@type": "Question", name: q,
+          acceptedAnswer: { "@type": "Answer", text: a } })) }] : []),
+    ],
   });
 }
 

@@ -22,9 +22,9 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Xook">
-  <link rel="stylesheet" href="css/app.css?v=d9e8fbda02">
+  <link rel="stylesheet" href="css/app.css?v=668cb91ff0">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4397402201565491" crossorigin="anonymous"></script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Tube labels & QR (Xook)","url":"https://xook.uk/labels-calculator","description":"Print numbered cryovial and tube labels, with QR codes, on standard label sheets.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"Xook","url":"https://xook.uk/"}}</script>
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"Tube labels & QR (Xook)","url":"https://xook.uk/labels-calculator","description":"Print numbered cryovial and tube labels, with QR codes, on standard label sheets.","applicationCategory":"UtilitiesApplication","operatingSystem":"Web Browser","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"Xook","url":"https://xook.uk/"}},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I print onto a part-used sheet?","acceptedAnswer":{"@type":"Answer","text":"Set \u003cb>Skip used labels\u003c/b> to the number already peeled off. Printing then starts at the next free position instead of wasting a sheet."}},{"@type":"Question","name":"Why don't my labels line up with the sheet?","acceptedAnswer":{"@type":"Answer","text":"Print at 100% or \u003ci>Actual size\u003c/i>. \u003ci>Fit to page\u003c/i> shrinks the whole sheet by a few percent, which is enough to walk the labels off the die cuts by the bottom row."}}]}]</script>
   <script>window.LK={adClient:"ca-pub-4397402201565491",adSlots:{"home":"5865708681","tool":"8363879511"}};</script>
   <script>if(!location.hash)history.replaceState(null,"","#/labels");</script>
 </head>
@@ -34,31 +34,38 @@
   <noscript><p style="padding:2rem">Xook needs JavaScript to run its tools.</p></noscript>
 
   <article id="page-info" class="page-info" data-tool="labels">
+    <h1 class="seo-h1">Tube labels &amp; QR</h1>
     <h2>About the Tube labels &amp; QR tool</h2>
     <p>Print numbered cryovial and tube labels, with QR codes, on standard label sheets.</p>
+    <h3>How the labels are laid out</h3>
+    <p>Labels are placed at the real millimetre dimensions of the sheet you choose, so what the browser prints lines up with the die cuts: cryovial 33 &times; 13 mm (5 &times; 20 per A4), cryovial 25 &times; 13 mm (7 &times; 20), tube 38 &times; 21 mm (5 &times; 13), rack or box lid 70 &times; 25 mm (2 &times; 10), and address 63.5 &times; 38.1 mm (3 &times; 7 per Letter &mdash; the Avery 5160 layout).</p><p>The text comes from a numbered series (<code>S1, S2, S3&hellip;</code>), a zero-padded series (<code>S01, S02&hellip;</code>) or one label per line of your own. A QR code can go on every label, with an optional prefix such as a URL or a box code, so a phone camera resolves the sample.</p>
+    <h3>How do I print onto a part-used sheet?</h3>
+    <p>Set <b>Skip used labels</b> to the number already peeled off. Printing then starts at the next free position instead of wasting a sheet.</p>
+    <h3>Why don't my labels line up with the sheet?</h3>
+    <p>Print at 100% or <i>Actual size</i>. <i>Fit to page</i> shrinks the whole sheet by a few percent, which is enough to walk the labels off the die cuts by the bottom row.</p>
     <p>Runs entirely in your browser: nothing you enter is uploaded. Always double-check values that matter for an experiment.</p>
     <h2>More lab management tools</h2>
     <p><a href="timers-calculator">Bench timers</a> · <a href="maintenance-calculator">Equipment schedule</a> · <a href="boxes-calculator">Freezer box map</a> · <a href="plate-calculator">Plate layout</a> · <a href="inventory-calculator">Reagent inventory</a></p>
   </article>
 
   <!-- Core (no external dependencies; works from a web server or opened as a local file) -->
-  <script src="js/version.js?v=d9e8fbda02"></script>
-  <script src="js/lib/units.js?v=d9e8fbda02"></script>
-  <script src="js/lib/bench.js?v=d9e8fbda02"></script>
-  <script src="js/lib/labdata.js?v=d9e8fbda02"></script>
-  <script src="js/lib/nucleic.js?v=d9e8fbda02"></script>
-  <script src="js/lib/plate.js?v=d9e8fbda02"></script>
-  <script src="js/lib/qr.js?v=d9e8fbda02"></script>
-  <script src="js/lib/solutions.js?v=d9e8fbda02"></script>
-  <script src="js/ui.js?v=d9e8fbda02"></script>
-  <script src="js/icons.js?v=d9e8fbda02"></script>
-  <script src="js/ads.js?v=d9e8fbda02"></script>
-  <script src="js/store.js?v=d9e8fbda02"></script>
-  <script src="js/tools-manifest.js?v=d9e8fbda02"></script>
+  <script src="js/version.js?v=668cb91ff0"></script>
+  <script src="js/lib/units.js?v=668cb91ff0"></script>
+  <script src="js/lib/bench.js?v=668cb91ff0"></script>
+  <script src="js/lib/labdata.js?v=668cb91ff0"></script>
+  <script src="js/lib/nucleic.js?v=668cb91ff0"></script>
+  <script src="js/lib/plate.js?v=668cb91ff0"></script>
+  <script src="js/lib/qr.js?v=668cb91ff0"></script>
+  <script src="js/lib/solutions.js?v=668cb91ff0"></script>
+  <script src="js/ui.js?v=668cb91ff0"></script>
+  <script src="js/icons.js?v=668cb91ff0"></script>
+  <script src="js/ads.js?v=668cb91ff0"></script>
+  <script src="js/store.js?v=668cb91ff0"></script>
+  <script src="js/tools-manifest.js?v=668cb91ff0"></script>
 
   <!-- Tools: one file per tool in js/tools/, listed automatically by the build script -->
-  <script src="js/tools/labels.js?v=d9e8fbda02"></script>
+  <script src="js/tools/labels.js?v=668cb91ff0"></script>
 
-  <script src="js/app.js?v=d9e8fbda02"></script>
+  <script src="js/app.js?v=668cb91ff0"></script>
 </body>
 </html>
