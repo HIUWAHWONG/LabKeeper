@@ -894,3 +894,12 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
 .brand-out { display: none !important; }
 .brand > div { min-width: 0; }
 .brand-sub { white-space: nowrap; font-size: 11.5px; }
+/* Keep Download SVG / PNG buttons tightly grouped */
+.fig-actions, .plot-actions, [class*="export"], .card-head > div:last-child {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+}
+.fig-actions > *, .plot-actions > * { margin-left: 0 !important; margin-right: 0 !important; }
+/* Add breathing room between input grids and bottom action button rows */
+.card > div + div:has(> button) {
+  margin-top: 16px !important;
+}
