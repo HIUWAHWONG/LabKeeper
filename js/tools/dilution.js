@@ -30,14 +30,20 @@
           const r = S.dilution({ c1: c1.value(), c1Unit: c1.unit(), v1: v1.base(), c2: c2.value(), c2Unit: c2.unit(), v2: v2.base() });
           const showConc = (base, unit) => U.fmt(U.concFromBase(base, unit)) + " " + unit;
           const label = { c1: "Stock concentration", v1: "Add stock", c2: "Final concentration", v2: "Final volume" }[r.solved];
-          const value = { c1: showConc(r.c1, c1.unit()), v1: U.best(r.v1, U.VOLUME).text, c2: showConc(r.c2, c2.unit()), v2: U.best(r.v2, U.VOLUME).text }[r.solved];
-          return {
-            primary: { label, value },
-            rows: [["Stock", U.best(r.v1, U.VOLUME).text], ["Diluent", U.best(r.diluent, U.VOLUME).text],
-              ["Final volume", U.best(r.v2, U.VOLUME).text], ["Dilution", "1 : " + U.fmt(r.factor)]],
-          };
+          const v1Text = U.best(r.v1, U.VOLUME).text;
+          const dilText = U.best(r.diluent, U.VOLUME).text;
+          const v2Text = U.best(r.v2, U.VOLUME).text;
+          const c1Text = showConc(r.c1, c1.unit());
+          const c2Text = showConc(r.c2, c2.unit());
+          const value = { c1: c1Text, v1: v1Text, c2: c2Text, v2: v2Text }[r.solved];
+          const alerts = [];
+          if (r.v1 > 0 && r.v1 < 1e-6) alerts.push("Stock volume V1 is under 1 µL (" + v1Text + "), hard to pipette accurately. Consider an intermediate 10× serial dilution.");
+          if (r.diluent > 0 && r.diluent < 1e-6) alerts.push("Diluent volume is under 1 µL (" + dilText + "); increase final volume V2 for better accuracy.");
+          const formula = `${c1Text} × ${v1Text} = ${c2Text} × ${v2Text} (1 : ${U.fmt(r.factor)})`;
+          return { primary: { label, value }, alerts, formula,
+            rows: [["Stock", v1Text], ["Diluent", dilText], ["Final volume", v2Text], ["Dilution", "1 : " + U.fmt(r.factor)]] };
         });
-      }
+      }          
       run();
     },
   });
