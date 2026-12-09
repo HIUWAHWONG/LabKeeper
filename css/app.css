@@ -903,3 +903,8 @@ button, a, .chip, .tool-card, summary, label { touch-action: manipulation; }
 .card > div + div:has(> button) {
   margin-top: 16px !important;
 }
+
+/* Fix 3-item space-between header in Heatmap, Venn, etc. (Title + SVG + PNG) */
+.card > div:first-child:has(> button + button) { justify-content: flex-start !important; gap: 8px !important; }
+.card > div:first-child:has(> button + button) > :first-child { margin-right: auto !important; }
+.card > div:first-child:has(> button + button) > button { margin-left: 0 !important; }
