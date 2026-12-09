@@ -76,6 +76,9 @@
       .then(() => byId(t.id) || t);
   }
 
+  // Tools already fetched, so hovering the same link twice does not ask twice. This was missing,
+  // which made every prefetch throw a ReferenceError under strict mode and silently disabled it.
+  const prefetched = {};
   function prefetch(id) {
     const t = byId(id);
     if (!t || prefetched[id] || typeof t.render === "function") return;
@@ -217,7 +220,8 @@
     try { cached = JSON.parse(localStorage.getItem("lk-visits") || "null"); } catch (e) { /* private mode */ }
     if (cached && cached.n) show(cached.n);                       // last known figure, straight away
     const today = new Date().toISOString().slice(0, 10);
-    const counted = visitPosted || (cached && cached.day === today);
+    const counted = visitPosted || (cached && cached.day === today)
+      || (LK.devIgnored && LK.devIgnored());   // ?dev=1 browsers read the figure, never add to it
     const method = counted ? "GET" : "POST";
     if (method === "POST") visitPosted = true;
     const ask = (retry) => fetch("/api/hits", { method, headers: { accept: "application/json" }, cache: "no-store" })
@@ -508,6 +512,21 @@
     return page;
   }
 
+  /**
+   * Point the address bar at the page this view would have been, for analytics that count paths.
+   *
+   * Only the path is touched; the hash and the query stay exactly as they are, because the router
+   * reads the hash and copied links carry their inputs in it. replaceState is what a single-page
+   * beacon listens for, so no event needs dispatching by hand.
+   */
+  function virtualPath(slug) {
+    try {
+      const want = (location.pathname.replace(/[^/]*$/, "") || "/") + slug;
+      if (want === location.pathname) return;
+      history.replaceState(history.state, "", want + location.search + location.hash);
+    } catch (e) { /* a file:// copy, or a browser that refuses: the tool still works */ }
+  }
+
   function route() {
     const { id, shared } = parseHash();
     if (id === "badges") {
@@ -527,6 +546,7 @@
     main.appendChild(t ? toolPage(t, shared) : homePage());
     main.appendChild(footer());
     document.title = t ? t.title + " · Xook" : "Xook · Free lab calculators and tools";
+    virtualPath(t ? t.id + "-calculator" : "");
     document.body.classList.remove("nav-open");
     renderNav();
     if (t) {

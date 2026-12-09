@@ -111,6 +111,30 @@ if (!(await page.locator(".tool-card").count())) note("index.html", "a search fo
 if (toolFiles.length) note("index.html", "searching downloaded tool files");
 if (seen.length) note("index.html", seen.join("; "));
 
+// ?dev=1 must stop this browser adding to the public visit figure, and must survive the next
+// page load: a flag that only works while the query is present would exclude nothing in practice.
+const hits = [];
+page.on("request", (r) => { if (r.url().includes("/api/hits")) hits.push(r.method()); });
+await page.goto(`${base}/index.html?dev=1`, { waitUntil: "networkidle" });
+const flag = await page.evaluate(() => localStorage.getItem("xook_dev_ignore"));
+if (flag !== "1") note("index.html", `?dev=1 did not set the flag (got ${JSON.stringify(flag)})`);
+hits.length = 0;
+await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
+await page.waitForTimeout(400);
+if (hits.includes("POST")) note("index.html", "a ?dev=1 browser still posted a visit");
+await page.goto(`${base}/index.html?dev=0`, { waitUntil: "networkidle" });
+if (await page.evaluate(() => localStorage.getItem("xook_dev_ignore"))) note("index.html", "?dev=0 did not clear the flag");
+await page.evaluate(() => localStorage.clear());
+
+// Opening a tool in the shell must move the path, or analytics that count paths see one page view
+// for the whole session. The hash has to survive it: the router reads it.
+await page.goto(`${base}/index.html`, { waitUntil: "networkidle" });
+await page.click('a[href="#/molarity"]');
+await page.waitForTimeout(300);
+const url = new URL(page.url());
+if (!url.pathname.endsWith("/molarity-calculator")) note("index.html", `the path did not follow the tool: ${url.pathname}`);
+if (url.hash !== "#/molarity") note("index.html", `the hash was lost: ${JSON.stringify(url.hash)}`);
+
 // ---- every tool page renders ----
 for (const id of ids) {
   const p = await ctx.newPage();

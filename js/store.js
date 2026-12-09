@@ -15,6 +15,26 @@
   // under whatever name they already have.
   const PICKER = { types: [{ description: "Xook data", accept: { "application/json": [".json", ".xook.json", ".labkeeper.json"] } }] };
 
+  /**
+   * Local testing should not show up in the public visit figure.
+   *
+   * Open any page with ?dev=1 once and this browser stops counting; ?dev=0 undoes it. The flag is
+   * read from the query on every boot, so it survives being set on one page and then navigating,
+   * and it is deliberately a plain localStorage key rather than part of a store: nothing else
+   * should be able to clear it by accident.
+   */
+  const DEV_KEY = "xook_dev_ignore";
+  function devIgnored() {
+    try {
+      const q = new URLSearchParams(location.search);
+      const flag = q.get("dev");
+      if (flag === "1" || flag === "true") localStorage.setItem(DEV_KEY, "1");
+      else if (flag === "0" || flag === "false") localStorage.removeItem(DEV_KEY);
+      return localStorage.getItem(DEV_KEY) === "1";
+    } catch (e) { return false; }   // private mode: count it
+  }
+  LK.devIgnored = devIgnored;
+
   function now() { return new Date().toISOString(); }
   function fmtTime(iso) {
     if (!iso) return "never";
