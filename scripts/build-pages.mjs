@@ -68,9 +68,12 @@ const pageUrl = (t) => (t ? `${SITE}/${t.id}-calculator` : `${SITE}/`);
 const scriptTags = (list) => list.map((f) => `  <script src="${assetUrl(f)}"></script>`).join("\n");
 // Search Console's ownership tag. It lives in site.json so it survives a rebuild: pasted straight
 // into a generated page it would be wiped by the next build, and CI would fail the --check.
-const verifyTag = site.googleVerification
-  ? `  <meta name="google-site-verification" content="${esc(site.googleVerification)}">`
-  : "";
+// A site answering on more than one hostname is more than one property in Search Console, and
+// each issues its own token, so this takes a list as readily as a single string.
+const verifyTokens = [].concat(site.googleVerification || []).filter(Boolean);
+const verifyTag = verifyTokens
+  .map((t) => `  <meta name="google-site-verification" content="${esc(t)}">`)
+  .join("\n");
 
 const fingerprintHtml = (html) => html
   .replace('href="css/app.css"', `href="${assetUrl("css/app.css")}"`)

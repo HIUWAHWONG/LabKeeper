@@ -8,5 +8,5 @@
     "tool": ""
   },
   "_adSlotsHelp": "Create two display ad units in AdSense and paste their slot IDs (the data-ad-slot numbers) here. Empty means no ad is shown.",
-  "_googleVerificationHelp": "Paste only the content value of the meta tag Google Search Console gives you (the long string, not the whole tag). The build then puts it in the head of every page. Empty means no tag."
+  "_googleVerificationHelp": "Paste only the content value of the meta tag Search Console gives you (the long string, not the whole tag). A list works too: a site on more than one hostname is more than one property, and each has its own token. Empty means no tag."
 }
