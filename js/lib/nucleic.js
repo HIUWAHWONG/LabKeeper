@@ -204,9 +204,215 @@
   }
 
 
+  // ---------- primer properties ----------
+  /** The longest run of one base: "ACGGGGTA" -> 4. A long run mis-anneals by sliding. */
+  function maxRun(seq) {
+    const s = clean(seq);
+    let best = 0, run = 0, prev = "";
+    for (const b of s) { run = b === prev ? run + 1 : 1; prev = b; if (run > best) best = run; }
+    return best;
+  }
+
+  /**
+   * 3' end stability: the nearest-neighbour free energy of the last `n` bases, in kcal/mol.
+   * Initiation is left out on purpose — this is the stack at the 3' end, not a whole duplex, and it
+   * is Primer3's MAX_END_STABILITY quantity. More negative means a 3' end that grips harder, which
+   * is what lets a primer extend from a partial match somewhere it should not.
+   */
+  function endStability(seq, n) {
+    const s = clean(seq);
+    const k = Math.min(n || 5, s.length);
+    const tail = s.slice(s.length - k);
+    let dg = 0;
+    for (let i = 0; i < tail.length - 1; i++) dg += nnFreeEnergy(tail.substr(i, 2)) || 0;
+    return dg;
+  }
+
+  /**
+   * The GC clamp: a G or C at the very 3' end helps the polymerase start, but more than three G or C
+   * in the last five makes that end stick wherever it lands. Returns both so a caller can ask for
+   * one and reject the other.
+   */
+  function gcClamp(seq, n) {
+    const s = clean(seq);
+    const tail = s.slice(Math.max(0, s.length - (n || 5)));
+    return { terminal: /[GC]$/.test(s), count: (tail.match(/[GC]/g) || []).length };
+  }
+
+  // ---------- primer design ----------
+  const DESIGN_MODES = {
+    pcr: { productMin: 200, productMax: 800, tmTarget: 60, tmTol: 3, tmDiffMax: 3,
+      maxSelfDimer: -8, maxCrossDimer: -9, maxHairpin: -3, maxEndStability: -9, maxRun: 5 },
+    qpcr: { productMin: 80, productMax: 200, tmTarget: 60, tmTol: 2, tmDiffMax: 1.5,
+      maxSelfDimer: -6, maxCrossDimer: -7, maxHairpin: -2, maxEndStability: -8, maxRun: 4 },
+  };
+
+  /**
+   * The cheap half: composition and melting temperature, all linear in the primer's length.
+   * Folding a primer on itself and against itself costs far more, so it is left to the step below
+   * and only paid for by the candidates that get that far — on a few thousand bases that is the
+   * difference between a tool that redraws as you type and one that locks the page for seconds.
+   */
+  function primerBasics(seq, o) {
+    const clamp = gcClamp(seq);
+    return { seq, length: seq.length, gc: gcPercent(seq), run: maxRun(seq), endDG: endStability(seq),
+      clamp3: clamp.terminal, clampCount: clamp.count,
+      tm: tmNearestNeighbor(seq, { oligoNM: (o && o.oligoNM) || 250, naMM: (o && o.naMM) || 50 }).tm };
+  }
+
+  /** The expensive half: what the primer does to itself. */
+  function primerStructure(p) {
+    const self = dimer(p.seq, p.seq);
+    const hp = hairpin(p.seq);
+    p.selfDimerDG = self ? self.dg : 0;
+    p.hairpinDG = hp ? hp.dg : 0;
+    return p;
+  }
+
+  /** Everything about one candidate, for a caller that wants the lot. */
+  function primerProperties(seq, o) { return primerStructure(primerBasics(seq, o)); }
+
+  /**
+   * Design PCR or qPCR primer pairs over a template.
+   *
+   * Candidates are every substring in the length range, kept only if each property is inside its
+   * limit; pairs are then every forward and reverse whose product length fits, scored and sorted.
+   * The score is a penalty: distance from the target Tm, distance from 50% GC, how far the product
+   * is from the middle of the wanted range, and what the dimer and hairpin energies cost. Nothing
+   * about it is Primer3's scoring, and it is not trying to be — the thermodynamics underneath are
+   * the same SantaLucia (1998) values, but which pair comes out on top is a judgement, and the
+   * numbers that judgement rests on are all shown so they can be disagreed with.
+   *
+   * When nothing survives, `rejected` says what did the rejecting, so the caller can tell the user
+   * which limit to relax rather than showing an empty table.
+   */
+  function designPrimers(template, opts) {
+    const o = Object.assign({
+      mode: "pcr", lenMin: 18, lenMax: 24, gcMin: 40, gcMax: 60,
+      requireClamp: true, maxPairs: 5, oligoNM: 250, naMM: 50,
+    }, DESIGN_MODES[(opts && opts.mode) || "pcr"], opts || {});
+
+    const full = clean(template);
+    const bad = invalidChars(full, "ACGT");
+    if (bad.length) throw new Error("The template needs A, C, G and T only (found: " + bad.join(", ") + ").");
+    const from = Math.max(0, (o.regionStart || 1) - 1);
+    const to = Math.min(full.length, o.regionEnd || full.length);
+    const seq = full.slice(from, to);
+    if (seq.length < o.productMin) {
+      throw new Error(`The template region is ${seq.length} bases, shorter than the smallest product you asked for (${o.productMin} bp).`);
+    }
+    if (o.lenMin < 10 || o.lenMax < o.lenMin) throw new Error("The primer length range makes no sense.");
+
+    const rejected = { tm: 0, gc: 0, run: 0, clamp: 0, hairpin: 0, selfDimer: 0, endStability: 0, crossDimer: 0 };
+    const tmLo = o.tmTarget - o.tmTol, tmHi = o.tmTarget + o.tmTol;
+
+    // Composition and Tm first, because they turn away most candidates for the price of reading the
+    // sequence once; only what survives is folded, which is the part that costs.
+    function keepBasic(p) {
+      let ok = true;
+      if (p.tm < tmLo || p.tm > tmHi) { rejected.tm++; ok = false; }
+      if (p.gc < o.gcMin || p.gc > o.gcMax) { rejected.gc++; ok = false; }
+      if (p.run > o.maxRun) { rejected.run++; ok = false; }
+      if (o.requireClamp && !p.clamp3) { rejected.clamp++; ok = false; }
+      if (p.clampCount > 3) { rejected.clamp++; ok = false; }
+      if (p.endDG < o.maxEndStability) { rejected.endStability++; ok = false; }
+      return ok;
+    }
+    function keepStructure(p) {
+      let ok = true;
+      if (p.hairpinDG < o.maxHairpin) { rejected.hairpin++; ok = false; }
+      if (p.selfDimerDG < o.maxSelfDimer) { rejected.selfDimer++; ok = false; }
+      return ok;
+    }
+
+    const forwards = [], reverses = [];
+    for (let i = 0; i + o.lenMin <= seq.length; i++) {
+      for (let L = o.lenMin; L <= o.lenMax && i + L <= seq.length; L++) {
+        const f = seq.substr(i, L);
+        const pf = primerBasics(f, o);
+        if (keepBasic(pf) && keepStructure(primerStructure(pf))) {
+          forwards.push(Object.assign(pf, { start: from + i, end: from + i + L - 1, strand: 1 }));
+        }
+        // The reverse primer is the reverse complement of the same stretch; its 3' end sits at i.
+        const pr = primerBasics(reverseComplement(f), o);
+        if (keepBasic(pr) && keepStructure(primerStructure(pr))) {
+          reverses.push(Object.assign(pr, { start: from + i, end: from + i + L - 1, strand: -1 }));
+        }
+      }
+    }
+
+    // Pair by product length. Reverses are sorted by where they end on the template, so for each
+    // forward only the slice that gives an allowed product is looked at, rather than all of them.
+    reverses.sort((a, b) => a.end - b.end);
+    const ends = reverses.map((r) => r.end);
+    const lower = (v) => { let lo = 0, hi = ends.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ends[m] < v) lo = m + 1; else hi = m; } return lo; };
+    const midProduct = (o.productMin + o.productMax) / 2;
+    // Checking one forward against one reverse for a cross dimer costs about as much as everything
+    // else about that pair put together, and on a few thousand bases there are hundreds of thousands
+    // of pairs. So the pairs are first scored on what is already known — the two melting
+    // temperatures, the composition, the product length — and only the best few hundred of those are
+    // ever folded against each other. A pair good enough to be in the final five is in that shortlist
+    // on the cheap score alone unless its cross dimer is what makes it good, which cannot happen:
+    // the cross dimer only ever counts against a pair.
+    const SHORTLIST = Math.max(200, o.maxPairs * 40);
+    const partial = [];
+    let considered = 0;
+    for (const f of forwards) {
+      const a = lower(f.start + o.productMin - 1), b = lower(f.start + o.productMax);
+      for (let k = a; k < b; k++) {
+        const r = reverses[k];
+        if (r.start <= f.end) continue;                       // the two primers must not overlap
+        const dTm = Math.abs(f.tm - r.tm);
+        if (dTm > o.tmDiffMax) continue;
+        considered++;
+        const product = r.end - f.start + 1;
+        const base =
+          Math.abs(f.tm - o.tmTarget) + Math.abs(r.tm - o.tmTarget) + 2 * dTm +
+          (Math.abs(f.gc - 50) + Math.abs(r.gc - 50)) / 10 +
+          Math.abs(product - midProduct) / Math.max(1, o.productMax - o.productMin) +
+          Math.max(0, -f.hairpinDG - 1) / 2 + Math.max(0, -r.hairpinDG - 1) / 2;
+        partial.push({ f, r, product, dTm, base });
+      }
+    }
+    partial.sort((a, b) => a.base - b.base);
+
+    const pairs = [];
+    for (const c of partial.slice(0, SHORTLIST)) {
+      const cross = dimer(c.f.seq, c.r.seq);
+      const crossDG = cross ? cross.dg : 0;
+      if (crossDG < o.maxCrossDimer) { rejected.crossDimer++; continue; }
+      pairs.push({ forward: c.f, reverse: c.r, product: c.product, dTm: c.dTm, crossDimerDG: crossDG,
+        penalty: c.base + Math.max(0, -crossDG - 3) / 2,
+        risk: dimerRisk(Math.min(crossDG, c.f.selfDimerDG, c.r.selfDimerDG)) });
+    }
+    pairs.sort((a, b) => a.penalty - b.penalty);
+
+    // Five rows should be five designs. A primer shifted by a base, or the same reverse paired with
+    // four different forwards, is one design wearing hats, so each 3' end is used once across the
+    // list and anything sharing one is passed over however good its score.
+    const usedF = new Set(), usedR = new Set(), top = [];
+    for (const p of pairs) {
+      if (usedF.has(p.forward.end) || usedR.has(p.reverse.start)) continue;
+      usedF.add(p.forward.end); usedR.add(p.reverse.start);
+      top.push(p);
+      if (top.length >= o.maxPairs) break;
+    }
+    return { pairs: top, candidates: { forward: forwards.length, reverse: reverses.length },
+      considered, rejected, region: { start: from + 1, end: to },
+      templateGC: gcPercent(seq), settings: o };
+  }
+
+  /** A word for how much a duplex of this energy matters, so a table can say more than a number. */
+  function dimerRisk(dg) {
+    if (dg > -4) return "low";
+    if (dg > -7) return "moderate";
+    return "high";
+  }
+
   const api = { AVOGADRO, A260_FACTOR, clean, invalidChars, complement, reverseComplement, counts, gcPercent,
     tmWallace, tmNearestNeighbor, oligoMW, a260Concentration, purityNote, polymerMW, massToMoles, molesToMass,
-    NN, INIT_GC, INIT_AT, nnFreeEnergy, dimer, hairpin, runEnergy, loopPenalty };
+    NN, INIT_GC, INIT_AT, nnFreeEnergy, dimer, hairpin, runEnergy, loopPenalty,
+    maxRun, endStability, gcClamp, primerBasics, primerStructure, primerProperties, designPrimers, dimerRisk, DESIGN_MODES };
   root.LK = root.LK || {};
   root.LK.nucleic = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

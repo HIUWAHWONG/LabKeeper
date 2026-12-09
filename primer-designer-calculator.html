@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PCR &amp; qPCR primer designer – free online tool | Xook</title>
+  <meta name="description" content="Design PCR or qPCR primer pairs over a template, with Tm, GC, dimer risk and where they land. Free, no sign-up, runs in your browser.">
+  <link rel="canonical" href="https://xook.uk/primer-designer-calculator">
+  <meta name="google-site-verification" content="0sJf8hsMiy1S4wUffCa4X7WOjq4NGqZ2ISZtxPC_Bv8">
+  <meta name="google-site-verification" content="JmU5wnEdYSIgFy0CWTzih2SaaBg5P3X4k5Trt2Roc74">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Xook">
+  <meta property="og:title" content="PCR &amp; qPCR primer designer – free online tool | Xook">
+  <meta property="og:description" content="Design PCR or qPCR primer pairs over a template, with Tm, GC, dimer risk and where they land. Free, no sign-up, runs in your browser.">
+  <meta property="og:url" content="https://xook.uk/primer-designer-calculator">
+  <meta property="og:image" content="https://xook.uk/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Xook">
+  <link rel="stylesheet" href="css/app.css?v=198c52cf2a">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4397402201565491" crossorigin="anonymous"></script>
+  <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"PCR & qPCR primer designer (Xook)","url":"https://xook.uk/primer-designer-calculator","description":"Design PCR or qPCR primer pairs over a template, with Tm, GC, dimer risk and where they land.","applicationCategory":"UtilitiesApplication","operatingSystem":"Web Browser","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"Xook","url":"https://xook.uk/"}},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does this check that the primers are specific?","acceptedAnswer":{"@type":"Answer","text":"No, and nothing in a browser can. Every primer here is judged on itself and on its partner &mdash; melting temperature, composition, what it does to itself and to the other primer &mdash; and on nothing else in the genome it came from. A pair can meet every condition on this page and still prime in several other places. Before ordering for anything more complicated than a plasmid, put the pair through NCBI Primer-BLAST against the right genome. That is a search of the whole genome, which is why it is a server's job and not this page's."}},{"@type":"Question","name":"Why does it find nothing for my sequence?","acceptedAnswer":{"@type":"Answer","text":"Usually because the template cannot reach the melting temperature you asked for inside the length you allowed. An AT-rich stretch will not make 60 &deg;C in 24 bases at 40&ndash;60% GC, and a GC-rich one overshoots. When nothing fits, the tool says which condition turned away the most candidates and what to relax, and shows the template's own GC content, rather than returning an empty table or forcing out a pair that will not work."}},{"@type":"Question","name":"Why is the qPCR product so short?","acceptedAnswer":{"@type":"Answer","text":"A short amplicon amplifies closer to full efficiency each cycle, which is what the &Delta;&Delta;Ct arithmetic assumes, and it is less affected by partly degraded RNA. 80&ndash;200 bp is the usual compromise; much shorter and primer dimers start to overlap the product on a melt curve."}},{"@type":"Question","name":"What is the 3' end stability, and why does it matter?","acceptedAnswer":{"@type":"Answer","text":"It is the free energy of the last five bases taken as a stack of nearest neighbours. A very stable 3' end grips hard even where the rest of the primer matches poorly, which is exactly how a primer extends somewhere it should not. A 3' end that is too stable is rejected here for the same reason Primer3 rejects it."}},{"@type":"Question","name":"Can I use these for cloning with overhangs?","acceptedAnswer":{"@type":"Answer","text":"Design the annealing part here, then add your restriction site or Gibson overlap to the 5' end. The 5' end does not take part in the first round of annealing, so the Tm reported here is the one that matters for the first few cycles. The Gibson cloning primers tool does the overlap arithmetic for you."}}]}]</script>
+  <script>window.LK={adClient:"ca-pub-4397402201565491",adSlots:{"home":"5865708681","tool":"8363879511"}};</script>
+  <script>if(!location.hash)history.replaceState(null,"","#/primer-designer");</script>
+</head>
+<body>
+  <!-- GENERATED by scripts/build-pages.mjs from scripts/page-template.html. Edit the template, not this file. -->
+  <div id="app"></div>
+  <noscript><p style="padding:2rem">Xook needs JavaScript to run its tools.</p></noscript>
+
+  <article id="page-info" class="page-info" data-tool="primer-designer">
+    <h1 class="seo-h1">PCR &amp; qPCR Primer Designer (Tm, GC clamp, dimers)</h1>
+    <h2>About the PCR &amp; qPCR primer designer tool</h2>
+    <p>Design PCR or qPCR primer pairs over a template, with Tm, GC, dimer risk and where they land.</p>
+    <h3>How the pairs are chosen</h3>
+    <p>Every substring of the template inside the length range is a candidate. Each one is measured: melting temperature by the nearest-neighbour model with the SantaLucia (1998) parameters and salt correction, GC content, the longest run of a single base, whether the 3' end carries a G or C and how many of the last five bases are G or C, the free energy of the last five bases as a stack &mdash; the 3' end stability that lets a primer extend from a partial match &mdash; and what the primer does folded on itself and annealed to itself.</p><p>Whatever survives is paired with every reverse candidate giving a product in range, rejecting pairs whose melting temperatures differ by more than the preset allows or that anneal to each other. The ranking is a penalty: distance from the target Tm, the gap between the two, distance from 50% GC, distance from the middle of the product range, and what the hairpins and dimers cost. Each 3' end is used once across the list, so five rows are five designs rather than one design shifted five times.</p><p><b>Standard PCR</b> aims at a 200&ndash;800 bp product and allows 3 &deg;C of spread. <b>qPCR</b> aims at 80&ndash;200 bp, allows 2 &deg;C, keeps the two primers within 1.5 &deg;C of each other and is stricter about dimers, because a dimer in a SYBR reaction is counted as product.</p>
+    <h3>Does this check that the primers are specific?</h3>
+    <p>No, and nothing in a browser can. Every primer here is judged on itself and on its partner &mdash; melting temperature, composition, what it does to itself and to the other primer &mdash; and on nothing else in the genome it came from. A pair can meet every condition on this page and still prime in several other places. Before ordering for anything more complicated than a plasmid, put the pair through NCBI Primer-BLAST against the right genome. That is a search of the whole genome, which is why it is a server's job and not this page's.</p>
+    <h3>Why does it find nothing for my sequence?</h3>
+    <p>Usually because the template cannot reach the melting temperature you asked for inside the length you allowed. An AT-rich stretch will not make 60 &deg;C in 24 bases at 40&ndash;60% GC, and a GC-rich one overshoots. When nothing fits, the tool says which condition turned away the most candidates and what to relax, and shows the template's own GC content, rather than returning an empty table or forcing out a pair that will not work.</p>
+    <h3>Why is the qPCR product so short?</h3>
+    <p>A short amplicon amplifies closer to full efficiency each cycle, which is what the &Delta;&Delta;Ct arithmetic assumes, and it is less affected by partly degraded RNA. 80&ndash;200 bp is the usual compromise; much shorter and primer dimers start to overlap the product on a melt curve.</p>
+    <h3>What is the 3' end stability, and why does it matter?</h3>
+    <p>It is the free energy of the last five bases taken as a stack of nearest neighbours. A very stable 3' end grips hard even where the rest of the primer matches poorly, which is exactly how a primer extends somewhere it should not. A 3' end that is too stable is rejected here for the same reason Primer3 rejects it.</p>
+    <h3>Can I use these for cloning with overhangs?</h3>
+    <p>Design the annealing part here, then add your restriction site or Gibson overlap to the 5' end. The 5' end does not take part in the first round of annealing, so the Tm reported here is the one that matters for the first few cycles. The Gibson cloning primers tool does the overlap arithmetic for you.</p>
+    <p>Runs entirely in your browser: nothing you enter is uploaded. Always double-check values that matter for an experiment.</p>
+    <h2>More cloning &amp; pcr tools</h2>
+    <p><a href="ligation-calculator">DNA ligation</a> · <a href="gibson-calculator">Gibson cloning primers</a> · <a href="pcr-mix-calculator">PCR master mix</a> · <a href="plasmid-map-calculator">Plasmid map maker</a> · <a href="oligo-calculator">Primer &amp; oligo</a> · <a href="dimer-calculator">Primer dimer &amp; hairpin</a> · <a href="restriction-calculator">Restriction digest</a></p>
+    <h2>Often used with</h2>
+    <p><a href="qpcr-calculator">qPCR ΔΔCt &amp; efficiency</a></p>
+  </article>
+
+  <!-- Core (no external dependencies; works from a web server or opened as a local file) -->
+  <script src="js/version.js?v=198c52cf2a"></script>
+  <script src="js/lib/units.js?v=198c52cf2a"></script>
+  <script src="js/lib/bench.js?v=198c52cf2a"></script>
+  <script src="js/lib/labdata.js?v=198c52cf2a"></script>
+  <script src="js/lib/nucleic.js?v=198c52cf2a"></script>
+  <script src="js/lib/plate.js?v=198c52cf2a"></script>
+  <script src="js/lib/qr.js?v=198c52cf2a"></script>
+  <script src="js/lib/solutions.js?v=198c52cf2a"></script>
+  <script src="js/ui.js?v=198c52cf2a"></script>
+  <script src="js/icons.js?v=198c52cf2a"></script>
+  <script src="js/ads.js?v=198c52cf2a"></script>
+  <script src="js/store.js?v=198c52cf2a"></script>
+  <script src="js/tools-manifest.js?v=198c52cf2a"></script>
+
+  <!-- Tools: one file per tool in js/tools/, listed automatically by the build script -->
+  <script src="js/lib/plot.js?v=198c52cf2a"></script>
+  <script src="js/lib/figui.js?v=198c52cf2a"></script>
+  <script src="js/tools/primer-designer.js?v=198c52cf2a"></script>
+
+  <script src="js/app.js?v=198c52cf2a"></script>
+</body>
+</html>

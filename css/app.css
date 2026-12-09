@@ -588,6 +588,19 @@ body.static { background: var(--bg); }
 .fig-slider.is-off { opacity: .4; }
 .fig-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .chart-switch { margin-bottom: 10px; }
+/* Primer table: the sequence is the thing being read, so it gets the monospace and the room, and a
+   rule between pairs rather than between every row keeps a forward and its reverse together. */
+.pd-table td { vertical-align: middle; }
+.pd-seq { font-size: 12px; letter-spacing: .02em; word-break: break-all; }
+/* The sequence is what the reader is here for; the numbers around it can have what is left. */
+.pd-seq-cell { width: 1%; white-space: nowrap; }
+.pd-table td:not(.pd-seq-cell), .pd-table th { white-space: nowrap; }
+.pd-table td .btn-copy { margin: 2px 0 0; padding: 2px 8px; font-size: 11px; }
+.pd-table tr.pd-first td { border-top: 1px solid var(--line); }
+.pd-risk { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.pd-low { background: var(--soft-green); color: var(--ink-green); }
+.pd-moderate { background: var(--soft-orange); color: var(--ink-orange); }
+.pd-high { background: var(--soft-red); color: var(--ink-red); }
 .fig-appearance > summary, .fig-data > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .fig-data textarea { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; }
 .fig-hint { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }

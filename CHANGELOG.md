@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.0 (2026-12-09)
+
+* **New tool: PCR & qPCR primer designer.** Paste a template, pick Standard PCR or qPCR, and get five pairs with their melting temperatures, composition, dimer risk and a diagram of where they land on the template. Each 3' end is used once across the five, so they are five designs rather than one shifted five times.
+* **It will not pretend.** When nothing meets the conditions, it names the condition that turned away the most candidates, says which one to relax and what the template's own GC content is, and shows the full breakdown — instead of an empty table or a forced pair that will not work. And it says, on the page and in the FAQ, that nothing here checks specificity: every primer is judged on itself and its partner and on nothing else in the genome it came from, so anything beyond a plasmid wants Primer-BLAST, which needs a whole genome and cannot be done in a browser.
+* The search is `designPrimers` in `js/lib/nucleic.js`, with `maxRun`, `endStability` (Primer3's 3'-end stability, hand-checked against the SantaLucia table) and `gcClamp` alongside it. Fourteen tests check that every pair returned really meets every condition it was given, that each primer is on the template where it says it is, that a region narrows the search, and that an AT-rich template reports why rather than going quiet.
+* It is also fast enough to redraw as you type: composition and Tm turn away most candidates before anything is folded, and pairs are shortlisted on what is already known before any cross-dimer is computed. A 5,000-base template went from 5.5 seconds to 0.8.
+* **Tools in different categories can now point at each other.** The list at the foot of each page only reaches tools alongside it in the same category; seven pairs that belong to the same piece of bench work — the primer designer and qPCR, the blot and the standard curve, kinetics and the dilution series — now link both ways. A test fails if a link is one-way or points at nothing.
+
 ## 2.7.0 (2026-12-09)
 
 * **New tool: Enzyme kinetics & inhibitors.** Two jobs that are not the same job, so they are two modes rather than one crowded page. The **simulator** has Vmax, Km and [I]/Ki on sliders and the four inhibitor cases on a menu, draws the uninhibited curve in grey beside the inhibited one, and marks Vmax as the ceiling and Km where the curve is half way there — switch to the double reciprocal and the lines meet on the y axis for competitive, on the x axis for non-competitive, and never for uncompetitive, which is the quickest way to tell them apart. **Your data** takes a substrate column and a rate column and fits Km and Vmax with standard errors, a 95% interval and r², exporting the curve as SVG or PNG.

@@ -20,7 +20,8 @@
     "privacy.title": "Privacy – Xook",
     "privacy.description": "What Xook stores on your device, what never leaves your computer, and how the advertising on the site works.",
     "manifest.name": "Xook – lab tools",
-    "manifest.shortName": "Xook"
+    "manifest.shortName": "Xook",
+    "tool.alsoSee": "Often used with"
   },
   "tools": {}
 }

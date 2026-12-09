@@ -218,6 +218,15 @@ for (const locale of LOCALES) {
     info.push(`<h2>${esc(S(locale, "tool.related", { category: t.category.toLowerCase() }))}</h2>`,
       "<p>" + tools.filter((x) => x.category === tool.category && x.id !== tool.id)
         .map((x) => `<a href="${x.id}-calculator">${esc(toolText(locale, x).title)}</a>`).join(" · ") + "</p>");
+    // Tools in another category that belong to the same piece of bench work: the category list
+    // already links everything alongside, so this is only for the ones it cannot reach. Each pair is
+    // written by hand in seo/tools.json, in both directions, and a link is only worth having where
+    // somebody finishing one tool would really open the other.
+    const alsoSee = (extra.related || []).map((id) => tools.find((x) => x.id === id)).filter(Boolean);
+    if (alsoSee.length) {
+      info.push(`<h2>${esc(S(locale, "tool.alsoSee"))}</h2>`,
+        "<p>" + alsoSee.map((x) => `<a href="${x.id}-calculator">${esc(toolText(locale, x).title)}</a>`).join(" · ") + "</p>");
+    }
     out[pageFile(tool, locale)] = render({
       tool, locale,
       title: S(locale, "tool.title", { title: t.title }),

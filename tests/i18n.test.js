@@ -157,3 +157,17 @@ test("the offline cache holds every language's pages, not only the first one's",
   assert.ok(sw.includes("xx/oligo-calculator.html"), "the second language's tool pages are not cached");
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("every cross-category link points at a tool that exists, and points back", () => {
+  const seo = JSON.parse(read("seo", "tools.json"));
+  const manifest = read("js", "tools-manifest.js");
+  const ids = new Set([...manifest.matchAll(/"id": "([^"]+)"/g)].map((m) => m[1]));
+  for (const [id, entry] of Object.entries(seo)) {
+    for (const other of (entry && entry.related) || []) {
+      assert.ok(ids.has(other), `${id} links to "${other}", which is not a tool`);
+      assert.notStrictEqual(other, id, `${id} links to itself`);
+      const back = (seo[other] && seo[other].related) || [];
+      assert.ok(back.includes(id), `${id} links to ${other}, but ${other} does not link back`);
+    }
+  }
+});

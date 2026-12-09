@@ -24,6 +24,9 @@
     "How many cells should I count?",
     "Aim for 20&ndash;200 cells per large square across at least four squares; outside that range the count is unreliable."
    ]
+  ],
+  "related": [
+   "doubling"
   ]
  },
  "centrifuge": {
@@ -53,7 +56,10 @@
     "Within one family, yes &mdash; mg/mL and ng/&micro;L are converted for you. You cannot mix molar with mass-per-volume units without a molecular weight."
    ]
   ],
-  "h1": "Dilution Calculator (C1V1 = C2V2)"
+  "h1": "Dilution Calculator (C1V1 = C2V2)",
+  "related": [
+   "enzyme-kinetics"
+  ]
  },
  "ligation": {
   "method": "<p><b>Insert mass (ng) = Vector mass (ng) × (Insert bp ÷ Vector bp) × Molar Ratio</b></p><p>Standard cohesive-end (sticky) ligations typically use a <b>3:1</b> insert-to-vector molar ratio, while blunt-end ligations often require <b>5:1 to 7:1</b>.</p>",
@@ -92,7 +98,10 @@
     "Suppliers use different salt and oligo concentrations and sometimes different parameter sets. Compare primers under one set of settings rather than across tools."
    ]
   ],
-  "h1": "Primer &amp; Oligo Tm Calculator (SantaLucia 1998)"
+  "h1": "Primer &amp; Oligo Tm Calculator (SantaLucia 1998)",
+  "related": [
+   "crispr"
+  ]
  },
  "pcr-mix": {
   "method": "<p>Each total = volume per reaction × reactions × (1 + extra %). Water brings every reaction up to the reaction volume minus the template. Pipette the mix into each tube (reaction volume − template), then add template.</p>",
@@ -110,6 +119,9 @@
     "How much should I put in each tube?",
     "Enough that the transfer volume is comfortable to pipette: with a 1:10 series and 1 mL per tube you move 100 &micro;L each step."
    ]
+  ],
+  "related": [
+   "enzyme-kinetics"
   ]
  },
  "codon-opt": {
@@ -123,6 +135,9 @@
     "Does it add a stop codon or cloning sites?",
     "No. Add your own stop codon, Kozak sequence, tags and restriction or Gibson overhangs around the output."
    ]
+  ],
+  "related": [
+   "protein-mw"
   ]
  },
  "crispr": {
@@ -137,7 +152,10 @@
     "Usually extreme GC content, a poly-T stretch, or a T immediately before the PAM. Pick another window nearby."
    ]
   ],
-  "h1": "CRISPR sgRNA Finder &amp; Off-target Check"
+  "h1": "CRISPR sgRNA Finder &amp; Off-target Check",
+  "related": [
+   "oligo"
+  ]
  },
  "de-analysis": {
   "method": "<p><b>This is a quick look at your data, not a replacement for DESeq2 or edgeR.</b> Use it to explore a matrix in seconds; for the analysis that goes into a paper use DESeq2 or edgeR, which model counts with a negative binomial distribution and share information across genes to estimate dispersion.</p><p>Values are log2(x + 1) transformed unless you mark them as already log2. For each gene: log2 fold change = mean(treated) &minus; mean(control) on the log scale; the p-value comes from Welch's t-test (unequal variances, Welch&ndash;Satterthwaite degrees of freedom); and FDR is the Benjamini&ndash;Hochberg adjustment across all genes. The volcano plot shows log2FC against &minus;log10(FDR).</p><p>There is no library-size normalisation, dispersion shrinkage, batch modelling or fold-change shrinkage. Normalise your matrix (TPM, FPKM or DESeq2-normalised counts) before pasting it in.</p>",
@@ -236,7 +254,10 @@
     "No &mdash; the extinction coefficient is near zero. Use a BCA or Bradford assay instead."
    ]
   ],
-  "h1": "Protein Molecular Weight &amp; pI Calculator"
+  "h1": "Protein Molecular Weight &amp; pI Calculator",
+  "related": [
+   "codon-opt"
+  ]
  },
  "protein-wb": {
   "method": "<p><b>Standard curve</b>: least-squares straight line of absorbance against the BSA standards, giving slope, intercept and R&sup2;. A sample's concentration is (OD &minus; intercept) / slope, times its dilution factor. The &plusmn; figure beside it is the 95% confidence interval on that back-calculation, which widens towards the ends of the curve and with a poorer fit &mdash; it is what tells you whether two lanes really differ.</p><p><b>Loading</b>: dye = well volume &divide; the buffer's strength (20 &micro;L in 5&times; buffer takes 4 &micro;L of dye); sample = micrograms per lane &divide; concentration; lysis buffer makes every lane up to the same final volume, so equal protein is loaded in equal volumes.</p><p><b>What gets flagged</b>: a reading above the top standard or below the bottom one, because that concentration is extrapolated rather than measured; a reading below the blank, which gives a negative concentration and means the plate rather than the sample; an R&sup2; under 0.98, where the line is no longer describing the standards; and a sample too dilute to reach the target micrograms in the well, with the most that will fit.</p>",
@@ -253,6 +274,9 @@
     "BCA or Bradford?",
     "BCA tolerates detergents such as those in RIPA; Bradford does not, but tolerates reducing agents. Use the matching standard curve either way."
    ]
+  ],
+  "related": [
+   "stdcurve"
   ]
  },
  "qpcr": {
@@ -267,7 +291,10 @@
     "One is common, but two or three stable genes averaged together is more reliable, especially across treatments or tissues."
    ]
   ],
-  "h1": "qPCR &Delta;&Delta;Ct Relative Expression Calculator"
+  "h1": "qPCR &Delta;&Delta;Ct Relative Expression Calculator",
+  "related": [
+   "primer-designer"
+  ]
  },
  "restriction": {
   "method": "<p>Your sequence is searched for the recognition sites of common restriction enzymes, counting both strands for non-palindromic sites. For a circular plasmid the sequence wraps around the origin; for linear DNA it does not.</p><p>Fragment sizes are the distances between consecutive cut positions &mdash; for circular DNA including the fragment that spans the origin &mdash; so you can predict the band pattern of a diagnostic digest on a gel. Enzymes are also listed as single cutters (useful for linearising) and non-cutters (safe to use elsewhere in your construct).</p>",
@@ -327,6 +354,9 @@
     "Does it handle dilution?",
     "Yes — set the dilution factor and the reported concentration is multiplied back up to the neat sample."
    ]
+  ],
+  "related": [
+   "protein-wb"
   ]
  },
  "barplot": {
@@ -408,6 +438,9 @@
     "My cells are not dividing as predicted.",
     "A newly seeded flask spends several hours attaching before it starts dividing, so short planning windows overshoot. Seed a little high when you need a firm number on a fixed day."
    ]
+  ],
+  "related": [
+   "cells"
   ]
  },
  "dimer": {
@@ -536,6 +569,40 @@
     "My data does not fit a hyperbola at all. What now?",
     "Check for substrate inhibition (the rate falls again at high [S]) or cooperativity (an S-shaped rise, which wants a Hill equation rather than this one). Both are common and neither is a bad fit to be forced. A rate measured after the reaction has started to deplete substrate will also bend the wrong way &mdash; initial rates only."
    ]
+  ],
+  "related": [
+   "serial-dilution",
+   "dilution"
+  ]
+ },
+ "primer-designer": {
+  "h1": "PCR &amp; qPCR Primer Designer (Tm, GC clamp, dimers)",
+  "methodTitle": "How the pairs are chosen",
+  "method": "<p>Every substring of the template inside the length range is a candidate. Each one is measured: melting temperature by the nearest-neighbour model with the SantaLucia (1998) parameters and salt correction, GC content, the longest run of a single base, whether the 3' end carries a G or C and how many of the last five bases are G or C, the free energy of the last five bases as a stack &mdash; the 3' end stability that lets a primer extend from a partial match &mdash; and what the primer does folded on itself and annealed to itself.</p><p>Whatever survives is paired with every reverse candidate giving a product in range, rejecting pairs whose melting temperatures differ by more than the preset allows or that anneal to each other. The ranking is a penalty: distance from the target Tm, the gap between the two, distance from 50% GC, distance from the middle of the product range, and what the hairpins and dimers cost. Each 3' end is used once across the list, so five rows are five designs rather than one design shifted five times.</p><p><b>Standard PCR</b> aims at a 200&ndash;800 bp product and allows 3 &deg;C of spread. <b>qPCR</b> aims at 80&ndash;200 bp, allows 2 &deg;C, keeps the two primers within 1.5 &deg;C of each other and is stricter about dimers, because a dimer in a SYBR reaction is counted as product.</p>",
+  "faq": [
+   [
+    "Does this check that the primers are specific?",
+    "No, and nothing in a browser can. Every primer here is judged on itself and on its partner &mdash; melting temperature, composition, what it does to itself and to the other primer &mdash; and on nothing else in the genome it came from. A pair can meet every condition on this page and still prime in several other places. Before ordering for anything more complicated than a plasmid, put the pair through NCBI Primer-BLAST against the right genome. That is a search of the whole genome, which is why it is a server's job and not this page's."
+   ],
+   [
+    "Why does it find nothing for my sequence?",
+    "Usually because the template cannot reach the melting temperature you asked for inside the length you allowed. An AT-rich stretch will not make 60 &deg;C in 24 bases at 40&ndash;60% GC, and a GC-rich one overshoots. When nothing fits, the tool says which condition turned away the most candidates and what to relax, and shows the template's own GC content, rather than returning an empty table or forcing out a pair that will not work."
+   ],
+   [
+    "Why is the qPCR product so short?",
+    "A short amplicon amplifies closer to full efficiency each cycle, which is what the &Delta;&Delta;Ct arithmetic assumes, and it is less affected by partly degraded RNA. 80&ndash;200 bp is the usual compromise; much shorter and primer dimers start to overlap the product on a melt curve."
+   ],
+   [
+    "What is the 3' end stability, and why does it matter?",
+    "It is the free energy of the last five bases taken as a stack of nearest neighbours. A very stable 3' end grips hard even where the rest of the primer matches poorly, which is exactly how a primer extends somewhere it should not. A 3' end that is too stable is rejected here for the same reason Primer3 rejects it."
+   ],
+   [
+    "Can I use these for cloning with overhangs?",
+    "Design the annealing part here, then add your restriction site or Gibson overlap to the 5' end. The 5' end does not take part in the first round of annealing, so the Tm reported here is the one that matters for the first few cycles. The Gibson cloning primers tool does the overlap arithmetic for you."
+   ]
+  ],
+  "related": [
+   "qpcr"
   ]
  }
 }
