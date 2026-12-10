@@ -53,7 +53,7 @@
 
           const rows = [
             ["Total copies", copies.toExponential(3) + " copies"],
-            ["Moles of template", U.best(moles, U.MOLES).text],
+            ["Moles of template", U.best(moles, U.AMOUNT).text],
             ["Molecular weight", U.fmt(mw / 1000) + " kDa (" + U.fmt(mw) + " g/mol)"]
           ];
 
