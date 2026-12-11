@@ -330,7 +330,7 @@
     "One is common, but two or three stable genes averaged together is more reliable, especially across treatments or tissues."
    ]
   ],
-  "h1": "qPCR &Delta;&Delta;Ct Relative Expression Calculator",
+  "h1": "qPCR Fold Change (&Delta;&Delta;Ct) &amp; Efficiency Calculator",
   "related": [
    "primer-designer"
   ]
