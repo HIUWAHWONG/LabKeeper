@@ -16,7 +16,7 @@
 
   LK.registerTool({
     id: "qpcr",
-    title: "qPCR ΔΔCt & efficiency",
+    title: "qPCR fold change & efficiency",
     symbol: "qP",
     category: "DNA, RNA & protein",
     summary: "Calculate relative gene expression fold change (2^-ΔΔCt) with SD and check qPCR primer efficiency from slope.",
@@ -79,11 +79,10 @@
 
       root.append(h("div", { class: "tk-w" }, [
         h("div", { class: "card" }, [
-          h("strong", { style: "display:block;margin-bottom:.6rem" }, "1. Relative Gene Expression (Livak 2⁻ᐩᐩᶜᵗ Method)"),
-          h("div", { class: "tk-r" }, [
-            h("div", { class: "field" }, [h("label", {}, "Control — Target Gene Ct (replicates)"), cTarg]),
-            h("div", { class: "field" }, [h("label", {}, "Control — Reference Gene Ct"), cRef])
-          ]),
+          h("strong", {
+            style: "display:block;margin-bottom:.6rem",
+            html: "1. Relative Gene Expression (Livak 2<sup>&minus;&Delta;&Delta;Ct</sup> Method)"
+          }),
           h("div", { class: "tk-r" }, [
             h("div", { class: "field" }, [h("label", {}, "Treatment — Target Gene Ct (replicates)"), tTarg]),
             h("div", { class: "field" }, [h("label", {}, "Treatment — Reference Gene Ct"), tRef]),
